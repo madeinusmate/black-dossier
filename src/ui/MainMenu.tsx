@@ -75,7 +75,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   initialView = 'root',
 }) => {
   const [view, setView] = useState<'root' | 'campaign'>(initialView);
-  const [showPrivacy, setShowPrivacy] = useState(false);
   const completed = CAMPAIGN_MISSIONS.filter((m) => save.missionRecords[m.id]?.completed).length;
   const sound = (k: UiSound): void => onUiSound?.(k);
   const warnings = [...capabilities.warnings, ...(storageWarning ? [storageWarning] : [])];
@@ -256,38 +255,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </div>
       )}
 
-      <div style={{ position: 'absolute', left: '6vw', bottom: '4vh', zIndex: 11, display: 'flex', gap: 14, alignItems: 'center' }}>
-        <span className="bd-type" style={{ fontSize: 12, color: '#b9a984' }}>
-          Progress is saved only in this browser — clearing site data erases it. No account, no tracking.
-        </span>
-        <button type="button" className="bd-btn small" onClick={() => setShowPrivacy(true)}>
-          Privacy
-        </button>
+      <div className="bd-type" style={{ position: 'absolute', left: '6vw', right: '6vw', bottom: '4vh', zIndex: 11, fontSize: 12, color: '#b9a984' }}>
+        Made by{' '}
+        <a href="https://x.com/madeinusmate" target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+          @madeinusmate
+        </a>
+        {' — '}
+        <a href="https://github.com/madeinusmate/black-dossier" target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+          Proudly OSS
+        </a>
+        {' — Inspired by Commandos: Behind the enemy lines'}
       </div>
-
-      {showPrivacy && (
-        <div className="modal-backdrop" onClick={() => setShowPrivacy(false)}>
-          <div className="bd-paper" style={{ width: 560, maxWidth: '92vw', padding: '26px 30px', transform: 'rotate(-0.5deg)' }} onClick={(e) => e.stopPropagation()}>
-            <div className="bd-stencil" style={{ fontSize: 22, color: '#1d140b' }}>
-              Local storage &amp; privacy
-            </div>
-            <p className="bd-type" style={{ fontSize: 13, lineHeight: 1.7, marginTop: 10 }}>
-              BLACK DOSSIER runs entirely in your browser. There is no account, no backend, and no analytics. Campaign progress,
-              medals, archive unlocks and settings are written only to this browser's IndexedDB storage (with a localStorage
-              fallback). Clearing site data, using private browsing, or switching browser or device will erase that progress.
-            </p>
-            <p className="bd-type" style={{ fontSize: 13, lineHeight: 1.7, marginTop: 8 }}>
-              The Cold War setting and the equipment notes in the archive are drawn from documented history. Every operation,
-              facility and character in the game is fictional.
-            </p>
-            <div style={{ textAlign: 'right', marginTop: 14 }}>
-              <button type="button" className="bd-btn small" onClick={() => setShowPrivacy(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

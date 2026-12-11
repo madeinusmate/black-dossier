@@ -166,6 +166,31 @@ Locations and the broad Cold War setting are historical. Every operation, unit n
 
 ## License
 
-This repository does not ship a license yet. Until a `LICENSE` file is added, you may look at the code here, and you may not copy it, modify it, or ship it.
+The game code, original art, and mission content in this repository are released under the [MIT License](LICENSE).
 
-If you are opening the project up, add a license and replace this section with its name and a link to that file. MIT and Apache-2.0 are the usual choices for a game people are invited to fork.
+Copyright (c) 2026 Stefano Cantù
+
+Fonts and libraries below stay under their own licenses. The MIT grant does not replace those terms.
+
+## Third-party notices
+
+Type is loaded from Google Fonts. The font files are not in this repository.
+
+| Typeface | Copyright | License |
+| --- | --- | --- |
+| Black Ops One | Copyright 2022 The Black-Ops Project Authors | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| Courier Prime | Copyright 2015 The Courier Prime Project Authors | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| Reenie Beanie | Copyright (c) 2010 James Grieshaber | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| Silkscreen | Copyright 2001 The Silkscreen Project Authors | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| Pixelify Sans | Copyright 2021 The Pixelify Sans Project Authors | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| Stardos Stencil | Copyright (c) 2011 Vernon Adams. Reserved names: Stardos, Stardos Stencil | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| VT323 | Copyright 2011 The VT323 Project Authors | [SIL Open Font License 1.1](https://scripts.sil.org/OFL) |
+| Special Elite | Copyright (c) 2010 Brian J. Bonislawsky DBA Astigmatic (AOETI) | [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+
+Runtime libraries:
+
+| Package | Copyright | License |
+| --- | --- | --- |
+| React, React DOM | Copyright (c) Meta Platforms, Inc. and affiliates | MIT |
+| Three.js | Copyright © 2010–2025 three.js authors | MIT |
+| Lucide | Copyright (c) Lucide Contributors 2022. Portions copyright (c) Cole Bemis 2013–2022 as part of Feather | ISC |
