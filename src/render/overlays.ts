@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { AlertState, EnemyState, WorldState } from '../sim/types';
 import { computeVisionConeBands } from '../sim/vision';
+import { sampleTerrainHeight } from './terrain';
 
 const CONE_RAYS = 30;
 const CONE_VERTS = CONE_RAYS * 3 + CONE_RAYS * 6;
@@ -57,14 +58,15 @@ export const updateVisionCone = (
   emphasis: number,
 ): void => {
   const bands = computeVisionConeBands(world, enemy, CONE_RAYS);
-  const y = bands.elevatedExterior ? 0.07 : enemy.floor * 4 + 0.07;
+  const baseFloorY = bands.elevatedExterior ? 0.09 : enemy.floor * 4 + 0.09;
+  const yAt = (x: number, z: number): number => baseFloorY + sampleTerrainHeight(world.missionDef, x, z, 'actor');
   const palette = CONE_COLORS[enemy.alertState];
   const p = cone.positions;
   const c = cone.colors;
   let v = 0;
   const put = (x: number, z: number, col: THREE.Color, a: number): void => {
     p[v * 3] = x;
-    p[v * 3 + 1] = y;
+    p[v * 3 + 1] = yAt(x, z);
     p[v * 3 + 2] = z;
     c[v * 4] = col.r;
     c[v * 4 + 1] = col.g;
@@ -101,10 +103,10 @@ export const updateVisionCone = (
   let k = 0;
   const seg = (ax: number, az: number, bx: number, bz: number): void => {
     op[k++] = ax;
-    op[k++] = y + 0.01;
+    op[k++] = yAt(ax, az) + 0.02;
     op[k++] = az;
     op[k++] = bx;
-    op[k++] = y + 0.01;
+    op[k++] = yAt(bx, bz) + 0.02;
     op[k++] = bz;
   };
   seg(o.x, o.z, bands.far[0]!.x, bands.far[0]!.z);

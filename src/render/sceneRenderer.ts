@@ -5,6 +5,7 @@ import {
   FLOOR_HEIGHT,
   type EnemyState,
   type FloorId,
+  type MissionDefinition,
   type OperativeState,
   type Vec3,
   type WorldState,
@@ -20,7 +21,9 @@ import {
   type HumanoidRig,
 } from './characters';
 import { applyBuildingViewState, buildEnvironment, type BuildingViewState, type BuildingVisual, type EnvironmentVisual } from './environment';
-import { chooseGroundResolution, createSoftSnowCanvas, paintGroundCanvas } from './groundPainter';
+import { bakeTerrainMaps } from './groundPainter';
+import { sampleTerrainHeight, WORLD_MARGIN } from './terrain';
+import { createTerrainMaterial } from './terrainShader';
 import { createMaterialLibrary, type MaterialLibrary } from './materials';
 import {
   createSelectionRing,
@@ -41,7 +44,7 @@ import {
   type VisionConeVisual,
 } from './overlays';
 import { createCharacterSpriteFactory, sheetForEnemy, sheetForOperative, type CharacterSprite, type CharacterSpriteFactory } from './characterSprites';
-import { ISO_DIST, ISO_OFFSET } from './isoCamera';
+import { ISO_DIST, ISO_ELEVATION, ISO_FOG_BASELINE, ISO_OFFSET } from './isoCamera';
 import { convertToShadowCaster } from './paintedSprites';
 import { createPixelPipeline, type PixelArtMode, type PixelGrade } from './pixelPipeline';
 
@@ -131,17 +134,17 @@ const PRESETS: Record<string, WeatherPreset> = {
     grade: { saturation: 1.14, contrast: 1.07, shadowTint: [-0.012, 0.01, 0.014], highlightTint: [0.035, 0.016, -0.014] },
   },
   arctic_snow: {
-    background: '#93a5b8',
-    fog: '#c2cfdb',
-    hemiSky: '#dce6f2',
-    hemiGround: '#9aa6b4',
-    hemi: 1.25,
-    sun: '#fff4e2',
-    sunIntensity: 2.1,
-    sunDir: [-0.75, 0.85, 0.3],
-    exposure: 0.74,
-    pointScale: 45,
-    grade: { saturation: 1.1, contrast: 1.1, shadowTint: [-0.02, -0.006, 0.03], highlightTint: [0.012, 0.01, 0.0] },
+    background: '#1c2838',
+    fog: '#4e6278',
+    hemiSky: '#b7cbe4',
+    hemiGround: '#3e4a56',
+    hemi: 1.55,
+    sun: '#d7e6ff',
+    sunIntensity: 1.7,
+    sunDir: [-0.55, 0.42, 0.22],
+    exposure: 0.96,
+    pointScale: 40,
+    grade: { saturation: 0.82, contrast: 1.08, shadowTint: [-0.02, 0.0, 0.04], highlightTint: [0.01, 0.02, 0.03] },
   },
 };
 
@@ -220,12 +223,13 @@ export const createTacticalSceneRenderer = (
   // Screen-space HUD sprites (status icons, action tags) drawn crisp after the pixel pass
   const screenScene = new THREE.Scene();
   const screenSprites: Array<{ sprite: THREE.Sprite; artW: number; artH: number }> = [];
-  const camera = new THREE.OrthographicCamera(-20, 20, 12, -12, 1, 260);
+  const camera = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.5, 720);
 
   let frustumHalfHeight = 14;
   let targetFrustum = 14;
   const cameraTarget = new THREE.Vector3(24, 0, 24);
   const cameraGoal = new THREE.Vector3(24, 0, 24);
+  let activeMission: MissionDefinition | null = null;
   let viewMode: ViewMode = 'auto';
   let showVisionCones = true;
   let gunDrawn = false;
@@ -350,9 +354,46 @@ export const createTacticalSceneRenderer = (
   let frameAccum = 0;
   let frameCount = 0;
   let measuredFps = 60;
-  let groundTexture: THREE.CanvasTexture | null = null;
   let snowPoints: THREE.Points | null = null;
   const mistSprites: Array<{ sprite: THREE.Sprite; speed: number; baseOpacity: number }> = [];
+
+  const MIN_FRUSTUM = 7.5;
+
+  const viewAspect = (): number =>
+    container ? Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight) : 16 / 9;
+
+  /**
+   * Widest ortho half-height that still frames the playable mission.
+   * Capped so all four screen corners stay on the sculpted terrain, and the near
+   * ground (including a hillside) stays in front of the lens.
+   */
+  const overviewFrustumLimit = (): number => {
+    const aspect = Math.max(0.85, viewAspect());
+    const sinE = Math.sin(ISO_ELEVATION);
+    const span = (mapWidth + mapDepth) * 0.5;
+    const halfX = Math.SQRT1_2 * span;
+    const halfY = sinE * Math.SQRT1_2 * span;
+    const frame = Math.max(halfY, halfX / aspect) * 1.08;
+    const room = Math.min(mapWidth, mapDepth) * 0.5 + WORLD_MARGIN - 8;
+    const padPerFrustum = (aspect + 1 / sinE) * Math.SQRT1_2;
+    const terrainCap = room / padPerFrustum;
+    const nearCap = (ISO_DIST - 16) * Math.tan(ISO_ELEVATION);
+    return Math.max(MIN_FRUSTUM + 6, Math.min(frame, terrainCap, nearCap));
+  };
+
+  const clampCameraGoal = (): void => {
+    const aspect = viewAspect();
+    // Exact half-reach of the orthographic viewport projected onto the ground plane
+    const pad = (frustumHalfHeight * aspect + frustumHalfHeight / Math.sin(ISO_ELEVATION)) * Math.SQRT1_2;
+    // Screen corners stay inside the dressed world. At tactical zoom the focus stays on the
+    // playable map; pulled all the way back, the whole mission fits and the surround shows through.
+    const safeMinX = Math.max(2, pad - WORLD_MARGIN + 4);
+    const safeMaxX = Math.min(mapWidth - 2, mapWidth + WORLD_MARGIN - pad - 4);
+    const safeMinZ = Math.max(2, pad - WORLD_MARGIN + 4);
+    const safeMaxZ = Math.min(mapDepth - 2, mapDepth + WORLD_MARGIN - pad - 4);
+    cameraGoal.x = safeMinX <= safeMaxX ? THREE.MathUtils.clamp(cameraGoal.x, safeMinX, safeMaxX) : mapWidth * 0.5;
+    cameraGoal.z = safeMinZ <= safeMaxZ ? THREE.MathUtils.clamp(cameraGoal.z, safeMinZ, safeMaxZ) : mapDepth * 0.5;
+  };
 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -365,7 +406,9 @@ export const createTacticalSceneRenderer = (
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
     const k = 1 - Math.exp(-dt * 10);
+    targetFrustum = THREE.MathUtils.clamp(targetFrustum, MIN_FRUSTUM, overviewFrustumLimit());
     frustumHalfHeight += (targetFrustum - frustumHalfHeight) * k;
+    clampCameraGoal();
     cameraTarget.lerp(cameraGoal, k);
     const aspect = w / h;
     camera.left = -frustumHalfHeight * aspect;
@@ -406,6 +449,7 @@ export const createTacticalSceneRenderer = (
     cam.right = extent;
     cam.top = extent;
     cam.bottom = -extent;
+    cam.far = Math.max(240, 160 + extent * 2.4);
     cam.updateProjectionMatrix();
   };
 
@@ -496,8 +540,6 @@ export const createTacticalSceneRenderer = (
       scene.remove(sun);
       scene.remove(sun.target);
     }
-    groundTexture?.dispose();
-    groundTexture = null;
     snowPoints = null;
     mistSprites.length = 0;
     env = null;
@@ -606,9 +648,9 @@ export const createTacticalSceneRenderer = (
     const report = (step: string, fraction: number): void => onProgress?.({ step, fraction });
     const stale = (): boolean => token !== loadToken || !lib;
     const m = world.missionDef;
+    activeMission = m;
     mapWidth = m.mapWidth;
     mapDepth = m.mapDepth;
-    const maxTex = renderer?.capabilities.maxTextureSize ?? 4096;
     const anisotropy = renderer?.capabilities.getMaxAnisotropy() ?? 4;
     lib = createMaterialLibrary(Math.min(8, anisotropy));
     spriteFactory = createCharacterSpriteFactory(lib);
@@ -619,7 +661,12 @@ export const createTacticalSceneRenderer = (
     await nextFrame();
     if (stale()) return;
     scene.background = new THREE.Color(preset.background);
-    scene.fog = new THREE.Fog(preset.fog, ISO_DIST * 1.15, ISO_DIST * 3.4);
+    const fogShift = ISO_DIST - ISO_FOG_BASELINE;
+    scene.fog = new THREE.Fog(
+      preset.fog,
+      ISO_FOG_BASELINE * (snowy ? 2.1 : 1.15) + fogShift,
+      ISO_FOG_BASELINE * (snowy ? 4.6 : 3.4) + fogShift,
+    );
     if (renderer) renderer.toneMappingExposure = preset.exposure * (m.art?.exposure ?? 1);
     pipeline.setGrade(preset.grade);
     hemi = new THREE.HemisphereLight(preset.hemiSky, preset.hemiGround, preset.hemi);
@@ -638,50 +685,63 @@ export const createTacticalSceneRenderer = (
     report('Painting the terrain', 0.15);
     await nextFrame();
     if (stale()) return;
-    const ppm = chooseGroundResolution(world, quality, maxTex);
-    const canvas = paintGroundCanvas(world, ppm);
-    groundTexture = new THREE.CanvasTexture(canvas);
-    groundTexture.colorSpace = THREE.SRGBColorSpace;
-    groundTexture.anisotropy = Math.min(8, anisotropy);
-    groundTexture.generateMipmaps = true;
-    groundTexture.minFilter = THREE.LinearMipmapLinearFilter;
-    const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture, roughness: snowy ? 0.88 : 0.95, metalness: 0 });
-    lib.track(groundMat);
-    const groundGeo = new THREE.PlaneGeometry(mapWidth, mapDepth);
+    const terrainMaps = bakeTerrainMaps(world, quality);
+    const groundMat = createTerrainMaterial(lib, terrainMaps, m.weather, anisotropy);
+
+    // Build ONE continuous sculpted terrain mesh spanning [-WORLD_MARGIN .. map+WORLD_MARGIN]:
+    // crisp 1.0m vertex grid inside the playable map, grading smoothly to 4m across the scenic surround.
+    const buildAxis = (len: number, margin: number): number[] => {
+      const coords: number[] = [];
+      for (let v = -margin; v < -6; v += 4) coords.push(v);
+      for (let v = -6; v <= len + 6; v += 1.2) coords.push(Number(v.toFixed(2)));
+      for (let v = len + 10; v < len + margin; v += 4) coords.push(v);
+      coords.push(len + margin);
+      return coords;
+    };
+    const xs = buildAxis(mapWidth, WORLD_MARGIN);
+    const zs = buildAxis(mapDepth, WORLD_MARGIN);
+    const nx = xs.length;
+    const nz = zs.length;
+    const positions = new Float32Array(nx * nz * 3);
+    const uvs = new Float32Array(nx * nz * 2);
+    const indices = new Uint32Array((nx - 1) * (nz - 1) * 6);
+    for (let r = 0; r < nz; r++) {
+      const wz = zs[r]!;
+      for (let c = 0; c < nx; c++) {
+        const wx = xs[c]!;
+        const i = r * nx + c;
+        const h = sampleTerrainHeight(m, wx, wz, 'ground');
+        positions[i * 3] = wx;
+        positions[i * 3 + 1] = h;
+        positions[i * 3 + 2] = wz;
+        uvs[i * 2] = (wx + WORLD_MARGIN) / (mapWidth + WORLD_MARGIN * 2);
+        uvs[i * 2 + 1] = (wz + WORLD_MARGIN) / (mapDepth + WORLD_MARGIN * 2);
+      }
+    }
+    let idx = 0;
+    for (let r = 0; r < nz - 1; r++) {
+      for (let c = 0; c < nx - 1; c++) {
+        const a = r * nx + c;
+        const b = a + 1;
+        const d = a + nx;
+        const e = d + 1;
+        indices[idx++] = a;
+        indices[idx++] = d;
+        indices[idx++] = b;
+        indices[idx++] = b;
+        indices[idx++] = d;
+        indices[idx++] = e;
+      }
+    }
+    const groundGeo = new THREE.BufferGeometry();
+    groundGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    groundGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    groundGeo.setIndex(new THREE.BufferAttribute(indices, 1));
+    groundGeo.computeVertexNormals();
     lib.track(groundGeo);
     const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(mapWidth / 2, 0, mapDepth / 2);
     ground.receiveShadow = true;
     worldRoot.add(ground);
-    // Terrain keeps running past the playable map, dimmed, so the view never shows an empty void
-    const harbour = m.weather === 'harbour_mist';
-    const apronKey = harbour ? 'concrete' : 'grass';
-    const softSnow = snowy ? createSoftSnowCanvas() : null;
-    let skirtMat: THREE.MeshStandardMaterial;
-    if (softSnow) {
-      const snowTex = new THREE.CanvasTexture(softSnow);
-      snowTex.colorSpace = THREE.SRGBColorSpace;
-      snowTex.wrapS = THREE.RepeatWrapping;
-      snowTex.wrapT = THREE.RepeatWrapping;
-      snowTex.anisotropy = Math.min(8, anisotropy);
-      lib.track(snowTex);
-      skirtMat = new THREE.MeshStandardMaterial({ map: snowTex, color: '#b9c2ce', roughness: 1 });
-    } else {
-      skirtMat = (snowy ? lib.color('#d2dae4', { roughness: 1 }) : lib.standard(apronKey, { tint: harbour ? '#8e8e88' : '#b4b4a2', roughness: 1 })).clone();
-    }
-    lib.track(skirtMat);
-    // Raw terrain tiles are darker than the painted ground; lift them to sit about a stop below it
-    skirtMat.color.multiplyScalar(snowy ? 1 : m.weather === 'clear_night' ? 1.05 : 0.95);
-    const skirtGeo = new THREE.PlaneGeometry(mapWidth * 4, mapDepth * 4);
-    const skirtUv = skirtGeo.getAttribute('uv') as THREE.BufferAttribute;
-    const apronTile = softSnow ? 18 : 7;
-    for (let i = 0; i < skirtUv.count; i++) skirtUv.setXY(i, skirtUv.getX(i) * ((mapWidth * 4) / apronTile), skirtUv.getY(i) * ((mapDepth * 4) / apronTile));
-    lib.track(skirtGeo);
-    const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-    skirt.rotation.x = -Math.PI / 2;
-    skirt.position.set(mapWidth / 2, -0.4, mapDepth / 2);
-    worldRoot.add(skirt);
 
     report('Raising buildings and walls', 0.45);
     await nextFrame();
@@ -703,7 +763,7 @@ export const createTacticalSceneRenderer = (
       lampSources.push({
         id: l.id,
         x: l.pos.x,
-        y: l.pos.y,
+        y: l.pos.y + sampleTerrainHeight(m, l.pos.x, l.pos.z, 'actor'),
         z: l.pos.z,
         color: l.color,
         buildingId: building?.id ?? null,
@@ -747,8 +807,7 @@ export const createTacticalSceneRenderer = (
     viewMode = 'auto';
     const lead = world.operatives.find((o) => o.selected && o.alive) ?? world.operatives[0];
     cameraGoal.set(lead?.pos.x ?? m.insertionPoint.pos.x, 0, lead?.pos.z ?? m.insertionPoint.pos.z);
-    cameraGoal.x = THREE.MathUtils.clamp(cameraGoal.x, 0, mapWidth);
-    cameraGoal.z = THREE.MathUtils.clamp(cameraGoal.z, 0, mapDepth);
+    clampCameraGoal();
     cameraTarget.copy(cameraGoal);
     updateCamera(1);
     report('Ready', 1);
@@ -770,41 +829,44 @@ export const createTacticalSceneRenderer = (
   const buildWeather = (world: WorldState): void => {
     const m = world.missionDef;
     if (m.weather === 'arctic_snow') {
-      const count = quality === 'low' ? 900 : 2200;
+      // Orthographic pixel targets treat point size as framebuffer pixels. A size of
+      // several pixels becomes a blob once the low-res buffer is scaled up, so flakes
+      // stay at about two art-pixels and live in a volume around the camera.
+      const count = quality === 'low' ? 260 : 520;
       const positions = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {
-        positions[i * 3] = Math.random() * mapWidth;
-        positions[i * 3 + 1] = Math.random() * 22;
-        positions[i * 3 + 2] = Math.random() * mapDepth;
+        positions[i * 3] = (Math.random() - 0.5) * 48;
+        positions[i * 3 + 1] = Math.random() * 16;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 48;
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       const mat = new THREE.PointsMaterial({
         map: flakeTex,
-        color: '#ffffff',
-        size: 4.5 * Math.min(2, window.devicePixelRatio || 1),
+        color: '#eef3f8',
+        size: pipeline.isActive() ? 1.7 : 2.6 * Math.min(2, window.devicePixelRatio || 1),
         sizeAttenuation: false,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.55,
         depthWrite: false,
       });
       snowPoints = new THREE.Points(geo, mat);
       snowPoints.frustumCulled = false;
       weatherRoot.add(snowPoints);
     }
-    const mistCount = m.weather === 'harbour_mist' ? 26 : m.weather === 'clear_night' ? 12 : 8;
+    const mistCount = m.weather === 'harbour_mist' ? 8 : m.weather === 'clear_night' ? 5 : 0;
     for (let i = 0; i < mistCount; i++) {
       const mat = new THREE.SpriteMaterial({
         map: mistTex,
         transparent: true,
         depthWrite: false,
-        opacity: m.weather === 'harbour_mist' ? 0.32 : 0.16,
-        color: m.weather === 'clear_night' ? '#9fb3c8' : '#dfe8ea',
+        opacity: m.weather === 'harbour_mist' ? 0.14 : 0.1,
+        color: m.weather === 'clear_night' ? '#9fb3c8' : '#d5e4e2',
       });
       const s = new THREE.Sprite(mat);
-      const size = 9 + Math.random() * 10;
-      s.scale.set(size, size * 0.45, 1);
-      s.position.set(Math.random() * mapWidth, 1.2 + Math.random() * 1.6, Math.random() * mapDepth);
+      const size = 11 + Math.random() * 8;
+      s.scale.set(size, size * 0.28, 1);
+      s.position.set(Math.random() * mapWidth, 9 + Math.random() * 6, Math.random() * mapDepth);
       s.renderOrder = 15;
       weatherRoot.add(s);
       mistSprites.push({ sprite: s, speed: 0.3 + Math.random() * 0.5, baseOpacity: mat.opacity });
@@ -873,8 +935,11 @@ export const createTacticalSceneRenderer = (
     return false;
   };
 
+  const surfaceY = (x: number, z: number, floor: FloorId): number =>
+    floorToY(floor) + (activeMission ? sampleTerrainHeight(activeMission, x, z, 'actor') : 0);
+
   const smoothFollow = (v: CharacterVisual, target: Vec3, floor: FloorId, facing: number, dt: number): void => {
-    const ty = floorToY(floor);
+    const ty = surfaceY(target.x, target.z, floor);
     if (!v.initialized || v.pos.distanceTo(new THREE.Vector3(target.x, ty, target.z)) > 3.5) {
       v.pos.set(target.x, ty, target.z);
       v.facing = facing;
@@ -1127,7 +1192,7 @@ export const createTacticalSceneRenderer = (
       m.material = ev.type === 'footprint' ? footMat : ev.type === 'blood' ? bloodMat : scorchMat;
       const size = ev.type === 'footprint' ? 0.55 : ev.type === 'blood' ? 1.3 : 1.8;
       m.scale.set(size, size, 1);
-      m.position.set(ev.pos.x, floorToY(ev.floor) + 0.05, ev.pos.z);
+      m.position.set(ev.pos.x, surfaceY(ev.pos.x, ev.pos.z, ev.floor) + 0.06, ev.pos.z);
       m.rotation.set(-Math.PI / 2, 0, (h % 628) / 100);
     }
     evidencePool.finish();
@@ -1175,7 +1240,7 @@ export const createTacticalSceneRenderer = (
         (f.material as THREE.SpriteMaterial).opacity = Math.max(0, 1 - prog * 1.2);
       }
       const ring = ringPool.take();
-      ring.position.set(ex.pos.x, floorToY(0) + 0.12, ex.pos.z);
+      ring.position.set(ex.pos.x, surfaceY(ex.pos.x, ex.pos.z, 0) + 0.14, ex.pos.z);
       ring.scale.setScalar(ex.radius * (0.4 + prog * 1.6));
       const rm = ring.material as THREE.MeshBasicMaterial;
       rm.color.set('#ffd9a0');
@@ -1212,7 +1277,7 @@ export const createTacticalSceneRenderer = (
       if (!isEntityShown(snd.floor, snd.pos.x, snd.pos.z)) continue;
       const prog = 1 - snd.ttl / 1.2;
       const ring = ringPool.take();
-      ring.position.set(snd.pos.x, floorToY(snd.floor) + 0.1, snd.pos.z);
+      ring.position.set(snd.pos.x, surfaceY(snd.pos.x, snd.pos.z, snd.floor) + 0.12, snd.pos.z);
       ring.scale.setScalar(Math.max(0.4, snd.maxRadius * prog * 0.6));
       const rm = ring.material as THREE.MeshBasicMaterial;
       rm.color.set(
@@ -1232,7 +1297,7 @@ export const createTacticalSceneRenderer = (
       for (const op of world.operatives) {
         if (!op.selected || !op.alive || op.extracted || !isEntityShown(op.floor, op.pos.x, op.pos.z)) continue;
         const ring = rangeRingPool.take();
-        ring.position.set(op.pos.x, floorToY(op.floor) + 0.09, op.pos.z);
+        ring.position.set(op.pos.x, surfaceY(op.pos.x, op.pos.z, op.floor) + 0.1, op.pos.z);
         ring.scale.setScalar(op.weapon.range);
       }
     }
@@ -1246,7 +1311,7 @@ export const createTacticalSceneRenderer = (
       }
       const prog = 1 - rp.ttl / rp.maxTtl;
       const ring = ringPool.take();
-      ring.position.set(rp.pos.x, floorToY(rp.floor) + 0.1, rp.pos.z);
+      ring.position.set(rp.pos.x, surfaceY(rp.pos.x, rp.pos.z, rp.floor) + 0.12, rp.pos.z);
       ring.scale.setScalar(0.3 + prog * 0.9);
       const rm = ring.material as THREE.MeshBasicMaterial;
       rm.color.set(rp.color);
@@ -1269,7 +1334,7 @@ export const createTacticalSceneRenderer = (
               : null;
       if (target && isEntityShown(target.floor, target.x, target.z)) {
         const ring = ringPool.take();
-        ring.position.set(target.x, floorToY(target.floor) + 0.08, target.z);
+        ring.position.set(target.x, surfaceY(target.x, target.z, target.floor) + 0.1, target.z);
         ring.scale.setScalar(target.r * (1 + Math.sin(time * 6) * 0.05));
         const rm = ring.material as THREE.MeshBasicMaterial;
         rm.color.set(target.color);
@@ -1282,7 +1347,7 @@ export const createTacticalSceneRenderer = (
         const op = world.operatives.find((o) => o.id === slot.operativeId);
         if (!op || !op.alive) continue;
         const ring = ringPool.take();
-        ring.position.set(op.pos.x, floorToY(op.floor) + 0.09, op.pos.z);
+        ring.position.set(op.pos.x, surfaceY(op.pos.x, op.pos.z, op.floor) + 0.1, op.pos.z);
         ring.scale.setScalar(0.95 + Math.sin(time * 5) * 0.05);
         const rm = ring.material as THREE.MeshBasicMaterial;
         rm.color.set(slot.ready ? '#4ade80' : '#c084fc');
@@ -1298,7 +1363,7 @@ export const createTacticalSceneRenderer = (
       const last = op.path[op.path.length - 1]!;
       for (const rot of [Math.PI / 4, -Math.PI / 4]) {
         const m = markerPool.take();
-        m.position.set(last.x, floorToY(last.floor) + 0.08, last.z);
+        m.position.set(last.x, surfaceY(last.x, last.z, last.floor) + 0.1, last.z);
         m.scale.set(0.9, 0.03, 0.12);
         m.rotation.set(0, rot, 0);
         (m.material as THREE.MeshBasicMaterial).color.set(op.moveMode === 'run' ? '#f2d33a' : '#7ee08a');
@@ -1316,10 +1381,10 @@ export const createTacticalSceneRenderer = (
         continue;
       }
       const v = operatives.get(op.id);
-      const pts: THREE.Vector3[] = [new THREE.Vector3(v?.pos.x ?? op.pos.x, floorToY(op.floor) + 0.12, v?.pos.z ?? op.pos.z)];
+      const pts: THREE.Vector3[] = [new THREE.Vector3(v?.pos.x ?? op.pos.x, surfaceY(v?.pos.x ?? op.pos.x, v?.pos.z ?? op.pos.z, op.floor) + 0.14, v?.pos.z ?? op.pos.z)];
       for (let i = op.pathIndex; i < op.path.length; i++) {
         const n = op.path[i]!;
-        pts.push(new THREE.Vector3(n.x, floorToY(n.floor) + 0.12, n.z));
+        pts.push(new THREE.Vector3(n.x, surfaceY(n.x, n.z, n.floor) + 0.14, n.z));
       }
       if (!line) {
         line = new THREE.Line(
@@ -1361,7 +1426,7 @@ export const createTacticalSceneRenderer = (
           prong.position.y = 0.16;
           g.add(prong);
         }
-        g.position.set(h.pos.x, floorToY(h.floor), h.pos.z);
+        g.position.set(h.pos.x, surfaceY(h.pos.x, h.pos.z, h.floor) + 0.03, h.pos.z);
         overlayRoot.add(g);
         hazardMeshes.set(h.id, g);
         m = g;
@@ -1406,7 +1471,7 @@ export const createTacticalSceneRenderer = (
         range.rotation.x = -Math.PI / 2;
         range.position.y = 0.07;
         g.add(range);
-        g.position.set(d.pos.x, floorToY(d.floor), d.pos.z);
+        g.position.set(d.pos.x, surfaceY(d.pos.x, d.pos.z, d.floor) + 0.03, d.pos.z);
         overlayRoot.add(g);
         deviceMeshes.set(d.id, g);
         m = g;
@@ -1417,16 +1482,20 @@ export const createTacticalSceneRenderer = (
 
   const syncWeather = (dt: number): void => {
     if (snowPoints) {
+      snowPoints.position.set(cameraTarget.x, 0, cameraTarget.z);
       const attr = snowPoints.geometry.getAttribute('position') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
+      const half = 24;
       for (let i = 0; i < arr.length; i += 3) {
-        arr[i] = arr[i]! + dt * (0.8 + Math.sin(time * 0.6 + i) * 0.4);
-        arr[i + 1] = arr[i + 1]! - dt * (2.2 + (i % 7) * 0.12);
-        if (arr[i + 1]! < 0) {
-          arr[i + 1] = 22;
-          arr[i] = Math.random() * mapWidth;
-        }
-        if (arr[i]! > mapWidth) arr[i] = 0;
+        const sway = Math.sin(time * 0.7 + i) * 0.35;
+        arr[i] = arr[i]! + dt * (1.1 + sway);
+        arr[i + 1] = arr[i + 1]! - dt * (2.6 + (i % 5) * 0.15);
+        arr[i + 2] = arr[i + 2]! + dt * 0.35;
+        if (arr[i + 1]! < 0) arr[i + 1] = 16;
+        if (arr[i]! > half) arr[i] = -half;
+        if (arr[i]! < -half) arr[i] = half;
+        if (arr[i + 2]! > half) arr[i + 2] = -half;
+        if (arr[i + 2]! < -half) arr[i + 2] = half;
       }
       attr.needsUpdate = true;
     }
@@ -1517,9 +1586,17 @@ export const createTacticalSceneRenderer = (
     ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -floorToY(floor));
     const hit = new THREE.Vector3();
-    if (!raycaster.ray.intersectPlane(plane, hit)) return null;
+    let yPlane = floorToY(floor);
+    // 3-step fixed-point elevation solver for exact click accuracy on hills, cliffs & quays
+    for (let iter = 0; iter < 3; iter++) {
+      const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -yPlane);
+      if (!raycaster.ray.intersectPlane(plane, hit)) return null;
+      if (!activeMission) break;
+      const nextY = floorToY(floor) + sampleTerrainHeight(activeMission, hit.x, hit.z, 'actor');
+      if (Math.abs(nextY - yPlane) < 0.02) break;
+      yPlane = nextY;
+    }
     return { x: hit.x, y: floorToY(floor), z: hit.z };
   };
 
@@ -1552,7 +1629,7 @@ export const createTacticalSceneRenderer = (
       priority: number,
     ): void => {
       if (!isEntityShown(floor, pos.x, pos.z)) return;
-      const s = worldToScreen(pos.x, floorToY(floor) + lift, pos.z);
+      const s = worldToScreen(pos.x, surfaceY(pos.x, pos.z, floor) + lift, pos.z);
       if (!s) return;
       const d = Math.hypot(s.x - clientX, s.y - clientY);
       const r = radiusM * ppm;
@@ -1604,7 +1681,7 @@ export const createTacticalSceneRenderer = (
     const ids: string[] = [];
     for (const op of world.operatives) {
       if (!op.alive || op.extracted) continue;
-      const s = worldToScreen(op.pos.x, floorToY(op.floor) + 0.9, op.pos.z);
+      const s = worldToScreen(op.pos.x, surfaceY(op.pos.x, op.pos.z, op.floor) + 0.9, op.pos.z);
       if (s && s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY) ids.push(op.id);
     }
     return ids;
@@ -1692,15 +1769,22 @@ export const createTacticalSceneRenderer = (
       const scale = frustumHalfHeight / 15;
       cameraGoal.addScaledVector(right, dx * scale);
       cameraGoal.addScaledVector(forward, dz * scale);
-      cameraGoal.x = THREE.MathUtils.clamp(cameraGoal.x, 0, mapWidth);
-      cameraGoal.z = THREE.MathUtils.clamp(cameraGoal.z, 0, mapDepth);
+      clampCameraGoal();
     },
     zoomCamera: (delta) => {
-      targetFrustum = THREE.MathUtils.clamp(targetFrustum + delta, 7.5, 30);
+      if (delta === 0) return;
+      const limit = overviewFrustumLimit();
+      // Wheel notches are ±1.4. Grow the step with the view so pulling back over a
+      // full mission is a short scroll, while the close tactical range stays fine.
+      const notch = Math.abs(delta) <= 2.5;
+      const step = notch ? Math.max(1.35, targetFrustum * 0.12) : Math.abs(delta);
+      targetFrustum = THREE.MathUtils.clamp(targetFrustum + Math.sign(delta) * step, MIN_FRUSTUM, limit);
+      clampCameraGoal();
     },
     focusCameraOn: (x, z) => {
-      cameraGoal.x = THREE.MathUtils.clamp(x, 0, mapWidth);
-      cameraGoal.z = THREE.MathUtils.clamp(z, 0, mapDepth);
+      cameraGoal.x = x;
+      cameraGoal.z = z;
+      clampCameraGoal();
     },
     pickAtScreen,
     getOperativesInScreenRect,

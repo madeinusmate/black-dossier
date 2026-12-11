@@ -5,8 +5,10 @@ import type {
   EnemyPlacementDef,
   FactionId,
   FloorId,
+  FloorZone,
   InteractableEntity,
   InteractableType,
+  SurfaceType,
   WallSegment,
 } from '../sim/types';
 
@@ -166,3 +168,89 @@ export const thing = (
   description,
   ...extra,
 });
+
+/** Sample points along an elliptical arc (angles in radians, +X = 0, +Z = PI/2). */
+export const arcPoints = (
+  cx: number,
+  cz: number,
+  rx: number,
+  rz: number,
+  startAngle: number,
+  endAngle: number,
+  segments = 10,
+): Array<[number, number]> => {
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i <= segments; i++) {
+    const a = startAngle + ((endAngle - startAngle) * i) / segments;
+    pts.push([Number((cx + Math.cos(a) * rx).toFixed(2)), Number((cz + Math.sin(a) * rz).toFixed(2))]);
+  }
+  return pts;
+};
+
+/** FloorZone with an arbitrary closed polygon (automatically derives AABB for spatial grid). */
+export const polyZone = (
+  id: string,
+  polygon: Array<[number, number]>,
+  surface: SurfaceType,
+  baseLighting: number,
+  extra: Partial<Omit<FloorZone, 'id' | 'x' | 'z' | 'w' | 'd' | 'polygon' | 'surface' | 'baseLighting' | 'currentLighting'>> = {},
+): Omit<FloorZone, 'currentLighting'> => {
+  let minX = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxZ = -Infinity;
+  for (const [px, pz] of polygon) {
+    if (px < minX) minX = px;
+    if (pz < minZ) minZ = pz;
+    if (px > maxX) maxX = px;
+    if (pz > maxZ) maxZ = pz;
+  }
+  return {
+    id,
+    x: minX,
+    z: minZ,
+    w: Math.max(0.5, maxX - minX),
+    d: Math.max(0.5, maxZ - minZ),
+    polygon,
+    floor: 0,
+    surface,
+    baseLighting,
+    ...extra,
+  };
+};
+
+/** Circular or elliptical FloorZone (rounded plazas, rocky islands, snow plateaus). */
+export const circleZone = (
+  id: string,
+  cx: number,
+  cz: number,
+  rx: number,
+  rz: number,
+  surface: SurfaceType,
+  baseLighting: number,
+  extra: Partial<Omit<FloorZone, 'id' | 'x' | 'z' | 'w' | 'd' | 'polygon' | 'surface' | 'baseLighting' | 'currentLighting'>> = {},
+  sides = 16,
+): Omit<FloorZone, 'currentLighting'> => {
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    pts.push([Number((cx + Math.cos(a) * rx).toFixed(2)), Number((cz + Math.sin(a) * rz).toFixed(2))]);
+  }
+  return polyZone(id, pts, surface, baseLighting, extra);
+};
+
+/** Smooth multi-segment curved wall along a polyline. */
+export const curvedWall = (
+  idPrefix: string,
+  points: Array<[number, number]>,
+  opts: WallOpts = {},
+): WallSegment[] => {
+  const out: WallSegment[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.25) continue;
+    out.push(seg(`${idPrefix}_${i + 1}`, a[0], a[1], b[0], b[1], opts));
+  }
+  return out;
+};

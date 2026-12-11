@@ -50,13 +50,16 @@ describe('Marine water, Commandos rules', () => {
 
   it('launches the inflatable, ferries the squad, and packs the empty boat', () => {
     const { world, marine, sapper } = harbour();
+    // Kowloon quay, just inland of the open harbour (the channel no longer has a south bank).
+    place(marine, 18, 34);
+    place(sapper, 26, 34);
     expect(marine.abilityCharges.deploy_boat).toBe(1);
 
     expect(
       issueOperativeCommand(world, marine, {
         type: 'ability',
         abilityId: 'deploy_boat',
-        targetPos: south(20, 50),
+        targetPos: south(20, 52),
         targetFloor: 0,
       }),
     ).toBe(true);
@@ -64,8 +67,8 @@ describe('Marine water, Commandos rules', () => {
 
     const boat = world.vehicles.find((v) => v.type === 'inflatable_boat');
     expect(boat).toBeTruthy();
-    expect(boat!.pos.z).toBeGreaterThan(48);
-    expect(boat!.pos.z).toBeLessThan(58);
+    expect(boat!.pos.z).toBeGreaterThan(42);
+    expect(boat!.pos.z).toBeLessThan(50);
     expect(marine.abilityCharges.deploy_boat).toBe(0);
 
     expect(issueOperativeCommand(world, marine, { type: 'vehicle', vehicleId: boat!.id, action: 'pack' })).toBe(true);
@@ -85,8 +88,8 @@ describe('Marine water, Commandos rules', () => {
     const relaunched = world.vehicles.find((v) => v.type === 'inflatable_boat')!;
     expect(relaunched).toBeTruthy();
 
-    place(sapper, relaunched.pos.x + 0.4, relaunched.pos.z + 1.6);
-    place(marine, relaunched.pos.x - 0.4, relaunched.pos.z + 1.6);
+    place(sapper, relaunched.pos.x + 0.4, relaunched.pos.z - 2.4);
+    place(marine, relaunched.pos.x - 0.4, relaunched.pos.z - 2.4);
     expect(issueOperativeCommand(world, sapper, { type: 'vehicle', vehicleId: relaunched.id, action: 'board' })).toBe(true);
     expect(issueOperativeCommand(world, marine, { type: 'vehicle', vehicleId: relaunched.id, action: 'board' })).toBe(true);
     run(world, 120);
@@ -94,11 +97,11 @@ describe('Marine water, Commandos rules', () => {
     expect(marine.aboardBoatId).toBe(relaunched.id);
 
     const holding = relaunched.pos.z;
-    expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(20, 46), floor: 0, moveMode: 'walk' })).toBe(true);
+    expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(20, 70), floor: 0, moveMode: 'walk' })).toBe(true);
     run(world, 80);
     expect(sapper.aboardBoatId).toBe(relaunched.id);
     expect(marine.aboardBoatId).toBe(relaunched.id);
-    expect(relaunched.pos.z).toBeLessThan(holding - 2);
+    expect(relaunched.pos.z).toBeGreaterThan(holding + 2);
 
     expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(20, 30), floor: 0, moveMode: 'walk' })).toBe(true);
     run(world, 400);
@@ -112,10 +115,11 @@ describe('Marine water, Commandos rules', () => {
 
   it('drops a diver with air into the water and drowns everyone else when the boat sinks', () => {
     const { world, marine, sapper } = harbour();
+    place(marine, 18, 34);
     issueOperativeCommand(world, marine, {
       type: 'ability',
       abilityId: 'deploy_boat',
-      targetPos: south(20, 50),
+      targetPos: south(20, 52),
       targetFloor: 0,
     });
     run(world, 160);

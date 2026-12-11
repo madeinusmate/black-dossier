@@ -325,20 +325,21 @@ const buildWireCoil = (ctx: PropBuildContext): PropVisual => {
 
 const buildRailTrack = (ctx: PropBuildContext, length: number): PropVisual => {
   const g = new THREE.Group();
-  const ballast = ctx.lib.standard('dirt', { tint: '#8c877c', roughness: 1 });
-  const steel = ctx.lib.color('#5c5f62', { roughness: 0.35, metalness: 0.8 });
-  const sleeperMat = ctx.lib.color('#3b2c1e', { roughness: 0.95 });
-  const bGeo = worldUvBox(length, 0.08, 2.6, 2);
-  ctx.lib.track(bGeo);
-  placeMesh(g, bGeo, ballast, 0, 0.04, 0, { cast: false, receive: true });
-  const n = Math.floor(length / 0.65);
-  const sleeper = boxGeo(0.24, 0.1, 2.1);
+  const steel = ctx.lib.color('#767e84', { roughness: 0.35, metalness: 0.78 });
+  const groove = ctx.lib.color('#2a2c2e', { roughness: 0.85 });
+  const rail = boxGeo(length, 0.06, 0.07);
+  const slot = boxGeo(length, 0.03, 0.18);
+  // Sleek flush streetcar / dockside gantry rails embedded cleanly in the paving
+  placeMesh(g, slot, groove, 0, 0.02, 0.72, { cast: false, receive: true });
+  placeMesh(g, slot, groove, 0, 0.02, -0.72, { cast: false, receive: true });
+  placeMesh(g, rail, steel, 0, 0.055, 0.72, { cast: false });
+  placeMesh(g, rail, steel, 0, 0.055, -0.72, { cast: false });
+  // Subtle recessed cross tie bars every 2.2m
+  const tie = boxGeo(0.14, 0.035, 1.56);
+  const n = Math.max(2, Math.floor(length / 2.2));
   for (let i = 0; i < n; i++) {
-    placeMesh(g, sleeper, sleeperMat, -length / 2 + 0.3 + i * 0.65, 0.12, 0, { cast: false, receive: true });
+    placeMesh(g, tie, groove, -length / 2 + 0.8 + i * 2.2, 0.025, 0, { cast: false, receive: true });
   }
-  const rail = boxGeo(length, 0.1, 0.08);
-  placeMesh(g, rail, steel, 0, 0.21, 0.72, { cast: false });
-  placeMesh(g, rail, steel, 0, 0.21, -0.72, { cast: false });
   return { object: g };
 };
 
@@ -384,95 +385,148 @@ const buildBollard = (ctx: PropBuildContext): PropVisual => {
 
 const buildJunk = (ctx: PropBuildContext, seed: number): PropVisual => {
   const g = new THREE.Group();
-  const hullMat = ctx.lib.standard('planks', { tint: '#6a4a2c', roughness: 0.9 });
-  const key = 'junk_hull';
+  const hullMat = ctx.lib.standard('planks', { tint: seed % 2 === 0 ? '#5c3b22' : '#4a311e', roughness: 0.9 });
+  const trimMat = ctx.lib.color('#8c281b', { roughness: 0.8 });
+  const key = 'junk_hull_v2';
   let hull = templateCache.get(key);
   if (!hull) {
-    const geo = new THREE.BoxGeometry(7, 1.3, 2.6, 8, 2, 2);
+    const geo = new THREE.BoxGeometry(8.4, 1.5, 3.0, 10, 2, 2);
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
-      const taper = 1 - Math.pow(Math.abs(x) / 3.5, 2.2) * 0.65;
-      pos.setZ(i, pos.getZ(i) * taper * (y < 0 ? 0.75 : 1));
-      pos.setY(i, y + Math.pow(Math.abs(x) / 3.5, 2) * 0.6);
+      const u = x / 4.2;
+      const taper = 1 - Math.pow(Math.abs(u), 2.1) * 0.68;
+      pos.setZ(i, pos.getZ(i) * taper * (y < 0 ? 0.72 : 1));
+      // Classic high Hong Kong junk stern + upturned bow
+      const sheer = Math.pow(Math.abs(u), 2.2) * (u < 0 ? 1.05 : 0.65);
+      pos.setY(i, y + sheer);
     }
     geo.computeVertexNormals();
     hull = geo;
     templateCache.set(key, hull);
   }
-  placeMesh(g, hull, hullMat, 0, 0.4, 0, { receive: true });
-  placeMesh(g, boxGeo(1.6, 0.9, 1.8), hullMat, -2.3, 1.4, 0);
-  const mast = ctx.lib.color('#3a2a1c', { roughness: 0.9 });
-  const sail = new THREE.MeshStandardMaterial({ color: '#9a5e34', roughness: 0.95, side: THREE.DoubleSide });
-  ctx.lib.track(sail);
+  placeMesh(g, hull, hullMat, 0, 0.38, 0, { receive: true });
+  // Painted gunwale rail & stern deckhouse cabin
+  placeMesh(g, boxGeo(7.6, 0.14, 2.75), trimMat, -0.1, 1.18, 0);
+  placeMesh(g, boxGeo(2.2, 1.15, 2.1), ctx.lib.standard('planks', { tint: '#7a5838', roughness: 0.9 }), -2.35, 1.72, 0);
+  placeMesh(g, boxGeo(2.45, 0.14, 2.35), ctx.lib.color('#3e2c1e', { roughness: 0.85 }), -2.35, 2.32, 0);
+  // Warm stern oil lantern
+  const glow = ctx.lib.color('#ffaa44', { emissive: '#ff8822', emissiveIntensity: 2.2, roughness: 0.3 });
+  placeMesh(g, new THREE.SphereGeometry(0.14, 8, 6), glow, -3.55, 2.1, 0, { cast: false });
+  // Twin ribbed bamboo-battened junk sails
+  const mast = ctx.lib.color('#382618', { roughness: 0.9 });
+  const sailHex = seed % 3 === 0 ? '#9c4328' : seed % 3 === 1 ? '#b06d35' : '#8a3222';
+  const sailMat = new THREE.MeshStandardMaterial({ color: sailHex, roughness: 0.92, side: THREE.DoubleSide });
+  ctx.lib.track(sailMat);
+  const battenMat = ctx.lib.color('#2c1d12', { roughness: 0.9 });
   for (const [mx, h, w] of [
-    [0.8, 6.2, 3.2],
-    [-1.4, 4.6, 2.4],
+    [0.9, 6.8, 3.6],
+    [-1.1, 4.9, 2.5],
   ] as Array<[number, number, number]>) {
-    placeMesh(g, cylGeo(0.07, 0.09, h, 6), mast, mx, h / 2 + 0.6, 0);
-    const sGeo = new THREE.PlaneGeometry(w, h * 0.75, 1, 6);
+    placeMesh(g, cylGeo(0.06, 0.1, h, 7), mast, mx, h / 2 + 0.65, 0, { rz: -0.06 });
+    const sGeo = new THREE.PlaneGeometry(w, h * 0.72, 4, 7);
+    const sp = sGeo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < sp.count; i++) {
+      const sx = sp.getX(i);
+      const sy = sp.getY(i);
+      // Billowing curve + tapered junk sail head
+      const ny = (sy / (h * 0.36) + 1) * 0.5;
+      sp.setX(i, sx * (1 - ny * 0.22));
+      sp.setZ(i, Math.sin(((sx / w) + 0.5) * Math.PI) * 0.34);
+    }
+    sGeo.computeVertexNormals();
     ctx.lib.track(sGeo);
-    placeMesh(g, sGeo, sail, mx - w * 0.38, h * 0.55 + 0.7, 0.05, { ry: Math.PI / 2 - 0.35, cast: true });
+    const sY = h * 0.56 + 0.75;
+    placeMesh(g, sGeo, sailMat, mx - w * 0.16, sY, 0.08, { ry: Math.PI / 2 - 0.32, cast: true });
+    for (let b = 0; b < 5; b++) {
+      const by = sY - h * 0.32 + (b / 4) * h * 0.64;
+      placeMesh(g, boxGeo(0.05, 0.05, w * (1 - (b / 4) * 0.2)), battenMat, mx - w * 0.16, by, 0.08, { ry: -0.32 });
+    }
   }
   const phase = seed * 0.7;
   return {
     object: g,
     animate: (time) => {
-      g.position.y = Math.sin(time * 1.1 + phase) * 0.08 - 0.15;
-      g.rotation.z = Math.sin(time * 0.8 + phase) * 0.025;
+      g.position.y = Math.sin(time * 1.15 + phase) * 0.07 - 0.1;
+      g.rotation.z = Math.sin(time * 0.85 + phase) * 0.024;
+      g.rotation.x = Math.cos(time * 0.7 + phase) * 0.015;
     },
   };
 };
 
 const buildCrane = (ctx: PropBuildContext): PropVisual => {
   const g = new THREE.Group();
-  const paint = ctx.lib.color('#a8862f', { roughness: 0.7, metalness: 0.3 });
-  const dark = ctx.lib.color('#2a2a28', { roughness: 0.6, metalness: 0.5 });
-  placeMesh(g, boxGeo(1.6, 0.6, 1.6), dark, 0, 0.3, 0);
-  const h = 8.5;
-  for (const [x, z] of [
-    [-0.45, -0.45],
-    [0.45, -0.45],
-    [-0.45, 0.45],
-    [0.45, 0.45],
+  const steel = ctx.lib.color('#4a5458', { roughness: 0.62, metalness: 0.45 });
+  const ochre = ctx.lib.color('#b5882c', { roughness: 0.65, metalness: 0.35 });
+  const dark = ctx.lib.color('#232628', { roughness: 0.55, metalness: 0.6 });
+  const glass = ctx.lib.color('#ffe3a0', { emissive: '#ffae42', emissiveIntensity: 0.85, roughness: 0.2 });
+  // Heavy portal gantry base legs straddling cargo rails
+  for (const [lx, lz] of [
+    [-1.4, -1.3],
+    [1.4, -1.3],
+    [-1.4, 1.3],
+    [1.4, 1.3],
   ] as Array<[number, number]>) {
-    placeMesh(g, boxGeo(0.1, h, 0.1), paint, x, h / 2 + 0.6, z);
+    placeMesh(g, boxGeo(0.55, 0.5, 0.7), dark, lx, 0.25, lz);
+    placeMesh(g, boxGeo(0.24, 3.6, 0.24), steel, lx * 0.78, 2.0, lz * 0.78, {
+      rz: lx > 0 ? 0.18 : -0.18,
+      rx: lz > 0 ? -0.16 : 0.16,
+    });
   }
-  for (let i = 0; i < 6; i++) {
-    const y = 1.4 + i * 1.3;
-    placeMesh(g, boxGeo(1.0, 0.07, 0.07), paint, 0, y, 0.45, { rz: 0.6 });
-    placeMesh(g, boxGeo(0.07, 0.07, 1.0), paint, 0.45, y + 0.6, 0, { rx: 0.6 });
+  // Portal deck platform & slewing ring
+  placeMesh(g, boxGeo(2.8, 0.4, 2.6), steel, 0, 3.85, 0, { receive: true });
+  placeMesh(g, cylGeo(1.05, 1.15, 0.45, 14), dark, 0, 4.25, 0);
+  // Operator cab & machinery house
+  placeMesh(g, boxGeo(2.4, 1.7, 1.85), ochre, -0.35, 5.3, 0);
+  placeMesh(g, boxGeo(0.8, 0.85, 1.45), glass, 0.86, 5.4, 0, { cast: false });
+  placeMesh(g, boxGeo(1.1, 1.15, 1.75), dark, -1.9, 5.1, 0);
+  // Angled lattice jib boom reaching far out over harbour cargo
+  const boomLen = 10.6;
+  const boomAng = 0.42;
+  const bx = 0.5 + Math.cos(boomAng) * boomLen * 0.5;
+  const by = 5.4 + Math.sin(boomAng) * boomLen * 0.5;
+  for (const dz of [-0.36, 0.36]) {
+    placeMesh(g, boxGeo(boomLen, 0.13, 0.13), ochre, bx, by, dz, { rz: boomAng });
+    placeMesh(g, boxGeo(boomLen, 0.1, 0.1), ochre, bx - 0.15, by + 0.55, dz * 0.6, { rz: boomAng });
   }
-  placeMesh(g, boxGeo(9, 0.45, 0.45), paint, 3.2, h + 0.8, 0);
-  placeMesh(g, boxGeo(1.4, 1.0, 1.0), dark, -1.6, h + 0.6, 0);
-  placeMesh(g, cylGeo(0.015, 0.015, 5.5, 4), dark, 7.2, h - 2.0, 0, { cast: false });
-  placeMesh(g, boxGeo(0.3, 0.3, 0.3), dark, 7.2, h - 4.8, 0);
+  for (let i = 0; i < 8; i++) {
+    const t = (i + 0.5) / 8;
+    const tx = 0.5 + Math.cos(boomAng) * boomLen * t;
+    const ty = 5.65 + Math.sin(boomAng) * boomLen * t;
+    placeMesh(g, boxGeo(0.08, 0.65, 0.72), steel, tx, ty, 0, { rz: boomAng + 0.55 });
+  }
+  // Backstay tension cables & suspended cargo crate on hook
+  const tipX = 0.5 + Math.cos(boomAng) * boomLen;
+  const tipY = 5.65 + Math.sin(boomAng) * boomLen;
+  placeMesh(g, cylGeo(0.28, 0.28, 0.22, 10), dark, tipX, tipY, 0, { rx: Math.PI / 2 });
+  placeMesh(g, cylGeo(0.025, 0.025, 6.2, 5), dark, tipX, tipY - 3.1, 0, { cast: false });
+  placeMesh(g, worldUvBox(1.25, 1.05, 1.15, 1.2), ctx.lib.standard('planks', { tint: '#b58d58', roughness: 0.9 }), tipX, tipY - 6.6, 0);
   return { object: g };
 };
 
 const buildAntennaMast = (ctx: PropBuildContext): PropVisual => {
   const g = new THREE.Group();
   const steel = ctx.lib.color('#8a9096', { roughness: 0.4, metalness: 0.7 });
-  const h = 9;
+  const h = 9.5;
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
-    placeMesh(g, cylGeo(0.03, 0.05, h, 5), steel, Math.cos(a) * 0.3, h / 2, Math.sin(a) * 0.3, {
+    placeMesh(g, cylGeo(0.03, 0.055, h, 5), steel, Math.cos(a) * 0.34, h / 2, Math.sin(a) * 0.34, {
       rz: -Math.cos(a) * 0.03,
       rx: Math.sin(a) * 0.03,
     });
   }
-  for (let y = 1; y < h; y += 1.5) {
-    placeMesh(g, new THREE.TorusGeometry(0.3 * (1 - y / h / 3), 0.02, 4, 12), steel, 0, y, 0, { rx: Math.PI / 2 });
+  for (let y = 1; y < h; y += 1.45) {
+    placeMesh(g, new THREE.TorusGeometry(0.34 * (1 - y / h / 3), 0.022, 4, 12), steel, 0, y, 0, { rx: Math.PI / 2 });
   }
-  placeMesh(g, new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.35), steel, 0.4, h - 1.2, 0, { rz: Math.PI / 2 });
-  const red = new THREE.MeshStandardMaterial({ color: '#ff4b3a', emissive: '#ff2a18', emissiveIntensity: 2 });
+  placeMesh(g, new THREE.SphereGeometry(0.62, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.35), steel, 0.45, h - 1.2, 0, { rz: Math.PI / 2 });
+  const red = new THREE.MeshStandardMaterial({ color: '#ff4b3a', emissive: '#ff2a18', emissiveIntensity: 2.2 });
   ctx.lib.track(red);
-  const beacon = placeMesh(g, new THREE.SphereGeometry(0.08, 8, 6), red, 0, h + 0.1, 0, { cast: false });
+  const beacon = placeMesh(g, new THREE.SphereGeometry(0.1, 8, 6), red, 0, h + 0.12, 0, { cast: false });
   return {
     object: g,
     animate: (time) => {
-      red.emissiveIntensity = Math.sin(time * 3) > 0.2 ? 2.4 : 0.15;
+      red.emissiveIntensity = Math.sin(time * 3) > 0.2 ? 2.5 : 0.18;
       beacon.visible = true;
     },
   };
@@ -490,37 +544,541 @@ const buildTireStack = (ctx: PropBuildContext): PropVisual => {
 const buildLanternString = (ctx: PropBuildContext, length: number): PropVisual => {
   const g = new THREE.Group();
   const wood = ctx.lib.color('#3d2f22', { roughness: 0.9 });
-  placeMesh(g, cylGeo(0.06, 0.07, 3.4, 6), wood, -length / 2, 1.7, 0);
-  placeMesh(g, cylGeo(0.06, 0.07, 3.4, 6), wood, length / 2, 1.7, 0);
+  placeMesh(g, cylGeo(0.06, 0.075, 3.6, 6), wood, -length / 2, 1.8, 0);
+  placeMesh(g, cylGeo(0.06, 0.075, 3.6, 6), wood, length / 2, 1.8, 0);
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= 20; i++) {
     const t = i / 20;
-    pts.push(new THREE.Vector3(-length / 2 + t * length, 3.3 - Math.sin(t * Math.PI) * 0.6, 0));
+    pts.push(new THREE.Vector3(-length / 2 + t * length, 3.5 - Math.sin(t * Math.PI) * 0.65, 0));
   }
   const line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(pts),
     new THREE.LineBasicMaterial({ color: '#1a1410' }),
   );
   g.add(line);
-  const lantern = new THREE.MeshStandardMaterial({ color: '#e0623a', emissive: '#ff6a2a', emissiveIntensity: 1.6, roughness: 0.6 });
+  const lantern = new THREE.MeshStandardMaterial({ color: '#e64d2e', emissive: '#ff5c22', emissiveIntensity: 1.9, roughness: 0.5 });
   ctx.lib.track(lantern);
-  const lGeo = new THREE.SphereGeometry(0.17, 10, 8);
+  const lGeo = new THREE.SphereGeometry(0.2, 10, 8);
   ctx.lib.track(lGeo);
-  for (let i = 1; i < 9; i++) {
-    const t = i / 9;
-    placeMesh(g, lGeo, lantern, -length / 2 + t * length, 3.05 - Math.sin(t * Math.PI) * 0.6, 0, { sy: 1.25, cast: false });
+  for (let i = 1; i < 10; i++) {
+    const t = i / 10;
+    placeMesh(g, lGeo, lantern, -length / 2 + t * length, 3.22 - Math.sin(t * Math.PI) * 0.65, 0, { sy: 1.25, cast: false });
   }
   return { object: g };
 };
 
+/** Authentic Edwardian Kowloon-Canton Railway Clock Tower: granite base, red-brick shaft, glowing clock faces, copper cupola. */
+const buildClockTower = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const granite = ctx.lib.standard('concrete', { tint: '#ded5c3', roughness: 0.82 });
+  const brick = ctx.lib.standard('brick', { tint: '#9a4332', roughness: 0.88 });
+  const dark = ctx.lib.color('#26201c', { roughness: 0.7 });
+  const copper = ctx.lib.color('#3c7860', { roughness: 0.48, metalness: 0.42 });
+  // Stepped octagonal/square granite plinth + arched colonnade base
+  placeMesh(g, boxGeo(3.6, 0.45, 3.6), granite, 0, 0.22, 0, { receive: true });
+  placeMesh(g, boxGeo(3.0, 2.3, 3.0), granite, 0, 1.55, 0, { receive: true });
+  placeMesh(g, boxGeo(3.25, 0.24, 3.25), granite, 0, 2.75, 0);
+  // Red-brick shaft with white granite corner pilasters
+  placeMesh(g, boxGeo(2.3, 5.4, 2.3), brick, 0, 5.55, 0, { receive: true });
+  for (const [cx, cz] of [
+    [-1.12, -1.12],
+    [1.12, -1.12],
+    [-1.12, 1.12],
+    [1.12, 1.12],
+  ] as Array<[number, number]>) {
+    placeMesh(g, boxGeo(0.32, 5.45, 0.32), granite, cx, 5.55, cz);
+  }
+  // Upper white granite clock chamber & cornice balcony
+  placeMesh(g, boxGeo(2.75, 0.26, 2.75), granite, 0, 8.35, 0);
+  placeMesh(g, boxGeo(2.45, 2.1, 2.45), granite, 0, 9.5, 0);
+  placeMesh(g, boxGeo(2.9, 0.28, 2.9), granite, 0, 10.65, 0);
+  // Glowing illuminated cream clock dials on all 4 sides
+  const dialGlow = ctx.lib.color('#fff5da', { emissive: '#ffcf7a', emissiveIntensity: 0.75, roughness: 0.3 });
+  const rim = ctx.lib.color('#2a221c', { roughness: 0.5 });
+  const offset = 1.25;
+  for (const [x, z, ry] of [
+    [0, offset, 0],
+    [0, -offset, Math.PI],
+    [offset, 0, Math.PI / 2],
+    [-offset, 0, -Math.PI / 2],
+  ] as Array<[number, number, number]>) {
+    placeMesh(g, new THREE.CircleGeometry(0.62, 20), dialGlow, x, 9.5, z, { ry, cast: false });
+    placeMesh(g, new THREE.RingGeometry(0.56, 0.66, 20), rim, x * 1.005, 9.5, z * 1.005, { ry, cast: false });
+    placeMesh(g, boxGeo(0.05, 0.36, 0.03), rim, x * 1.015, 9.62, z * 1.015, { ry, cast: false });
+    placeMesh(g, boxGeo(0.28, 0.05, 0.03), rim, x * 1.015, 9.5, z * 1.015, { ry, cast: false });
+  }
+  // Open cupola pillars + patinated green-copper dome + lightning spire
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    placeMesh(g, cylGeo(0.09, 0.1, 1.35, 7), granite, Math.cos(a) * 0.9, 11.45, Math.sin(a) * 0.9);
+  }
+  placeMesh(g, new THREE.SphereGeometry(1.15, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), copper, 0, 12.1, 0);
+  placeMesh(g, cylGeo(0.03, 0.07, 1.8, 6), dark, 0, 13.8, 0);
+  return { object: g };
+};
+
+const buildSampan = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const wood = ctx.lib.standard('planks', { tint: seed % 2 === 0 ? '#6b442c' : '#4e3424', roughness: 0.92 });
+  const hull = new THREE.BoxGeometry(3.8, 0.58, 1.3, 8, 1, 2);
+  const pos = hull.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const taper = 1 - Math.pow(Math.abs(x) / 1.9, 2) * 0.58;
+    pos.setZ(i, pos.getZ(i) * taper);
+    pos.setY(i, pos.getY(i) + Math.pow(Math.abs(x) / 1.9, 2) * 0.28);
+  }
+  hull.computeVertexNormals();
+  ctx.lib.track(hull);
+  placeMesh(g, hull, wood, 0, 0.26, 0, { receive: true });
+  // Curved woven bamboo-mat canopy arch
+  const arch = new THREE.CylinderGeometry(0.62, 0.62, 1.5, 12, 1, true, -Math.PI / 2, Math.PI);
+  arch.rotateZ(Math.PI / 2);
+  ctx.lib.track(arch);
+  const matCanopy = new THREE.MeshStandardMaterial({ color: '#b59c6b', roughness: 0.92, side: THREE.DoubleSide });
+  ctx.lib.track(matCanopy);
+  placeMesh(g, arch, matCanopy, -0.15, 0.52, 0);
+  // Warm bow lantern
+  placeMesh(
+    g,
+    new THREE.SphereGeometry(0.09, 6, 6),
+    ctx.lib.color('#ffaa44', { emissive: '#ff7b22', emissiveIntensity: 2.0 }),
+    1.55,
+    0.82,
+    0,
+    { cast: false },
+  );
+  return {
+    object: g,
+    animate: (time) => {
+      g.position.y = Math.sin(time * 1.35 + seed) * 0.05;
+      g.rotation.z = Math.cos(time * 1.0 + seed) * 0.03;
+    },
+  };
+};
+
+const buildIceRidge = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const ice = ctx.lib.color('#c2dff2', { roughness: 0.24, metalness: 0.12 });
+  const deep = ctx.lib.color('#72a8c8', { roughness: 0.28, metalness: 0.1 });
+  const g1 = new THREE.DodecahedronGeometry(1.5, 0);
+  const g2 = new THREE.DodecahedronGeometry(1.05, 0);
+  ctx.lib.track(g1);
+  ctx.lib.track(g2);
+  placeMesh(g, g1, ice, 0, 0.45, 0, { receive: true, sx: 1.9, sy: 0.65, sz: 0.85, ry: seed * 0.4, rz: 0.15 });
+  placeMesh(g, g2, deep, 1.15, 0.32, 0.3, { receive: true, sx: 1.3, sy: 0.72, sz: 0.8, ry: seed * 0.9, rz: -0.22 });
+  return { object: g };
+};
+
+const buildIceberg = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const crest = ctx.lib.color('#e2f0fa', { roughness: 0.3, metalness: 0.06 });
+  const flank = ctx.lib.color('#7db4d4', { roughness: 0.25, metalness: 0.1 });
+  const spire = new THREE.ConeGeometry(2.6, 5.4, 6);
+  const shoulder = new THREE.DodecahedronGeometry(2.4, 0);
+  ctx.lib.track(spire);
+  ctx.lib.track(shoulder);
+  placeMesh(g, spire, crest, 0, 2.3, 0, { ry: seed * 0.7, sx: 1.25, sz: 0.88, rz: 0.08 });
+  placeMesh(g, shoulder, flank, 1.6, 0.95, 0.7, { ry: seed * 1.3, sx: 1.2, sy: 0.75, sz: 0.95 });
+  placeMesh(g, shoulder, crest, -1.5, 0.75, -0.5, { ry: seed * 0.4, sx: 0.9, sy: 0.6, sz: 1.05 });
+  return { object: g };
+};
+
+/** Detailed ice-locked Soviet Arctic research/supply trawler with wheelhouse, red-band funnel, derrick & gangplank. */
+const buildTrawler = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const hullMat = ctx.lib.color('#2a3642', { roughness: 0.7, metalness: 0.3 });
+  const waterline = ctx.lib.color('#783328', { roughness: 0.82 });
+  const deckHouse = ctx.lib.color('#c9cdd0', { roughness: 0.75 });
+  const dark = ctx.lib.color('#222629', { roughness: 0.55, metalness: 0.5 });
+  const snow = ctx.lib.standard('snow', { roughness: 0.95 });
+  const warmGlass = ctx.lib.color('#ffde9e', { emissive: '#ffaa3b', emissiveIntensity: 1.4, roughness: 0.2 });
+
+  const hull = new THREE.BoxGeometry(13.5, 2.5, 4.0, 10, 2, 2);
+  const pos = hull.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const bow = Math.max(0, x / 6.75);
+    const stern = Math.max(0, -x / 6.75);
+    pos.setZ(i, pos.getZ(i) * (1 - bow * bow * 0.76 - stern * stern * 0.25) * (y < 0 ? 0.78 : 1));
+    pos.setY(i, y + bow * bow * 0.95);
+  }
+  hull.computeVertexNormals();
+  ctx.lib.track(hull);
+  placeMesh(g, hull, hullMat, 0, 1.15, 0, { receive: true });
+  placeMesh(g, boxGeo(11.6, 0.45, 3.6), waterline, -0.3, 0.22, 0);
+  // Multi-tier wheelhouse & warm glowing bridge windows
+  placeMesh(g, boxGeo(4.2, 2.0, 3.1), deckHouse, -2.6, 3.0, 0, { receive: true });
+  placeMesh(g, boxGeo(2.3, 1.35, 2.4), deckHouse, -2.2, 4.5, 0);
+  placeMesh(g, boxGeo(0.15, 0.48, 1.9), warmGlass, -1.02, 4.6, 0, { cast: false });
+  for (const dz of [-1.22, 1.22]) {
+    placeMesh(g, boxGeo(1.4, 0.42, 0.12), warmGlass, -2.2, 4.6, dz, { cast: false });
+  }
+  // Soviet-style smokestack funnel with red band
+  placeMesh(g, cylGeo(0.36, 0.44, 2.2, 12), dark, -3.5, 5.2, 0, { rz: 0.12 });
+  placeMesh(g, cylGeo(0.4, 0.42, 0.45, 12), ctx.lib.color('#a8261c', { roughness: 0.6 }), -3.48, 5.55, 0, { rz: 0.12 });
+  // Forward mast & cargo derrick boom + radar crossbar
+  placeMesh(g, cylGeo(0.08, 0.13, 6.2, 7), dark, 1.4, 5.2, 0);
+  placeMesh(g, boxGeo(0.08, 0.08, 2.0), dark, 1.4, 7.6, 0);
+  placeMesh(g, cylGeo(0.06, 0.08, 4.8, 6), dark, 2.9, 4.1, 0.4, { rz: -0.95, rx: 0.18 });
+  // Snow drifts resting on foredeck & bridge roof + timber gangplank down to the fjord ice
+  placeMesh(g, boxGeo(4.5, 0.16, 2.6), snow, -2.4, 4.06, 0, { receive: true });
+  placeMesh(g, boxGeo(6.4, 0.14, 2.7), snow, 2.2, 2.42, 0, { receive: true });
+  placeMesh(g, worldUvBox(0.95, 0.12, 3.6, 1.2), ctx.lib.standard('planks', { tint: '#755c42' }), 1.2, 1.0, 2.8, { rx: 0.42 });
+  return { object: g };
+};
+
+/** Monumental Geodesic Arctic Radome on octagonal concrete ring foundation with steel service catwalk & waveguide tunnel. */
 const buildRadome = (ctx: PropBuildContext): PropVisual => {
   const g = new THREE.Group();
-  const shell = ctx.lib.color('#e3e6e8', { roughness: 0.55 });
-  const geo = new THREE.IcosahedronGeometry(2.2, 2);
+  const concrete = ctx.lib.standard('concrete', { tint: '#707c86', roughness: 0.88 });
+  const steel = ctx.lib.color('#384048', { roughness: 0.55, metalness: 0.55 });
+  const shell = new THREE.MeshStandardMaterial({ color: '#e6edf4', roughness: 0.48, metalness: 0.05, flatShading: true });
+  ctx.lib.track(shell);
+  // Heavy octagonal reinforced drum base & maintenance catwalk ring
+  placeMesh(g, cylGeo(2.45, 2.7, 1.15, 8), concrete, 0, 0.58, 0, { receive: true });
+  placeMesh(g, new THREE.TorusGeometry(2.65, 0.12, 6, 16), steel, 0, 1.2, 0, { rx: Math.PI / 2 });
+  // Geodesic dome sphere
+  const geo = new THREE.IcosahedronGeometry(2.5, 2);
   ctx.lib.track(geo);
-  const dome = placeMesh(g, geo, shell, 0, 2.3, 0, { receive: true });
-  (dome.material as THREE.MeshStandardMaterial).flatShading = true;
-  placeMesh(g, cylGeo(2.0, 2.2, 0.6, 18), ctx.lib.color('#6b7378', { roughness: 0.7 }), 0, 0.3, 0);
+  placeMesh(g, geo, shell, 0, 2.95, 0, { receive: true });
+  // Waveguide entry tunnel extending south
+  placeMesh(g, boxGeo(1.1, 1.1, 2.4), concrete, 0, 0.55, 2.4, { receive: true });
+  // Top red aircraft warning beacon
+  const red = new THREE.MeshStandardMaterial({ color: '#ff3a28', emissive: '#ff2214', emissiveIntensity: 2.2 });
+  ctx.lib.track(red);
+  placeMesh(g, new THREE.SphereGeometry(0.14, 8, 6), red, 0, 5.55, 0, { cast: false });
+  return {
+    object: g,
+    animate: (time) => {
+      red.emissiveIntensity = Math.sin(time * 2.6) > 0.1 ? 2.5 : 0.25;
+    },
+  };
+};
+
+/** Covered Star Ferry pier shelter: colonial green steel columns, pitched corrugated canopy, timber benches & lifebuoy. */
+const buildFerryCanopy = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const green = ctx.lib.color('#264c3b', { roughness: 0.65, metalness: 0.35 });
+  const roofMat = ctx.lib.standard('corrugated', { tint: '#4c5c54', roughness: 0.82 });
+  const wood = ctx.lib.standard('planks', { tint: '#7d5a38', roughness: 0.9 });
+  const w = 8.4;
+  const d = 14.0;
+  for (const x of [-w / 2 + 0.4, w / 2 - 0.4]) {
+    for (const z of [-d / 2 + 0.8, 0, d / 2 - 0.8]) {
+      placeMesh(g, cylGeo(0.11, 0.13, 3.6, 8), green, x, 1.8, z);
+    }
+    placeMesh(g, boxGeo(0.16, 0.22, d - 0.4), green, x, 3.55, 0);
+  }
+  // Pitched corrugated roof leaves
+  placeMesh(g, boxGeo(w * 0.56, 0.12, d + 0.6), roofMat, -w * 0.26, 4.12, 0, { rz: 0.22 });
+  placeMesh(g, boxGeo(w * 0.56, 0.12, d + 0.6), roofMat, w * 0.26, 4.12, 0, { rz: -0.22 });
+  // Waiting benches & warm under-canopy lamps
+  placeMesh(g, boxGeo(0.65, 0.45, 4.0), wood, -2.5, 0.25, -2.5);
+  placeMesh(g, boxGeo(0.65, 0.45, 4.0), wood, 2.5, 0.25, 2.5);
+  const bulb = ctx.lib.color('#ffdf9e', { emissive: '#ffaa44', emissiveIntensity: 1.8 });
+  for (const z of [-4, 0, 4]) placeMesh(g, new THREE.SphereGeometry(0.15, 8, 6), bulb, 0, 3.7, z, { cast: false });
+  // Red-and-white lifebuoy mounted on front post
+  placeMesh(g, new THREE.TorusGeometry(0.28, 0.08, 6, 12), ctx.lib.color('#c93224', { roughness: 0.7 }), w / 2 - 0.25, 1.6, d / 2 - 0.8, { ry: Math.PI / 2 });
+  return { object: g };
+};
+
+/** 1950s Kowloon waterfront market stall with striped awning, tea chests, baskets & glowing paper lantern. */
+const buildMarketStall = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const wood = ctx.lib.standard('planks', { tint: '#6e4e2e', roughness: 0.92 });
+  const cloth = ctx.lib.color(seed % 2 === 0 ? '#a83424' : '#2d5c48', { roughness: 0.9 });
+  const stripe = ctx.lib.color('#e2d2ad', { roughness: 0.9 });
+  for (const [x, z] of [
+    [-1.4, -0.85],
+    [1.4, -0.85],
+    [-1.4, 0.85],
+    [1.4, 0.85],
+  ] as Array<[number, number]>) {
+    placeMesh(g, cylGeo(0.05, 0.06, 2.5, 6), wood, x, 1.25, z);
+  }
+  placeMesh(g, boxGeo(2.8, 0.85, 1.1), wood, 0, 0.42, 0.2, { receive: true });
+  placeMesh(g, boxGeo(3.2, 0.08, 2.1), cloth, 0, 2.55, 0, { rx: 0.16 });
+  placeMesh(g, boxGeo(3.22, 0.09, 0.45), stripe, 0, 2.6, -0.45, { rx: 0.16 });
+  placeMesh(g, boxGeo(3.22, 0.09, 0.45), stripe, 0, 2.48, 0.45, { rx: 0.16 });
+  placeMesh(g, boxGeo(0.55, 0.45, 0.55), ctx.lib.color('#b5894e', { roughness: 0.9 }), -0.7, 1.05, 0.2);
+  placeMesh(g, cylGeo(0.24, 0.18, 0.35, 8), ctx.lib.color('#c2a46a', { roughness: 0.9 }), 0.6, 1.0, 0.2);
+  placeMesh(g, new THREE.SphereGeometry(0.14, 8, 6), ctx.lib.color('#ff6a33', { emissive: '#ff521a', emissiveIntensity: 1.9 }), 1.2, 2.15, 0.8, { cast: false });
+  return { object: g };
+};
+
+/** Lush subtropical Hong Kong banyan tree: gnarled fluted trunk, hanging aerial roots & textured layered foliage crown. */
+const buildBanyanTree = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const rng = createRng(seed * 17 + 5);
+  const bark = ctx.lib.standard('rock', { tint: '#4b3d2f', roughness: 1 });
+  placeMesh(g, cylGeo(0.32, 0.62, 2.5, 9), bark, 0, 1.25, 0, { receive: true });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rng.next() * 0.45;
+    const dist = 0.65 + rng.next() * 0.75;
+    placeMesh(g, cylGeo(0.04, 0.09, 2.7, 5), bark, Math.cos(a) * dist, 1.35, Math.sin(a) * dist, { rz: Math.cos(a) * 0.16 });
+    placeMesh(g, cylGeo(0.08, 0.15, 1.8, 6), bark, Math.cos(a) * 0.5, 2.5, Math.sin(a) * 0.5, {
+      rz: -Math.cos(a) * 0.85,
+      rx: Math.sin(a) * 0.85,
+    });
+  }
+  const leafMat = ctx.lib.standard('foliage', { roughness: 0.96, vertexColors: true, grayscale: true });
+  const shades = ['#385e22', '#4c752c', '#2e501c'];
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + rng.next() * 0.35;
+    const r = i < 2 ? 0.35 * i : 1.05 + rng.next() * 1.05;
+    const rad = i < 2 ? 1.55 : 0.92 + rng.next() * 0.45;
+    const baseGreen = new THREE.Color(shades[i % shades.length]!);
+    const geo = paintVertexColors(blobGeometry(rad, seed + i * 11, 0.58, 0.38), baseGreen, {
+      minY: -rad,
+      maxY: rad,
+      seed: seed + i,
+    });
+    ctx.lib.track(geo);
+    placeMesh(g, geo, leafMat, Math.cos(a) * r, 3.0 + (i < 2 ? 0.85 : rng.next() * 0.65), Math.sin(a) * r, { receive: true });
+  }
+  return { object: g };
+};
+
+/** Graceful subtropical coastal palm: curved ringed trunk, coconut cluster & 3-segment arching tapered fronds. */
+const buildPalmTree = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const trunk = ctx.lib.standard('planks', { tint: '#6b533c', roughness: 0.96 });
+  const frondDark = ctx.lib.standard('foliage', { tint: '#3b6424', roughness: 0.9 });
+  const frondLight = ctx.lib.standard('foliage', { tint: '#548032', roughness: 0.9 });
+  const coconutMat = ctx.lib.color('#4a351e', { roughness: 0.85 });
+  const lean = 0.14 + (seed % 5) * 0.03;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < 7; i++) {
+    const segH = 0.84;
+    const r = 0.24 - i * 0.02;
+    const tilt = lean * (i + 1) * 0.25;
+    placeMesh(g, cylGeo(r * 0.92, r * 1.06, segH, 7), trunk, cx, cy + segH * 0.5, 0, { rz: -tilt });
+    cx += Math.sin(tilt) * segH;
+    cy += Math.cos(tilt) * segH;
+  }
+  // Coconuts tucked under the frond crown
+  for (let c = 0; c < 3; c++) {
+    const ca = (c / 3) * Math.PI * 2 + seed;
+    placeMesh(g, new THREE.SphereGeometry(0.14, 6, 5), coconutMat, cx + Math.cos(ca) * 0.2, cy - 0.18, Math.sin(ca) * 0.2);
+  }
+  // 10 gracefully arching 3-segment curved palm fronds (rise -> arch -> droop)
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + (seed % 7) * 0.25;
+    const upper = i % 2 === 0;
+    const mat = upper ? frondLight : frondDark;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const s1 = upper ? 0.32 : 0.12;
+    const s2 = upper ? -0.18 : -0.4;
+    const s3 = upper ? -0.72 : -0.92;
+    const r1 = 0.55;
+    const r2 = 1.48;
+    const r3 = 2.28;
+    const y1 = cy + (upper ? 0.25 : 0.06);
+    const y2 = y1 + (upper ? 0.14 : -0.12);
+    const y3 = y2 - 0.52;
+    placeMesh(g, boxGeo(1.05, 0.05, 0.42), mat, cx + cosA * r1, y1, sinA * r1, { ry: -a, rz: s1 });
+    placeMesh(g, boxGeo(1.05, 0.045, 0.36), mat, cx + cosA * r2, y2, sinA * r2, { ry: -a, rz: s2 });
+    placeMesh(g, boxGeo(0.9, 0.04, 0.2), mat, cx + cosA * r3, y3, sinA * r3, { ry: -a, rz: s3 });
+  }
+  return { object: g };
+};
+
+/** Floating steel harbour navigation buoy with gently bobbing red/green blinker. */
+const buildHarbourBuoy = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const isRed = seed % 2 === 0;
+  const paint = ctx.lib.color(isRed ? '#a82c22' : '#2a6b48', { roughness: 0.6, metalness: 0.35 });
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: isRed ? '#ff5544' : '#44ff88',
+    emissive: isRed ? '#ff2a18' : '#22dd66',
+    emissiveIntensity: 2.0,
+  });
+  ctx.lib.track(beaconMat);
+  placeMesh(g, cylGeo(0.65, 0.55, 0.55, 10), paint, 0, 0.25, 0);
+  placeMesh(g, cylGeo(0.16, 0.42, 1.35, 8), paint, 0, 1.15, 0);
+  placeMesh(g, new THREE.SphereGeometry(0.14, 8, 6), beaconMat, 0, 1.95, 0, { cast: false });
+  return {
+    object: g,
+    animate: (time) => {
+      g.position.y = Math.sin(time * 1.8 + seed) * 0.06;
+      g.rotation.z = Math.sin(time * 1.3 + seed) * 0.08;
+      beaconMat.emissiveIntensity = Math.sin(time * 2.4 + seed) > 0.2 ? 2.4 : 0.2;
+    },
+  };
+};
+
+/** Heavy dockside cargo pallet with stacked wooden crates draped in folded canvas tarpaulin & rope lashings. */
+const buildTarpedCargo = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const wood = ctx.lib.standard('planks', { tint: '#755638', roughness: 0.92 });
+  const tarp = ctx.lib.standard('corrugated', { tint: seed % 2 === 0 ? '#556142' : '#736544', roughness: 0.92 });
+  const rope = ctx.lib.color('#2a2218', { roughness: 0.95 });
+  // Timber skid pallet
+  placeMesh(g, worldUvBox(2.5, 0.16, 1.85, 1.2), wood, 0, 0.08, 0, { receive: true });
+  // Peeking lower wooden crates
+  placeMesh(g, worldUvBox(1.05, 0.82, 0.9, 1.2), wood, -0.58, 0.56, 0.32, { receive: true });
+  placeMesh(g, worldUvBox(0.95, 0.72, 0.82, 1.2), wood, 0.55, 0.52, -0.35, { receive: true });
+  // Folded angular tarpaulin cover draped unevenly over the stack (zero smooth egg!)
+  placeMesh(g, boxGeo(2.15, 0.98, 1.48), tarp, -0.04, 0.74, 0, { receive: true, rz: 0.03 });
+  placeMesh(g, boxGeo(1.55, 0.52, 1.26), tarp, -0.12, 1.38, -0.05, { receive: true, rz: -0.06, rx: 0.04 });
+  // Crossed dark rope lashings tying the tarp down to the pallet
+  for (const x of [-0.62, 0.54]) {
+    placeMesh(g, boxGeo(0.06, 1.32, 1.54), rope, x, 0.82, 0, { cast: false });
+  }
+  placeMesh(g, boxGeo(2.2, 0.06, 1.54), rope, -0.04, 0.55, 0, { cast: false });
+  return { object: g };
+};
+
+/** Cylindrical riveted Arctic fuel storage silo on concrete cradles with hazard band & snow cap. */
+const buildFuelSilo = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const steel = ctx.lib.color('#5d6c72', { roughness: 0.58, metalness: 0.45 });
+  const band = ctx.lib.color('#a82e24', { roughness: 0.65 });
+  const concrete = ctx.lib.standard('concrete', { tint: '#7a848c', roughness: 0.9 });
+  const snow = ctx.lib.standard('snow', { roughness: 0.98 });
+  for (const x of [-1.45, 0, 1.45]) placeMesh(g, boxGeo(0.45, 0.75, 2.3), concrete, x, 0.38, 0, { receive: true });
+  placeMesh(g, cylGeo(1.18, 1.18, 4.4, 18), steel, 0, 1.72, 0, { rz: Math.PI / 2, receive: true });
+  placeMesh(g, cylGeo(1.21, 1.21, 0.42, 18), band, 0, 1.72, 0, { rz: Math.PI / 2 });
+  if (ctx.snowy) {
+    placeMesh(g, boxGeo(4.1, 0.16, 1.1), snow, 0, 2.9, 0, { receive: true });
+  }
+  return { object: g };
+};
+
+/** Half-buried curved concrete & sandbagged polar pillbox bunker with snow-mounded dome roof. */
+const buildSnowBunker = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const concrete = ctx.lib.standard('concrete', { tint: '#63707a', roughness: 0.9 });
+  const slit = ctx.lib.color('#111518', { roughness: 0.95 });
+  const snow = ctx.lib.standard('snow', { roughness: 0.98 });
+  placeMesh(g, cylGeo(1.75, 2.05, 1.45, 10), concrete, 0, 0.72, 0, { receive: true });
+  placeMesh(g, boxGeo(1.6, 0.28, 0.5), slit, 0, 1.05, 1.72, { cast: false });
+  placeMesh(g, new THREE.SphereGeometry(1.9, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.46), snow, 0, 1.25, 0, { sy: 0.42, receive: true });
+  return { object: g };
+};
+
+/** Pulsing amber Arctic airstrip edge beacon on a short steel tripod. */
+const buildRunwayBeacon = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const steel = ctx.lib.color('#384048', { roughness: 0.6, metalness: 0.5 });
+  const lamp = new THREE.MeshStandardMaterial({ color: '#ffcc55', emissive: '#ff991a', emissiveIntensity: 2.2 });
+  ctx.lib.track(lamp);
+  placeMesh(g, cylGeo(0.06, 0.16, 0.85, 6), steel, 0, 0.42, 0);
+  placeMesh(g, new THREE.SphereGeometry(0.14, 8, 6), lamp, 0, 0.92, 0, { cast: false });
+  return {
+    object: g,
+    animate: (time) => {
+      lamp.emissiveIntensity = 1.4 + Math.sin(time * 3.5 + seed * 0.5) * 0.9;
+    },
+  };
+};
+
+/** Polar supply sled with lashed crates & upright wooden skis. */
+const buildSledCache = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const wood = ctx.lib.standard('planks', { tint: '#755638', roughness: 0.9 });
+  const tarp = ctx.lib.color('#4c5c48', { roughness: 0.9 });
+  for (const dz of [-0.42, 0.42]) placeMesh(g, boxGeo(2.3, 0.08, 0.1), wood, 0, 0.06, dz);
+  placeMesh(g, boxGeo(1.9, 0.1, 0.95), wood, -0.05, 0.24, 0, { receive: true });
+  placeMesh(g, boxGeo(1.3, 0.62, 0.82), tarp, -0.1, 0.6, 0);
+  placeMesh(g, boxGeo(0.08, 1.5, 0.14), wood, 0.9, 0.72, 0.55, { rz: -0.15 });
+  placeMesh(g, boxGeo(0.08, 1.5, 0.14), wood, 1.04, 0.72, 0.55, { rz: -0.12 });
+  return { object: g };
+};
+
+/** 1952 Divided Berlin Sector Checkpoint: striped red-white lifting barrier arm & timber/concrete guard kiosk. */
+const buildCheckpointBooth = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const concrete = ctx.lib.standard('concrete', { tint: '#8e8c82', roughness: 0.9 });
+  const roof = ctx.lib.color('#383c3e', { roughness: 0.8 });
+  const red = ctx.lib.color('#b52a20', { roughness: 0.6 });
+  const white = ctx.lib.color('#ece6d6', { roughness: 0.7 });
+  const glass = ctx.lib.color('#ffdba0', { emissive: '#ffa63a', emissiveIntensity: 0.9 });
+  // Guard kiosk
+  placeMesh(g, boxGeo(1.7, 2.3, 1.7), concrete, -1.6, 1.15, 0, { receive: true });
+  placeMesh(g, boxGeo(2.05, 0.18, 2.05), roof, -1.6, 2.38, 0);
+  placeMesh(g, boxGeo(1.2, 0.65, 1.74), glass, -1.6, 1.65, 0, { cast: false });
+  // Counterweighted lifting barrier post & striped red/white pole
+  placeMesh(g, boxGeo(0.32, 1.25, 0.32), red, -0.1, 0.62, 0);
+  for (let i = 0; i < 6; i++) {
+    placeMesh(g, cylGeo(0.05, 0.05, 0.7, 8), i % 2 === 0 ? red : white, 0.35 + i * 0.7, 1.05, 0, { rz: Math.PI / 2 });
+  }
+  placeMesh(g, boxGeo(0.35, 0.35, 0.35), roof, -0.55, 1.05, 0);
+  return { object: g };
+};
+
+/** Iconic cylindrical 1950s Berlin advertising pillar (Litfaßsäule) with conical cap & poster bands. */
+const buildLitfassPillar = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const stone = ctx.lib.color('#4a4a48', { roughness: 0.85 });
+  const poster1 = ctx.lib.color('#dfd3b4', { roughness: 0.85 });
+  const poster2 = ctx.lib.color('#a84232', { roughness: 0.85 });
+  const cap = ctx.lib.color('#2e3834', { roughness: 0.6, metalness: 0.3 });
+  placeMesh(g, cylGeo(0.62, 0.66, 0.4, 16), stone, 0, 0.2, 0, { receive: true });
+  placeMesh(g, cylGeo(0.56, 0.56, 2.4, 16), poster1, 0, 1.6, 0);
+  placeMesh(g, cylGeo(0.57, 0.57, 0.65, 16), poster2, 0, 1.95, 0);
+  placeMesh(g, new THREE.ConeGeometry(0.72, 0.68, 16), cap, 0, 3.15, 0);
+  return { object: g };
+};
+
+/** Postwar shelled 1952 Berlin brick ruin corner with jagged broken masonry & rubble heap. */
+const buildRuinedWall = (ctx: PropBuildContext, seed: number): PropVisual => {
+  const g = new THREE.Group();
+  const brick = ctx.lib.standard('brick', { tint: '#7d4636', roughness: 0.95 });
+  const rubble = ctx.lib.standard('rock', { tint: '#6a5e54', roughness: 0.98 });
+  placeMesh(g, worldUvBox(3.4, 2.6, 0.45, 2.2), brick, 0, 1.3, -1.2, { receive: true });
+  placeMesh(g, worldUvBox(1.8, 3.5, 0.45, 2.2), brick, -0.8, 1.75, -1.2, { receive: true });
+  placeMesh(g, worldUvBox(0.45, 2.2, 2.6, 2.2), brick, -1.5, 1.1, 0.1, { receive: true });
+  placeMesh(g, blobGeometry(1.1, seed, 0.45, 0.35), rubble, -0.4, 0.3, -0.2, { receive: true, sx: 1.4 });
+  placeMesh(g, blobGeometry(0.75, seed + 5, 0.42, 0.3), rubble, 0.9, 0.22, -0.7, { receive: true });
+  return { object: g };
+};
+
+/** Circular carved stone European courtyard/park fountain with basin, water pool & central tier. */
+const buildStoneFountain = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const stone = ctx.lib.standard('concrete', { tint: '#b8b2a2', roughness: 0.85 });
+  const pool = ctx.lib.color('#2a555e', { roughness: 0.18, metalness: 0.15 });
+  placeMesh(g, cylGeo(2.05, 2.15, 0.62, 18), stone, 0, 0.31, 0, { receive: true });
+  placeMesh(g, cylGeo(1.75, 1.75, 0.56, 18), pool, 0, 0.34, 0, { cast: false });
+  placeMesh(g, cylGeo(0.32, 0.46, 1.55, 12), stone, 0, 0.95, 0);
+  placeMesh(g, cylGeo(0.88, 0.55, 0.24, 14), stone, 0, 1.65, 0);
+  placeMesh(g, new THREE.SphereGeometry(0.24, 10, 8), stone, 0, 1.92, 0);
+  return { object: g };
+};
+
+/** Cast-iron 1950s Berlin streetcar waiting shelter with curved green roof & wooden bench. */
+const buildTramStop = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const iron = ctx.lib.color('#2a3d34', { roughness: 0.6, metalness: 0.45 });
+  const wood = ctx.lib.standard('planks', { tint: '#785a3a', roughness: 0.9 });
+  for (const x of [-1.7, 1.7]) {
+    placeMesh(g, cylGeo(0.06, 0.07, 2.7, 7), iron, x, 1.35, -0.65);
+    placeMesh(g, cylGeo(0.06, 0.07, 2.7, 7), iron, x, 1.35, 0.65);
+  }
+  placeMesh(g, boxGeo(3.6, 2.2, 0.08), iron, 0, 1.2, -0.65);
+  placeMesh(g, boxGeo(3.9, 0.14, 1.75), iron, 0, 2.75, 0, { rx: 0.08 });
+  placeMesh(g, boxGeo(2.8, 0.42, 0.55), wood, 0, 0.28, -0.22);
+  return { object: g };
+};
+
+/** Industrial electrical substation transformer bank with cooling fins & stacked ceramic insulators. */
+const buildTransformerBank = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const steel = ctx.lib.color('#424a4c', { roughness: 0.6, metalness: 0.55 });
+  const ceramic = ctx.lib.color('#7a4e36', { roughness: 0.35, metalness: 0.1 });
+  const concrete = ctx.lib.standard('concrete', { tint: '#7a7a74', roughness: 0.9 });
+  placeMesh(g, boxGeo(2.8, 0.24, 1.8), concrete, 0, 0.12, 0, { receive: true });
+  for (const x of [-0.72, 0.72]) {
+    placeMesh(g, boxGeo(1.05, 1.55, 1.15), steel, x, 1.0, 0);
+    for (const dx of [-0.28, 0, 0.28]) {
+      placeMesh(g, cylGeo(0.07, 0.1, 0.72, 8), ceramic, x + dx, 2.1, 0);
+    }
+  }
   return { object: g };
 };
 
@@ -617,6 +1175,69 @@ export const buildPropVisual = (lib: MaterialLibrary, p: PropDef, snowy: boolean
       break;
     case 'radome':
       visual = buildRadome(ctx);
+      break;
+    case 'clock_tower':
+      visual = buildClockTower(ctx);
+      break;
+    case 'sampan':
+      visual = buildSampan(ctx, seed);
+      break;
+    case 'ice_ridge':
+      visual = buildIceRidge(ctx, seed);
+      break;
+    case 'trawler':
+      visual = buildTrawler(ctx);
+      break;
+    case 'ferry_canopy':
+      visual = buildFerryCanopy(ctx);
+      break;
+    case 'market_stall':
+      visual = buildMarketStall(ctx, seed);
+      break;
+    case 'banyan_tree':
+      visual = buildBanyanTree(ctx, seed);
+      break;
+    case 'palm_tree':
+      visual = buildPalmTree(ctx, seed);
+      break;
+    case 'harbour_buoy':
+      visual = buildHarbourBuoy(ctx, seed);
+      break;
+    case 'tarped_cargo':
+      visual = buildTarpedCargo(ctx, seed);
+      break;
+    case 'fuel_silo':
+      visual = buildFuelSilo(ctx);
+      break;
+    case 'snow_bunker':
+      visual = buildSnowBunker(ctx);
+      break;
+    case 'runway_beacon':
+      visual = buildRunwayBeacon(ctx, seed);
+      break;
+    case 'sled_cache':
+      visual = buildSledCache(ctx);
+      break;
+    case 'iceberg':
+      visual = buildIceberg(ctx, seed);
+      break;
+    case 'checkpoint_booth':
+      visual = buildCheckpointBooth(ctx);
+      break;
+    case 'litfass_pillar':
+      visual = buildLitfassPillar(ctx);
+      break;
+    case 'ruined_wall':
+      visual = buildRuinedWall(ctx, seed);
+      break;
+    case 'stone_fountain':
+      visual = buildStoneFountain(ctx);
+      break;
+    case 'tram_stop':
+      visual = buildTramStop(ctx);
+      break;
+    case 'transformer_bank':
+      visual = buildTransformerBank(ctx);
       break;
   }
   visual.object.position.set(p.x, p.floor * 4, p.z);

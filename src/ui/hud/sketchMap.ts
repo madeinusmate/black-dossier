@@ -128,21 +128,55 @@ export const drawSketchMap = (
   pencilLine(ctx, rng, bx1, by1, bx0, by1, 1.4);
   pencilLine(ctx, rng, bx0, by1, bx0, by0, 1.4);
 
-  // Water
+  // Water & ice (supports curved polygons and rounded coastlines)
+  const traceMapZone = (z: (typeof world.floorZones)[number]): void => {
+    ctx.beginPath();
+    if (z.polygon && z.polygon.length >= 3) {
+      z.polygon.forEach(([px, pz], idx) => {
+        const [cx, cy] = t.toCanvas(px, pz);
+        if (idx === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      });
+      ctx.closePath();
+    } else {
+      const [x, y] = t.toCanvas(z.x, z.z);
+      const r = Math.min((z.cornerRadius ?? 0) * s, z.w * s * 0.45, z.d * s * 0.45);
+      if (r > 0.5) ctx.roundRect(x, y, z.w * s, z.d * s, r);
+      else ctx.rect(x, y, z.w * s, z.d * s);
+    }
+  };
+
   for (const z of world.floorZones) {
-    if (z.floor !== 0 || z.surface !== 'water') continue;
-    const [x, y] = t.toCanvas(z.x, z.z);
-    ctx.fillStyle = 'rgba(60, 110, 170, 0.12)';
-    ctx.fillRect(x, y, z.w * s, z.d * s);
-    ctx.strokeStyle = 'rgba(40, 80, 150, 0.55)';
-    ctx.lineWidth = 1;
-    for (let wy = y + 6; wy < y + z.d * s - 2; wy += 9) {
-      ctx.beginPath();
-      for (let wx = x + 4; wx < x + z.w * s - 4; wx += 3) {
-        const yy = wy + Math.sin(wx * 0.35) * 1.6;
-        if (wx === x + 4) ctx.moveTo(wx, yy);
-        else ctx.lineTo(wx, yy);
+    if (z.floor !== 0) continue;
+    if (z.surface === 'water') {
+      ctx.save();
+      traceMapZone(z);
+      ctx.fillStyle = 'rgba(42, 108, 152, 0.2)';
+      ctx.fill();
+      ctx.clip();
+      const [x, y] = t.toCanvas(z.x, z.z);
+      ctx.strokeStyle = 'rgba(35, 84, 138, 0.45)';
+      ctx.lineWidth = 0.9;
+      for (let wy = y + 6; wy < y + z.d * s - 2; wy += 9) {
+        ctx.beginPath();
+        for (let wx = x + 2; wx < x + z.w * s - 2; wx += 4) {
+          const yy = wy + Math.sin(wx * 0.32) * 1.4;
+          if (wx === x + 2) ctx.moveTo(wx, yy);
+          else ctx.lineTo(wx, yy);
+        }
+        ctx.stroke();
       }
+      ctx.restore();
+    } else if (z.surface === 'ice') {
+      traceMapZone(z);
+      ctx.fillStyle = 'rgba(130, 178, 212, 0.32)';
+      ctx.fill();
+    } else if ((z.surface === 'concrete' || z.surface === 'wood' || z.surface === 'cobble' || z.surface === 'grass') && (z.polygon || z.cornerRadius)) {
+      traceMapZone(z);
+      ctx.fillStyle = z.surface === 'wood' ? 'rgba(165, 132, 88, 0.45)' : 'rgba(225, 212, 180, 0.72)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(48, 36, 22, 0.55)';
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
   }

@@ -262,61 +262,65 @@ export const updateMissionObjectivesAndTriggers = (
     return;
   }
 
-  // Unlock objectives whose dependencies are satisfied
-  for (let i = 0; i < world.objectives.length; i++) {
-    const obj = world.objectives[i]!;
-    if (obj.status === 'locked' && obj.dependencies.length > 0) {
-      const depsMet = obj.dependencies.every((depId) => {
-        const dep = world.objectives.find((o) => o.id === depId);
-        return Boolean(dep && dep.status === 'completed');
-      });
-      if (depsMet) {
-        obj.status = 'active';
-        obj.hiddenUntilUnlocked = false;
+  // Cascade dependency unlocks and completion evaluation until fixed point
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+
+    for (let i = 0; i < world.objectives.length; i++) {
+      const obj = world.objectives[i]!;
+      if (obj.status === 'locked' && obj.dependencies.length > 0) {
+        const depsMet = obj.dependencies.every((depId) => {
+          const dep = world.objectives.find((o) => o.id === depId);
+          return Boolean(dep && dep.status === 'completed');
+        });
+        if (depsMet) {
+          obj.status = 'active';
+          obj.hiddenUntilUnlocked = false;
+          progressed = true;
+          world.events.push({
+            type: 'objective',
+            text: `OBJECTIVE UNLOCKED: ${obj.title}`,
+          });
+        }
+      }
+    }
+
+    for (let i = 0; i < world.objectives.length; i++) {
+      const obj = world.objectives[i]!;
+      if (obj.status !== 'active') continue;
+
+      const impossibleReason = evaluateObjectiveImpossible(world, obj);
+      if (impossibleReason) {
+        obj.status = 'failed';
+        if (obj.kind === 'primary') {
+          world.status = 'failed';
+          world.failureReason = impossibleReason;
+          return;
+        }
+        continue;
+      }
+
+      if (evaluateObjectiveCondition(world, obj)) {
+        obj.status = 'completed';
+        progressed = true;
         world.events.push({
           type: 'objective',
-          text: `OBJECTIVE UNLOCKED: ${obj.title}`,
+          text: `OBJECTIVE COMPLETE: ${obj.title}`,
         });
-      }
-    }
-  }
 
-  // Evaluate active objectives
-  for (let i = 0; i < world.objectives.length; i++) {
-    const obj = world.objectives[i]!;
-    if (obj.status !== 'active') continue;
-
-    // Impossibility check
-    const impossibleReason = evaluateObjectiveImpossible(world, obj);
-    if (impossibleReason) {
-      obj.status = 'failed';
-      if (obj.kind === 'primary') {
-        world.status = 'failed';
-        world.failureReason = impossibleReason;
-        return;
-      }
-      continue;
-    }
-
-    if (evaluateObjectiveCondition(world, obj)) {
-      obj.status = 'completed';
-      world.events.push({
-        type: 'objective',
-        text: `OBJECTIVE COMPLETE: ${obj.title}`,
-      });
-
-      if (obj.kind === 'primary' && obj.type !== 'extract') {
-        onCheckpointNeeded(`Completed: ${obj.title}`);
-      }
-
-      if (obj.type === 'extract') {
-        // Mark all surviving operatives in extraction zone as extracted & win!
-        for (let oIdx = 0; oIdx < world.operatives.length; oIdx++) {
-          const op = world.operatives[oIdx];
-          if (op && op.alive) op.extracted = true;
+        if (obj.kind === 'primary' && obj.type !== 'extract') {
+          onCheckpointNeeded(`Completed: ${obj.title}`);
         }
-        world.status = 'victory';
-        return;
+
+        if (obj.type === 'extract') {
+          for (let oIdx = 0; oIdx < world.operatives.length; oIdx++) {
+            const op = world.operatives[oIdx];
+            if (op && op.alive) op.extracted = true;
+          }
+          world.status = 'victory';
+          return;
+        }
       }
     }
   }

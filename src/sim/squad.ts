@@ -976,16 +976,17 @@ export const updateOperatives = (
           op.facing = rotateTowards(op.facing, targetFacing, 9.5 * dt);
           op.walkCycle += speed * dt * 2.6;
 
-          // Footstep sound generation. A diver under the surface is silent.
-          const steppingWater = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor)?.surface === 'water';
+          // Footsteps. A diver under the surface is silent. Packed ice is louder than snow and leaves no track.
+          const zone = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
+          const onIce = zone?.surface === 'ice';
+          const steppingWater = zone?.surface === 'water';
           if (!steppingWater && running && world.tick % 14 === 0) {
-            emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, 9.0, 0.85);
+            emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, onIce ? 13.5 : 9.0, onIce ? 1 : 0.85);
           } else if (!steppingWater && !running && op.stance === 'standing' && world.tick % 24 === 0) {
-            emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, 3.8, 0.48);
+            emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, onIce ? 6.5 : 3.8, onIce ? 0.7 : 0.48);
           }
 
-          // Footprints on snow (PRD 9.7). A diver leaves bubbles, not a trail on the bottom.
-          const zone = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
+          // Footprints on snow. Packed ice shows the walker, and a diver leaves bubbles rather than a trail on the bottom.
           if (zone && zone.surface === 'snow') {
             op.footprintAccum += speed * dt;
             if (op.footprintAccum >= 1.5) {

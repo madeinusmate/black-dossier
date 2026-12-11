@@ -2,7 +2,7 @@ import {
   clamp,
   dist2D,
   getDoorSegment,
-  pointInRect,
+  pointInFloorZone,
   pointToSegmentDist,
   segmentsIntersect,
 } from './math';
@@ -31,7 +31,7 @@ export const getFloorZoneAt = (
   const zones = zonesNear(world, x, z);
   for (let i = zones.length - 1; i >= 0; i--) {
     const zone = zones[i]!;
-    if (zone.floor === floor && pointInRect(x, z, zone.x, zone.z, zone.w, zone.d)) {
+    if (zone.floor === floor && pointInFloorZone(x, z, zone)) {
       return zone;
     }
   }

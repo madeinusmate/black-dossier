@@ -340,6 +340,7 @@ export type SurfaceType =
   | 'asphalt'
   | 'wood'
   | 'snow'
+  | 'ice'
   | 'water'
   | 'interior'
   | 'grass'
@@ -372,7 +373,28 @@ export type PropKind =
   | 'antenna_mast'
   | 'tire_stack'
   | 'lantern_string'
-  | 'radome';
+  | 'radome'
+  | 'clock_tower'
+  | 'sampan'
+  | 'ice_ridge'
+  | 'trawler'
+  | 'ferry_canopy'
+  | 'market_stall'
+  | 'banyan_tree'
+  | 'palm_tree'
+  | 'harbour_buoy'
+  | 'tarped_cargo'
+  | 'fuel_silo'
+  | 'snow_bunker'
+  | 'runway_beacon'
+  | 'sled_cache'
+  | 'iceberg'
+  | 'checkpoint_booth'
+  | 'litfass_pillar'
+  | 'ruined_wall'
+  | 'stone_fountain'
+  | 'tram_stop'
+  | 'transformer_bank';
 
 export type PropVisionBlock = 'none' | 'low' | 'full';
 
@@ -420,6 +442,12 @@ export interface FloorZone {
   z: number;
   w: number;
   d: number;
+  /** Optional closed polygon in world XZ (overrides rect inside AABB for both sim & render). */
+  polygon?: Array<[number, number]>;
+  /** Optional rounded corner radius in meters (applies when polygon is absent). */
+  cornerRadius?: number;
+  /** Optional terrain elevation plateau in meters (visual relief & cliff embankments). */
+  elevation?: number;
   floor: FloorId;
   surface: SurfaceType;
   baseLighting: number;
@@ -440,7 +468,15 @@ export interface BuildingDef {
   w: number;
   d: number;
   floors: number;
-  style: 'concrete_bloc' | 'harbour_warehouse' | 'arctic_bunker' | 'watchtower' | 'guardhouse';
+  style:
+    | 'concrete_bloc'
+    | 'harbour_warehouse'
+    | 'arctic_bunker'
+    | 'watchtower'
+    | 'guardhouse'
+    | 'quonset'
+    | 'colonial_shophouse'
+    | 'coastal_casemate';
   roofColor: string;
   wallColor: string;
   roof?: RoofStyle;

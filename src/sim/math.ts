@@ -44,6 +44,57 @@ export const pointInRect = (
   d: number,
 ): boolean => px >= x && px <= x + w && pz >= z && pz <= z + d;
 
+export const pointInPolygon = (
+  px: number,
+  pz: number,
+  poly: ReadonlyArray<readonly [number, number]>,
+): boolean => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i]![0];
+    const zi = poly[i]![1];
+    const xj = poly[j]![0];
+    const zj = poly[j]![1];
+    const hit = zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi;
+    if (hit) inside = !inside;
+  }
+  return inside;
+};
+
+export const pointInRoundedRect = (
+  px: number,
+  pz: number,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  radius: number,
+): boolean => {
+  if (!pointInRect(px, pz, x, z, w, d)) return false;
+  const r = Math.min(radius, w * 0.5, d * 0.5);
+  if (r <= 0.01) return true;
+  const cx = x + w * 0.5;
+  const cz = z + d * 0.5;
+  const hx = w * 0.5 - r;
+  const hz = d * 0.5 - r;
+  const dx = Math.max(Math.abs(px - cx) - hx, 0);
+  const dz = Math.max(Math.abs(pz - cz) - hz, 0);
+  return dx * dx + dz * dz <= r * r;
+};
+
+export const pointInFloorZone = (
+  px: number,
+  pz: number,
+  zone: { x: number; z: number; w: number; d: number; polygon?: ReadonlyArray<readonly [number, number]>; cornerRadius?: number },
+): boolean => {
+  if (!pointInRect(px, pz, zone.x, zone.z, zone.w, zone.d)) return false;
+  if (zone.polygon && zone.polygon.length >= 3) return pointInPolygon(px, pz, zone.polygon);
+  if (zone.cornerRadius && zone.cornerRadius > 0) {
+    return pointInRoundedRect(px, pz, zone.x, zone.z, zone.w, zone.d, zone.cornerRadius);
+  }
+  return true;
+};
+
 export const pointToSegmentDist = (
   px: number,
   pz: number,
