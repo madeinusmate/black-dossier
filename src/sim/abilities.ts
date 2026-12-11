@@ -1,4 +1,5 @@
 import { ABILITIES, getOperativeProfile } from '../data/roster';
+import { launchInflatableBoat, marineHasBoat } from './boat';
 import { recalculateZoneLighting } from './collision';
 import { fireOperativeWeaponAtEnemy } from './combat';
 import { applyTakedownToEnemy, spawnEvidence } from './evidence';
@@ -55,7 +56,7 @@ export const validateAbility = (
     return { valid: false, reason: `${ability.name} on cooldown (${cd.toFixed(1)}s)` };
   }
 
-  if (ability.defaultCharges !== null) {
+  if (ability.defaultCharges !== null && abilityId !== 'deploy_boat') {
     const charges = op.abilityCharges[abilityId] ?? 0;
     if (charges <= 0) {
       return { valid: false, reason: `No charges left for ${ability.name} — resupply at crate` };
@@ -65,6 +66,24 @@ export const validateAbility = (
   // Target-specific validation
   if (abilityId === 'social_distract' && (!op.disguise || op.disguise.compromised)) {
     return { valid: false, reason: 'Requires an active uncompromised disguise' };
+  }
+
+  if (abilityId === 'use_diving_kit' && op.divingKitEquipped && op.inWater) {
+    return { valid: false, reason: 'Leave the water before stowing the rebreather' };
+  }
+
+  if (abilityId === 'deploy_boat') {
+    if (!targetPos) return { valid: false, reason: 'Choose a spot on the water' };
+    if (op.carryingBodyId) return { valid: false, reason: 'Put the body down before launching the boat' };
+    if ((op.abilityCharges.deploy_boat ?? 0) <= 0 || marineHasBoat(world, op)) {
+      return {
+        valid: false,
+        reason: marineHasBoat(world, op)
+          ? 'The boat is already in the water. Click it to deflate it.'
+          : 'No inflatable left — resupply at a crate',
+      };
+    }
+    return { valid: true, reason: 'Ready', ability };
   }
 
   if (ability.targetKind === 'enemy') {
@@ -304,6 +323,26 @@ export const completeActiveAction = (
         });
         emitSoundEvent(world, op.id, 'player', 'distraction', act.targetPos, fl, 16.0, 1.1);
         setOperativeFeedback(op, 'Ricochet distraction fired');
+      }
+      break;
+    }
+
+    case 'use_diving_kit': {
+      op.divingKitEquipped = !op.divingKitEquipped;
+      setOperativeFeedback(
+        op,
+        op.divingKitEquipped
+          ? 'Diving kit on. The water is open until the rebreather runs dry.'
+          : 'Diving kit stowed.',
+      );
+      break;
+    }
+
+    case 'deploy_boat': {
+      const placed = act.targetPos ? launchInflatableBoat(world, op, act.targetPos) : false;
+      if (!placed) {
+        op.abilityCharges.deploy_boat = (op.abilityCharges.deploy_boat ?? 0) + 1;
+        op.abilityCooldowns.deploy_boat = 0;
       }
       break;
     }

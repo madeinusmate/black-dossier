@@ -200,6 +200,18 @@ export const evaluateEnemyVisionOfOperative = (
   }
 
   const dist = dist2D(enemy.pos.x, enemy.pos.z, op.pos.x, op.pos.z);
+  // Commandos: a diver under with the rebreather on is hidden past the bubble trail.
+  const submerged = op.inWater && op.divingKitEquipped && !op.aboardBoatId;
+  if (submerged && dist > 5) {
+    return {
+      visible: false,
+      visibilityScore: 0,
+      distance: dist,
+      blockedBy: 'distance',
+      disguiseExposed: false,
+      reason: 'submerged',
+    };
+  }
   // A searchlight pool exposes prone operatives as if they were standing
   const prone = op.stance === 'prone' && !isInSearchlightBeam(world, op.pos.x, op.pos.z, op.floor);
 
@@ -296,8 +308,9 @@ export const evaluateEnemyVisionOfOperative = (
   }
 
   const distRatio = clamp(1 - dist / Math.max(effectiveRange, 0.1), 0.12, 1.0);
+  const diveFactor = submerged ? 0.35 : 1;
   const visibilityScore = clamp(
-    distRatio * (0.6 + lighting * 0.55) * (prone ? 0.75 : 1.0) * disguiseMultiplier,
+    distRatio * (0.6 + lighting * 0.55) * (prone ? 0.75 : 1.0) * disguiseMultiplier * diveFactor,
     0.05,
     1.5,
   );

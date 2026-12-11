@@ -1657,6 +1657,23 @@ input[type='range'].bd-range::-webkit-slider-thumb {
 .hud-slot.silenced .hud-qty {
   color: #b7e2b0;
 }
+.hud-air {
+  position: relative;
+  width: 6px;
+  height: 40px;
+  flex-shrink: 0;
+  background: #1a120c;
+  border: 1px solid #1a1208;
+  border-radius: 1px;
+  overflow: hidden;
+}
+.hud-air i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: block;
+}
 .hud-knap-more {
   flex-shrink: 0;
   font-family: var(--font-stencil-alt);

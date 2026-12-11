@@ -1,5 +1,6 @@
 import { ABILITIES, GADGET_CATALOG, getOperativeProfile } from '../data/roster';
 import { completeActiveAction } from './abilities';
+import { DIVE_OXYGEN_SEC } from './boat';
 import { recalculateZoneLighting } from './collision';
 import { updateOverwatchAndCombatTimers } from './combat';
 import { updateEnemyAI } from './enemyAi';
@@ -83,6 +84,10 @@ export const createOperativeState = (
     overwatch: null,
     activeAction: null,
     drivingVehicleId: null,
+    divingKitEquipped: false,
+    oxygen: DIVE_OXYGEN_SEC,
+    hypoxiaSec: 0,
+    aboardBoatId: null,
     path: [],
     pathIndex: 0,
     targetPos: null,

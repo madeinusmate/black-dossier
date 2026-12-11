@@ -41,7 +41,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
     fictionalNotice:
       'HISTORICAL NOTE: Hong Kong’s post-war intelligence role is real. Operation JADE HARBOUR, the syndicate and every named person in it are fictional.',
     tacticalNotes: [
-      'Not every operative can cross the harbour. Look at who you brought before you decide which shore they start on.',
+      'The harbour is closed to anyone on foot. The marine puts the diving kit on to swim it, or he launches the inflatable and the squad boards to cross.',
       'The warehouse keeps its street door locked, and an officer works the yard in front of it. The building also sits on the water.',
       'The relay and the roof dish have to be blown. The explosion carries. The radio room is in the bunker behind them.',
       'Dockworkers will go and find a guard if they see a fight or a man who does not belong. A uniform is not a disguise to everyone.',
@@ -65,7 +65,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
       id: 'dz_hk_sea',
       code: 'A',
       label: 'South breakwater',
-      description: 'Open water and junks. Only a Marine can leave this shore.',
+      description: 'Open water and junks. Equip the diving kit to swim it, or launch the inflatable boat.',
       pos: { x: 22, y: F0, z: 86 },
       floor: 0,
       facing: N,

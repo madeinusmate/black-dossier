@@ -1344,7 +1344,16 @@ const buildVehicleVisual = (lib: MaterialLibrary, veh: VehicleEntity, snowy: boo
   };
   const L = veh.length;
   const W = veh.width;
-  if (veh.type === 'patrol_boat') {
+  if (veh.type === 'inflatable_boat') {
+    const rubber = vehicleMaterial(lib, '#4e5c38', 0.9, 0.02, false);
+    const skin = vehicleMaterial(lib, '#c2b48a', 0.95, 0, false);
+    const ring = new THREE.TorusGeometry(0.52, 0.11, 6, 16);
+    ring.rotateX(Math.PI / 2);
+    const tube = add(ring, rubber, 0, 0.3, 0);
+    tube.scale.set(L * 0.46, 1, W * 0.78);
+    add(new THREE.BoxGeometry(L * 0.52, 0.05, W * 0.42), skin, 0, 0.26, 0);
+    add(new THREE.BoxGeometry(L * 0.62, 0.035, 0.05), skin, 0.05, 0.34, W * 0.08);
+  } else if (veh.type === 'patrol_boat') {
     const hull = new THREE.BoxGeometry(L, 0.9, W, 6, 1, 2);
     const pos = hull.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
@@ -1451,6 +1460,9 @@ const buildVehicleVisual = (lib: MaterialLibrary, veh: VehicleEntity, snowy: boo
     if (v.type === 'patrol_boat') {
       body.position.y = Math.sin(time * 1.3) * 0.08 - 0.1;
       body.rotation.x = Math.sin(time * 0.9) * 0.03;
+    } else if (v.type === 'inflatable_boat') {
+      body.position.y = Math.sin(time * 1.7 + v.pos.x) * 0.05;
+      body.rotation.z = Math.sin(time * 1.2) * 0.05;
     }
     const wrecked = v.state === 'destroyed';
     const damaged = v.state === 'sabotaged' || wrecked;
@@ -1828,7 +1840,21 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
 
     for (const p of props) p.animate?.(time);
     w.interactables.forEach((it) => interactables.get(it.id)?.update(it, time));
-    w.vehicles.forEach((v) => vehicles.get(v.id)?.update(v, time));
+    const liveVehicles = new Set(w.vehicles.map((v) => v.id));
+    w.vehicles.forEach((v) => {
+      let vis = vehicles.get(v.id);
+      if (!vis) {
+        vis = buildVehicleVisual(lib, v, snowy);
+        root.add(vis.object);
+        vehicles.set(v.id, vis);
+      }
+      vis.update(v, time);
+    });
+    for (const [id, vis] of [...vehicles.entries()]) {
+      if (liveVehicles.has(id)) continue;
+      root.remove(vis.object);
+      vehicles.delete(id);
+    }
 
     for (const s of searchlights) {
       const l = w.lights.find((x) => x.id === s.light.id) ?? s.light;

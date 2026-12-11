@@ -1,6 +1,19 @@
 import { ABILITIES, getOperativeProfile } from '../data/roster';
 import { beginAbilityExecution, setOperativeFeedback, validateAbility } from './abilities';
 import {
+  DIVE_OXYGEN_SEC,
+  boardInflatableBoat,
+  inflatableApproach,
+  navCanTraverseWater,
+  nearestWalkableLand,
+  operativeMayEnterWater,
+  packInflatableBoat,
+  resolveBoatLaunch,
+  steerInflatable,
+  updateInflatableBoats,
+  waterEntryDenial,
+} from './boat';
+import {
   computeLightingAt,
   findBlockingDoorNear,
   getFloorZoneAt,
@@ -9,7 +22,7 @@ import {
   recalculateZoneLighting,
   resolveWallPushout,
 } from './collision';
-import { WEAPON_BUSY_REASONS, fireOperativeWeaponAtPoint } from './combat';
+import { WEAPON_BUSY_REASONS, damageOperative, fireOperativeWeaponAtPoint } from './combat';
 import { cleanEvidence, spawnEvidence } from './evidence';
 import { angleBetweenXZ, dist2D, floorToY, rotateTowards } from './math';
 import { computeGroupDestinationOffsets, findMultiFloorPath } from './navigation';
@@ -131,6 +144,9 @@ const getCommandApproachPosition = (
     case 'vehicle': {
       const veh = world.vehicles.find((v) => v.id === cmd.vehicleId);
       if (!veh) return null;
+      if (veh.type === 'inflatable_boat' && (cmd.action === 'board' || cmd.action === 'pack')) {
+        return inflatableApproach(world, op, veh, cmd.action);
+      }
       return { pos: veh.pos, floor: veh.floor, stopDist: 2.3 };
     }
     case 'clean_evidence': {
@@ -141,6 +157,13 @@ const getCommandApproachPosition = (
     case 'ability': {
       const ab = ABILITIES[cmd.abilityId];
       if (!ab) return null;
+      if (cmd.abilityId === 'deploy_boat' && cmd.targetPos) {
+        const open = op.inWater && operativeMayEnterWater(op);
+        const spot = resolveBoatLaunch(world, cmd.targetPos, op.pos, open, true);
+        if (!spot) return null;
+        if (open) return { pos: spot.water, floor: 0, stopDist: 1.5 };
+        return { pos: spot.land, floor: 0, stopDist: 1.15 };
+      }
       if (ab.targetKind === 'self') {
         return { pos: op.pos, floor: op.floor, stopDist: 99 };
       }
@@ -175,15 +198,59 @@ export const issueOperativeCommand = (
 ): boolean => {
   if (!op.alive || op.extracted) return false;
 
+  let order = cmd;
+  if (order.type === 'ability' && order.abilityId === 'deploy_boat' && order.targetPos) {
+    const open = op.inWater && operativeMayEnterWater(op);
+    const spot = resolveBoatLaunch(world, order.targetPos, op.pos, open, true);
+    if (!spot) {
+      setOperativeFeedback(op, 'Place the inflatable on the water.');
+      return false;
+    }
+    order = { ...order, targetPos: { ...spot.water }, targetFloor: 0 };
+  }
+
+  // Anyone aboard steers the boat, including onto open water. A land click beaches the crew.
+  if (op.aboardBoatId) {
+    if (order.type === 'move') return steerInflatable(world, op, order.pos, order.floor);
+    if (order.type === 'vehicle' && order.action === 'exit') {
+      const land = nearestWalkableLand(world, op.pos.x, op.pos.z, 24);
+      if (!land) {
+        setOperativeFeedback(op, 'No shore in reach.');
+        return false;
+      }
+      return steerInflatable(world, op, land, op.floor);
+    }
+    if (order.type === 'vehicle' && order.action === 'pack') {
+      setOperativeFeedback(op, 'Land and empty the boat before deflating it.');
+      return false;
+    }
+    if (order.type === 'fire_at') {
+      cancelOperativeCommand(op);
+      op.pendingCommand = order;
+      return true;
+    }
+    setOperativeFeedback(op, 'Click a shore to land the boat.');
+    return false;
+  }
+
+  if (order.type === 'move') {
+    const zone = getFloorZoneAt(world, order.pos.x, order.pos.z, order.floor);
+    if (zone?.surface === 'water' && !operativeMayEnterWater(op)) {
+      setOperativeFeedback(op, waterEntryDenial(op));
+      world.events.push({ type: 'feedback', entityId: op.id, text: `${op.codename}: ${waterEntryDenial(op)}` });
+      return false;
+    }
+  }
+
   // Cancel previous command (PRD 8.2: one command at a time, replacement supported)
   cancelOperativeCommand(op);
 
-  if (cmd.type === 'move') {
-    op.moveMode = cmd.moveMode;
+  if (order.type === 'move') {
+    op.moveMode = order.moveMode;
   }
 
   // Vehicle exit command
-  if (cmd.type === 'vehicle' && cmd.action === 'exit') {
+  if (order.type === 'vehicle' && order.action === 'exit') {
     if (op.drivingVehicleId) {
       const veh = world.vehicles.find((v) => v.id === op.drivingVehicleId);
       if (veh) {
@@ -197,13 +264,15 @@ export const issueOperativeCommand = (
     return false;
   }
 
-  const approach = getCommandApproachPosition(world, op, cmd);
+  const approach = getCommandApproachPosition(world, op, order);
   if (!approach) {
-    setOperativeFeedback(op, 'Invalid or unavailable target');
+    const alongside =
+      order.type === 'vehicle' && (order.action === 'board' || order.action === 'pack');
+    setOperativeFeedback(op, alongside ? 'Bring the boat alongside a shore.' : 'Invalid or unavailable target');
     return false;
   }
 
-  op.pendingCommand = cmd;
+  op.pendingCommand = order;
 
   const dist = dist2D(op.pos.x, op.pos.z, approach.pos.x, approach.pos.z);
   const alreadyInRange =
@@ -215,7 +284,7 @@ export const issueOperativeCommand = (
     return true;
   }
 
-  const profile = getOperativeProfile(op.role);
+  const swim = navCanTraverseWater(op);
   const path = findMultiFloorPath(
     world,
     op.pos,
@@ -223,7 +292,7 @@ export const issueOperativeCommand = (
     approach.pos,
     approach.floor,
     {
-      canSwim: profile.canSwim,
+      canSwim: swim,
       role: op.role,
       canOpenUnlockedDoors: true,
     },
@@ -231,11 +300,24 @@ export const issueOperativeCommand = (
 
   if (!path || path.length === 0) {
     op.pendingCommand = null;
-    setOperativeFeedback(op, 'Destination unreachable (locked door or blocked path)');
+    let reason = 'Destination unreachable (locked door or blocked path)';
+    if (!swim) {
+      const byWater = findMultiFloorPath(world, op.pos, op.floor, approach.pos, approach.floor, {
+        canSwim: true,
+        role: op.role,
+        canOpenUnlockedDoors: true,
+      });
+      if (byWater && byWater.length > 0) {
+        reason = op.role === 'marine'
+          ? 'That route crosses water. Equip the diving kit, or launch the boat.'
+          : 'That route crosses water. Board the inflatable boat.';
+      }
+    }
+    setOperativeFeedback(op, reason);
     world.events.push({
       type: 'feedback',
       entityId: op.id,
-      text: `${op.codename}: Destination unreachable`,
+      text: `${op.codename}: ${reason}`,
     });
     return false;
   }
@@ -262,17 +344,23 @@ export const issueGroupMoveCommand = (
 
   const offsets = computeGroupDestinationOffsets(ops.length, 1.35);
   let anySucceeded = false;
+  const steeredBoats = new Set<string>();
 
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i]!;
+    if (op.aboardBoatId) {
+      if (steeredBoats.has(op.aboardBoatId)) continue;
+      steeredBoats.add(op.aboardBoatId);
+      if (steerInflatable(world, op, pos, floor)) anySucceeded = true;
+      continue;
+    }
     const off = offsets[i]!;
-    const profile = getOperativeProfile(op.role);
     const candidate: Vec3 = {
       x: pos.x + off.dx,
       y: floorToY(floor),
       z: pos.z + off.dz,
     };
-    const dest = isPointWalkableOnFloor(world, candidate.x, candidate.z, floor, profile.canSwim, 0.38)
+    const dest = isPointWalkableOnFloor(world, candidate.x, candidate.z, floor, navCanTraverseWater(op), 0.38)
       ? candidate
       : { x: pos.x, y: floorToY(floor), z: pos.z };
 
@@ -324,11 +412,10 @@ export const stageSyncAction = (
     return false;
   }
 
-  const profile = getOperativeProfile(op.role);
   const d = dist2D(op.pos.x, op.pos.z, approach.pos.x, approach.pos.z);
   if (op.floor !== approach.floor || d > approach.stopDist) {
     const path = findMultiFloorPath(world, op.pos, op.floor, approach.pos, approach.floor, {
-      canSwim: profile.canSwim,
+      canSwim: navCanTraverseWater(op),
       role: op.role,
       canOpenUnlockedDoors: true,
     });
@@ -633,6 +720,10 @@ const executeImmediateCommand = (
                   op.abilityCharges[abId] = def.defaultCharges;
                 }
               }
+              // A boat already in the water is the one charge. A crate must not mint a second.
+              if (world.vehicles.some((v) => v.type === 'inflatable_boat' && v.state !== 'destroyed' && v.driverOperativeId === op.id)) {
+                op.abilityCharges.deploy_boat = 0;
+              }
             }
             inter.state = 'looted';
             setOperativeFeedback(op, `Resupplied (+${inter.ammoAmount} ammo & gadgets refilled)`);
@@ -715,6 +806,16 @@ const executeImmediateCommand = (
     case 'vehicle': {
       const veh = world.vehicles.find((v) => v.id === cmd.vehicleId);
       if (veh) {
+        if (veh.type === 'inflatable_boat' && cmd.action === 'board') {
+          boardInflatableBoat(world, op, veh);
+          op.pendingCommand = null;
+          break;
+        }
+        if (veh.type === 'inflatable_boat' && cmd.action === 'pack') {
+          packInflatableBoat(world, op, veh);
+          op.pendingCommand = null;
+          break;
+        }
         if (cmd.action === 'sabotage') {
           if (op.role === 'engineer' || op.role === 'sapper') {
             veh.state = 'sabotaged';
@@ -801,6 +902,15 @@ export const updateOperatives = (
       continue;
     }
 
+    // Passengers stay seated. The boat update moves them.
+    if (op.aboardBoatId) {
+      if (op.pendingCommand?.type === 'fire_at') {
+        executeImmediateCommand(world, op, op.pendingCommand, rng);
+      }
+      op.oxygen = Math.min(DIVE_OXYGEN_SEC, op.oxygen + dt * 8);
+      continue;
+    }
+
     const profile = getOperativeProfile(op.role);
 
     // Follow movement path
@@ -866,16 +976,17 @@ export const updateOperatives = (
           op.facing = rotateTowards(op.facing, targetFacing, 9.5 * dt);
           op.walkCycle += speed * dt * 2.6;
 
-          // Footstep sound generation
-          if (running && world.tick % 14 === 0) {
+          // Footstep sound generation. A diver under the surface is silent.
+          const steppingWater = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor)?.surface === 'water';
+          if (!steppingWater && running && world.tick % 14 === 0) {
             emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, 9.0, 0.85);
-          } else if (!running && op.stance === 'standing' && world.tick % 24 === 0) {
+          } else if (!steppingWater && !running && op.stance === 'standing' && world.tick % 24 === 0) {
             emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, 3.8, 0.48);
           }
 
-          // Footprints on snow or emerging from water (PRD 9.7)
+          // Footprints on snow (PRD 9.7). A diver leaves bubbles, not a trail on the bottom.
           const zone = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
-          if (zone && (zone.surface === 'snow' || op.inWater)) {
+          if (zone && zone.surface === 'snow') {
             op.footprintAccum += speed * dt;
             if (op.footprintAccum >= 1.5) {
               op.footprintAccum = 0;
@@ -910,6 +1021,28 @@ export const updateOperatives = (
     // Update environment flags
     const zone = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
     op.inWater = zone?.surface === 'water';
+    if (op.role === 'marine') {
+      if (op.inWater && op.divingKitEquipped) op.oxygen = Math.max(0, op.oxygen - dt);
+      else op.oxygen = Math.min(DIVE_OXYGEN_SEC, op.oxygen + dt * 8);
+    }
+    if (op.inWater && op.divingKitEquipped && op.oxygen <= 0 && !op.activeAction) {
+      op.hypoxiaSec += dt;
+      const goal = op.targetPos;
+      const goalZone = goal ? getFloorZoneAt(world, goal.x, goal.z, op.targetFloor ?? op.floor) : null;
+      const headingOut = Boolean(goalZone && goalZone.surface !== 'water' && op.pathIndex < op.path.length);
+      if (!headingOut) {
+        if (op.path.length === 0 && (op.hypoxiaSec < 0.1 || world.tick % 15 === 0)) {
+          const land = nearestWalkableLand(world, op.pos.x, op.pos.z, 28);
+          if (land) {
+            issueOperativeCommand(world, op, { type: 'move', pos: land, floor: op.floor, moveMode: 'walk' });
+            setOperativeFeedback(op, 'Rebreather empty — making for the shore.');
+          }
+        }
+        if (op.hypoxiaSec > 2.5) damageOperative(world, op, 14 * dt, 'drowned');
+      }
+    } else {
+      op.hypoxiaSec = 0;
+    }
     const lightInfo = computeLightingAt(world, op.pos.x, op.pos.z, op.floor);
     op.inShadow = lightInfo.inShadow;
     op.inCover = isNearLowCover(world, op.pos.x, op.pos.z, op.floor);
@@ -932,6 +1065,8 @@ export const updateOperatives = (
       }
     }
   }
+
+  updateInflatableBoats(world, dt);
 
   // Update sync plan readiness & execution
   updateSyncPlan(world, rng);

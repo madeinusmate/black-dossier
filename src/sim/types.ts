@@ -210,6 +210,14 @@ export interface OperativeState {
   overwatch: OverwatchState | null;
   activeAction: ActiveActionState | null;
   drivingVehicleId: string | null;
+  /** Set while the diving kit is worn. Water on foot is closed without it. */
+  divingKitEquipped: boolean;
+  /** Seconds of rebreather air. Drains only while submerged. */
+  oxygen: number;
+  /** Seconds spent submerged after the tank hit empty. */
+  hypoxiaSec: number;
+  /** Inflatable boat this operative is sitting in. */
+  aboardBoatId: string | null;
   path: PathNode[];
   pathIndex: number;
   targetPos: Vec3 | null;
@@ -518,7 +526,7 @@ export interface InteractableEntity {
   description: string;
 }
 
-export type VehicleType = 'truck' | 'armored_car' | 'patrol_boat' | 'snowcat';
+export type VehicleType = 'truck' | 'armored_car' | 'patrol_boat' | 'snowcat' | 'inflatable_boat';
 export type VehicleState = 'parked' | 'patrolling' | 'sabotaged' | 'destroyed' | 'driven';
 
 export interface VehicleEntity {
@@ -538,6 +546,12 @@ export interface VehicleEntity {
   hp: number;
   maxHp: number;
   objectiveTag?: string;
+  /** Marines and anyone they ferried. The boat moves; they do not path on foot. */
+  occupantIds?: string[];
+  path?: PathNode[];
+  pathIndex?: number;
+  /** Set when the boat is heading for a bank. Cleared once everyone steps off. */
+  disembarkPos?: Vec3 | null;
 }
 
 export type HazardType = 'electricity' | 'fuel' | 'fire' | 'explosive' | 'mine' | 'trap';
@@ -723,7 +737,7 @@ export type OperativeCommand =
   | { type: 'hide_body'; interactableId: string }
   | { type: 'interact'; interactableId: string }
   | { type: 'door'; doorId: string; action: 'toggle' | 'lockpick' }
-  | { type: 'vehicle'; vehicleId: string; action: 'drive' | 'sabotage' | 'exit' }
+  | { type: 'vehicle'; vehicleId: string; action: 'drive' | 'sabotage' | 'exit' | 'board' | 'pack' }
   | { type: 'clean_evidence'; evidenceId: string }
   | {
       type: 'ability';
