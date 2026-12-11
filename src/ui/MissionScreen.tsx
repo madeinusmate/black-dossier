@@ -936,12 +936,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             }}
           />
           {lead?.lastFeedback && (
-            <div
-              className="px-ui px-paper"
-              style={{ position: 'fixed', bottom: 'calc(118 * var(--px))', right: 'calc(10 * var(--px))', maxWidth: 'calc(220 * var(--px))', padding: 'calc(2 * var(--px)) calc(4 * var(--px))', zIndex: 31 }}
-            >
+            <div className="px-paper hud-whisper" style={{ position: 'fixed', bottom: 72, right: 12, zIndex: 31 }}>
               <span className="px-label" style={{ color: '#8a1c12' }}>{lead.codename}: </span>
-              <span className="px-body" style={{ fontSize: 'calc(5.5 * var(--px))' }}>{lead.lastFeedback}</span>
+              <span>{lead.lastFeedback}</span>
             </div>
           )}
         </>
@@ -949,19 +946,13 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
       {(activeAbilityId || gunDrawn || syncMode || examineMode || world.syncPlan) && !loading && (
         <div
-          className="px-ui px-paper px-body"
+          className="px-paper hud-slip"
           style={{
             position: 'fixed',
-            top: 'calc(60 * var(--px))',
+            top: 'calc(62 * var(--px))',
             left: '50%',
             transform: 'translateX(-50%)',
-            padding: 'calc(2 * var(--px)) calc(5 * var(--px))',
-            fontSize: 'calc(6 * var(--px))',
             zIndex: 32,
-            display: 'flex',
-            gap: 'calc(5 * var(--px))',
-            alignItems: 'center',
-            boxShadow: 'inset calc(3 * var(--px)) 0 0 #a8261c',
           }}
         >
           {activeAbilityId && <span>Targeting <strong>{ABILITIES[activeAbilityId]?.name}</strong> — pick a target (Esc cancels)</span>}
@@ -980,8 +971,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           {world.syncPlan && (
             <button
               type="button"
-              className="px-btn"
-              style={{ height: 'calc(16 * var(--px))' }}
+              className="px-btn danger"
+              style={{ height: 28, padding: '0 10px' }}
               onClick={() => {
                 cancelSyncAction(world);
                 setSyncMode(false);
@@ -996,12 +987,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
       {!loading &&
         world.objectives.filter((o) => o.kind === 'primary' && o.type !== 'extract').every((o) => o.status === 'completed') && (
-          <div
-            className="px-ui px-paper"
-            style={{ position: 'fixed', top: 'calc(78 * var(--px))', left: '50%', transform: 'translateX(-50%)', padding: 'calc(2 * var(--px)) calc(6 * var(--px))', zIndex: 31 }}
-          >
-            <span className="px-label px-blink" style={{ color: '#1f6a2a', boxShadow: '0 0 0 calc(1 * var(--px)) #1f6a2a', padding: 'calc(1 * var(--px)) calc(3 * var(--px))', display: 'inline-block', animationDuration: '1.4s' }}>
-              ALL OBJECTIVES MET — GET THE SQUAD TO THE EXTRACTION POINT
+          <div className="px-paper hud-extract" style={{ position: 'fixed', top: 'calc(78 * var(--px))', left: '50%', transform: 'translateX(-50%)', zIndex: 31 }}>
+            <span className="px-blink" style={{ animationDuration: '1.6s' }}>
+              All objectives met — get the squad to the extraction point
             </span>
           </div>
         )}

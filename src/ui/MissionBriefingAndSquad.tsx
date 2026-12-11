@@ -5,7 +5,7 @@ import { artUrl, assetUrl, portraitUrl } from '../render/assets';
 import { assignDropZones, nextDropZoneFor } from '../sim/deployment';
 import type { SquadDeploySpec } from '../sim/engine';
 import type { GadgetId, MissionDefinition, OperativeProfile, OperativeRole } from '../sim/types';
-import { ABILITY_ICON, GADGET_ICON, PxIcon, PxWeapon, px, pxSpriteUrl, type PxIconName } from './hud/pxAssets';
+import { ABILITY_ICON, GADGET_ICON, HudRound, PxIcon, PxWeapon, px, type PxIconName } from './hud/pxAssets';
 
 interface MissionBriefingProps {
   mission: MissionDefinition;
@@ -31,7 +31,7 @@ const useTypewriter = (text: string, speed: number, onType?: () => void): [strin
   return [text.slice(0, count), count >= text.length, () => setCount(text.length)];
 };
 
-/** Same canvas pocket, pixel icon, hotkey tag and count badge as the in-game rucksack. */
+/** Quartermaster pouch. Larger than the field knapsack, which is a single row of the same icons. */
 const KitPocket: React.FC<{
   icon: PxIconName;
   title: string;
@@ -53,22 +53,8 @@ const KitPocket: React.FC<{
     style={{ width: px(40), height: px(40), flexShrink: 0, cursor: onClick && !empty ? 'pointer' : 'default' }}
   >
     {!empty && <PxIcon name={icon} style={{ opacity: dim ? 0.55 : 1, filter: dim ? 'grayscale(0.7)' : 'none' }} />}
-    {hotkey && (
-      <span
-        className="px-tiny"
-        style={{ position: 'absolute', left: px(-3), top: px(-3), padding: `${px(1)} ${px(2)}`, background: '#d9b25a', color: '#2a1606', boxShadow: `0 0 0 ${px(1)} #1a1008` }}
-      >
-        {hotkey}
-      </span>
-    )}
-    {count != null && !empty && (
-      <span
-        className="px-tiny"
-        style={{ position: 'absolute', right: px(-3), bottom: px(-3), padding: `${px(1)} ${px(2)}`, background: '#120b06', color: '#f6e8c2', boxShadow: `0 0 0 ${px(1)} #000` }}
-      >
-        {count}
-      </span>
-    )}
+    {hotkey && <span className="hud-hotkey">{hotkey}</span>}
+    {count != null && !empty && <span className="hud-count">{count}</span>}
   </button>
 );
 
@@ -81,18 +67,18 @@ const GadgetRucksack: React.FC<{ packed: GadgetId[]; slots: number; onToggle: (g
   const hover = (g: GadgetId) => (on: boolean) => setHovered((cur) => (on ? g : cur === g ? null : cur));
   return (
     <div className="px-ui" style={{ marginTop: 8, display: 'inline-block', maxWidth: '100%' }}>
-      <div className="px-canvas" style={{ position: 'relative', height: px(18), margin: `0 ${px(8)} ${px(-5)}`, filter: 'brightness(0.8)', zIndex: 1 }}>
+      <div className="px-canvas" style={{ position: 'relative', height: 40, margin: `0 ${px(8)} -6px`, zIndex: 1 }}>
         {[12, 168].map((x) => (
           <React.Fragment key={x}>
-            <span className="px-strap" style={{ left: px(x), top: px(-2), height: px(16) }} />
-            <span className="px-buckle" style={{ left: px(x - 2), top: px(4) }} />
+            <span className="px-strap" style={{ left: px(x), top: px(-2), height: px(20) }} />
+            <span className="px-buckle" style={{ left: px(x - 2), top: px(8) }} />
           </React.Fragment>
         ))}
-        <div style={{ position: 'absolute', left: px(28), top: 0, display: 'flex', alignItems: 'center', gap: px(4) }}>
-          <span className="px-label px-ink" style={{ color: '#f6e8c2' }}>
-            POUCHES
+        <div style={{ position: 'absolute', left: px(28), top: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="hud-tape">
+            <span className="px-label">Pouches</span>
           </span>
-          <span className="px-chip px-tiny" style={{ color: full ? '#9ef08f' : '#ffe08a' }}>
+          <span className="px-chip" style={{ color: full ? '#c8e6bf' : '#f0d48a' }}>
             {packed.length}/{slots}
           </span>
         </div>
@@ -140,7 +126,7 @@ const GadgetRucksack: React.FC<{ packed: GadgetId[]; slots: number; onToggle: (g
             })}
           </div>
         </div>
-        <div className="px-paper" style={{ padding: `${px(2)} ${px(3)}`, minHeight: px(17), color: '#2a1a0a' }}>
+        <div className="px-paper" style={{ padding: '6px 8px', minHeight: 36, color: '#2a1a0a' }}>
           <div className="px-label">{info ? info.name.toUpperCase() : full ? 'POUCHES FULL' : 'CLICK STORES TO PACK'}</div>
           <div className="px-tiny" style={{ marginTop: px(1.5), lineHeight: 1.3, color: '#5a3e22' }}>
             {info ? `${info.description} (${info.defaultCount} carried)` : full ? 'PACKING ANOTHER ITEM SWAPS OUT THE OLDEST.' : `${slots - packed.length} POUCH${slots - packed.length === 1 ? '' : 'ES'} FREE.`}
@@ -440,7 +426,7 @@ export const MissionBriefingAndSquad: React.FC<MissionBriefingProps> = ({ missio
                 <div style={{ display: 'flex', flexDirection: 'column', gap: px(2) }}>
                   <div style={{ display: 'flex', alignItems: 'flex-end', height: px(11) }}>
                     {Array.from({ length: Math.min(12, focusProfile.weapon.clipSize) }, (_, i) => (
-                      <img key={i} src={pxSpriteUrl('ammo')} alt="" draggable={false} style={{ width: px(6), height: px(11), marginRight: px(1) }} />
+                      <HudRound key={i} />
                     ))}
                   </div>
                   <span className="px-tiny px-ink" style={{ color: focusProfile.weapon.suppressed ? '#9ef08f' : '#d6c69a' }}>
