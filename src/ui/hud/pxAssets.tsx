@@ -121,22 +121,18 @@ export const pxPortraitUrl = (role: string, size: 40 | 64): string => assetUrl(`
 
 export const pxSpriteUrl = (name: string): string => assetUrl(`assets/px/sprites/${name}.png`);
 
+/** Glass jewel set in a brass bezel. Replaces the old sprite lamp on the field instruments. */
 export const PxLamp: React.FC<{ state: 'off' | 'green' | 'yellow' | 'orange' | 'red' | 'blue'; blink?: boolean; scale?: number }> = ({
   state,
   blink = false,
   scale = 1,
 }) => (
-  <span style={{ position: 'relative', display: 'inline-block', width: px(16 * scale), height: px(16 * scale) }}>
-    {state !== 'off' && <span className={`px-lamp-glow px-glow-${state}${blink ? ' px-blink' : ''}`} />}
-    <img src={pxSpriteUrl(`lamp_${state}`)} alt="" draggable={false} className="px-img" style={{ position: 'relative', width: '100%', height: '100%' }} />
-    {blink && (
-      <img
-        src={pxSpriteUrl('lamp_off')}
-        alt=""
-        draggable={false}
-        className="px-img px-blink"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-      />
-    )}
-  </span>
+  <span
+    className={`hud-lamp is-${state}${blink ? ' is-blink' : ''}`}
+    style={{ width: px(11 * scale), height: px(11 * scale) }}
+    aria-hidden
+  />
 );
+
+/** A single cartridge: brass case, copper tip. Empty rounds are spent casings. */
+export const HudRound: React.FC<{ empty?: boolean }> = ({ empty = false }) => <span className={`hud-round${empty ? ' empty' : ''}`} />;

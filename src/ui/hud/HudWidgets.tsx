@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { FloorId, OperativeCommand, RadioMessage, WorldState } from '../../sim/types';
-import { PxLamp, px, pxSpriteUrl } from './pxAssets';
+import { PxLamp, px } from './pxAssets';
 import { drawSketchMap, type SketchTransform } from './sketchMap';
 
 const MAP_W = 150;
@@ -61,51 +61,17 @@ export const NotebookMinimap: React.FC<{
   const objectives = world.objectives.filter((o) => !o.hiddenUntilUnlocked);
 
   return (
-    <div className="px-ui" style={{ position: 'fixed', top: px(62), right: px(6), zIndex: 25 }}>
-      {/* Binder rings */}
-      <div
-        style={{
-          position: 'absolute',
-          top: px(-5),
-          left: px(8),
-          right: px(8),
-          height: px(12),
-          backgroundImage: `url(${pxSpriteUrl('spiral')})`,
-          backgroundSize: `${px(8)} ${px(12)}`,
-          backgroundRepeat: 'repeat-x',
-          backgroundPositionX: px(2),
-          zIndex: 2,
-          pointerEvents: 'none',
-        }}
-      />
-      <div className="px-paper" style={{ padding: `${px(7)} ${px(3)} ${px(3)}`, position: 'relative' }}>
-        <div style={{ display: 'flex', gap: px(2), marginBottom: px(2), alignItems: 'center' }}>
+    <div className="px-ui hud-notebook" style={{ position: 'fixed', top: px(64), right: 14, zIndex: 25, transform: 'rotate(0.4deg)' }}>
+      <div className="hud-rings" />
+      <div className="px-paper hud-sheet" style={{ padding: '20px 12px 10px 22px', position: 'relative' }}>
+        <div style={{ display: 'flex', gap: 4, marginBottom: 6, alignItems: 'center' }}>
           {(['map', 'orders'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className="px-tiny"
-              style={{
-                border: 'none',
-                cursor: 'pointer',
-                padding: `${px(1.5)} ${px(3)}`,
-                background: tab === t ? '#2a4a8a' : 'transparent',
-                color: tab === t ? '#f2ead0' : '#2a4a8a',
-                boxShadow: tab === t ? `0 0 0 ${px(1)} #10203a` : 'none',
-              }}
-            >
+            <button key={t} type="button" onClick={() => setTab(t)} className={`hud-tab${tab === t ? ' on' : ''}`}>
               {t === 'map' ? 'MAP' : 'ORDERS'}
             </button>
           ))}
           <span style={{ flex: 1 }} />
-          <button
-            type="button"
-            onClick={onOpenFull}
-            className="px-tiny"
-            title="Open the full notebook (M)"
-            style={{ border: 'none', cursor: 'pointer', padding: `${px(1.5)} ${px(3)}`, background: '#8a1c12', color: '#f6e8c2', boxShadow: `0 0 0 ${px(1)} #3a0a06` }}
-          >
+          <button type="button" onClick={onOpenFull} className="hud-tab mark" title="Open the full notebook (M)">
             M
           </button>
         </div>
@@ -113,12 +79,12 @@ export const NotebookMinimap: React.FC<{
           <canvas
             ref={canvasRef}
             onClick={handleClick}
-            className="px-img"
-            style={{ width: px(MAP_W), height: px(MAP_H), cursor: 'crosshair', boxShadow: `0 0 0 ${px(1)} rgba(60,40,20,0.5)` }}
+            className="hud-map"
+            style={{ width: px(MAP_W), height: px(MAP_H) }}
             title="Click to move the camera there"
           />
         ) : (
-          <div className="scroll-thin" style={{ width: px(MAP_W), height: px(MAP_H), overflowY: 'auto', padding: `${px(1)} ${px(2)}` }}>
+          <div className="scroll-thin hud-orders" style={{ width: px(MAP_W), height: px(MAP_H), overflowY: 'auto', padding: '4px 8px' }}>
             {objectives.map((o, i) => (
               <div
                 key={o.id}
@@ -154,30 +120,19 @@ export const RadioTeletype: React.FC<{ messages: RadioMessage[] }> = ({ messages
         <div style={{ display: 'flex', alignItems: 'center', gap: px(4), marginBottom: px(3) }}>
           <PxLamp state={lampState} blink={latest?.priority === 'alert'} />
           <div style={{ flex: 1 }}>
-            <div className="px-label px-ink" style={{ color: '#e6eadf' }}>
-              FIELD RADIO
-            </div>
-            <div className="px-tiny px-ink" style={{ color: '#9fb2a4', marginTop: px(1) }}>
+            <div className="px-label px-engraved">FIELD RADIO</div>
+            <div className="px-tiny" style={{ color: '#cdb07a', marginTop: 2 }}>
               CH 4 · 41.250 MC · SQUELCH ON
             </div>
           </div>
           {/* Dials */}
-          {[0, 1].map((d) => (
-            <span
-              key={d}
-              style={{
-                width: px(10),
-                height: px(10),
-                borderRadius: '50%',
-                background: 'radial-gradient(circle at 35% 35%, #8a8f88 0 30%, #3a3e3a 30% 70%, #151715 70%)',
-                boxShadow: `0 0 0 ${px(1)} #050605`,
-              }}
-            />
+          {[0, 40].map((d) => (
+            <span key={d} className="hud-dial" style={{ transform: `rotate(${d}deg)` }} />
           ))}
         </div>
-        <div className="px-paper" style={{ padding: `${px(2)} ${px(3)}`, minHeight: px(36), maxHeight: px(52), overflow: 'hidden' }}>
+        <div className="px-paper" style={{ padding: '6px 8px', minHeight: 72, maxHeight: 108, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
           {recent.length === 0 && (
-            <div className="px-term" style={{ fontSize: px(7.5), color: '#6a5a3a' }}>
+            <div className="px-term" style={{ color: '#6a5a3a' }}>
               -- STANDING BY --
             </div>
           )}
@@ -186,9 +141,8 @@ export const RadioTeletype: React.FC<{ messages: RadioMessage[] }> = ({ messages
               key={m.id}
               className="px-term"
               style={{
-                fontSize: px(7.5),
-                lineHeight: 1,
-                marginBottom: px(1.5),
+                lineHeight: 1.25,
+                marginBottom: 3,
                 color: m.priority === 'alert' ? '#8a1c12' : m.priority === 'warning' ? '#7a4a10' : '#2a1d10',
                 opacity: i === recent.length - 1 ? 1 : 0.55,
               }}
@@ -209,13 +163,6 @@ export interface ToastItem {
   ttl: number;
 }
 
-const TOAST_INK: Record<ToastItem['tone'], string> = {
-  green: '#1f6a2a',
-  red: '#a01c12',
-  amber: '#8a5a10',
-  ink: '#2a1d10',
-};
-
 export const EventToasts: React.FC<{ toasts: ToastItem[] }> = ({ toasts }) => (
   <div
     className="px-ui"
@@ -233,19 +180,8 @@ export const EventToasts: React.FC<{ toasts: ToastItem[] }> = ({ toasts }) => (
     }}
   >
     {toasts.map((t) => (
-      <div key={t.id} className="px-paper px-drop" style={{ padding: `${px(2)} ${px(6)}` }}>
-        <span
-          className="px-label"
-          style={{
-            display: 'inline-block',
-            padding: `${px(1)} ${px(3)}`,
-            color: TOAST_INK[t.tone],
-            boxShadow: `0 0 0 ${px(1)} ${TOAST_INK[t.tone]}`,
-            transform: 'rotate(-1.5deg)',
-          }}
-        >
-          {t.text.toUpperCase()}
-        </span>
+      <div key={t.id} className="px-paper px-drop" style={{ padding: '8px 14px' }}>
+        <span className={`hud-stamp tone-${t.tone}`}>{t.text}</span>
       </div>
     ))}
   </div>
@@ -254,11 +190,11 @@ export const EventToasts: React.FC<{ toasts: ToastItem[] }> = ({ toasts }) => (
 /** What the cursor is over, kept in a fixed strip above the field radio. */
 export const HoverTag: React.FC<{ title: string; subtitle: string; hint: string }> = ({ title, subtitle, hint }) => (
   <div className="px-ui" style={{ position: 'fixed', left: px(6), bottom: px(86), width: px(214), zIndex: 32, pointerEvents: 'none' }}>
-    <div className="px-paper" style={{ padding: `${px(2)} ${px(4)}` }}>
-      <div className="px-tiny" style={{ color: '#8a6a3a', letterSpacing: '0.08em' }}>
+    <div className="px-paper" style={{ padding: '7px 10px 8px 12px', borderLeft: '5px solid #a8261c' }}>
+      <div className="px-tiny" style={{ color: '#8a6a3a', letterSpacing: '0.14em' }}>
         IN SIGHT
       </div>
-      <div className="px-label" style={{ color: '#1d140b', marginTop: px(1) }}>
+      <div className="px-label" style={{ color: '#1d140b', marginTop: 2 }}>
         {title}
       </div>
       <div className="px-body" style={{ fontSize: px(5.5), color: '#8a2a12', marginTop: px(1) }}>
@@ -296,8 +232,8 @@ export const IndexCardMenu: React.FC<{
     }}
     onContextMenu={(e) => e.preventDefault()}
   >
-    <div className="px-label" style={{ background: '#a8261c', color: '#f6e8c2', padding: `${px(2)} ${px(4)}`, marginBottom: px(2) }}>
-      {title.toUpperCase()}
+    <div className="hud-cardhead" style={{ marginBottom: 4 }}>
+      {title}
     </div>
     {actions.map((a, i) => (
       <button

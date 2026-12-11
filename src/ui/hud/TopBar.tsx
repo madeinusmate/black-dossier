@@ -1,8 +1,9 @@
 import React from 'react';
 import { getOperativeProfile } from '../../data/roster';
+import { portraitUrl } from '../../render/assets';
 import type { ViewMode } from '../../render/sceneRenderer';
 import type { AlertState, WorldState } from '../../sim/types';
-import { PxIcon, PxLamp, px, pxPortraitUrl, type PxIconName } from './pxAssets';
+import { PxIcon, PxLamp, px, type PxIconName } from './pxAssets';
 
 interface TopBarProps {
   world: WorldState;
@@ -25,12 +26,12 @@ interface TopBarProps {
 }
 
 const LAMP: Record<string, { state: 'green' | 'yellow' | 'orange' | 'red'; label: string; color: string }> = {
-  unaware: { state: 'green', label: 'QUIET', color: '#8ef08a' },
-  suspicious: { state: 'yellow', label: 'UNEASY', color: '#ffe066' },
-  investigating: { state: 'orange', label: 'ALERTED', color: '#ffb048' },
-  searching: { state: 'orange', label: 'SEARCHING', color: '#ff9038' },
-  combat: { state: 'red', label: 'COMBAT', color: '#ff5a40' },
-  alarm: { state: 'red', label: 'ALARM', color: '#ff3a26' },
+  unaware: { state: 'green', label: 'QUIET', color: '#b7e2b0' },
+  suspicious: { state: 'yellow', label: 'UNEASY', color: '#f0d48a' },
+  investigating: { state: 'orange', label: 'ALERTED', color: '#f0a85a' },
+  searching: { state: 'orange', label: 'SEARCHING', color: '#e88848' },
+  combat: { state: 'red', label: 'COMBAT', color: '#ff9a8c' },
+  alarm: { state: 'red', label: 'ALARM', color: '#ff8a78' },
 };
 
 const formatClock = (sec: number): string => {
@@ -47,8 +48,8 @@ export const ToolButton: React.FC<{
   badge?: string;
   onClick: () => void;
 }> = ({ title, icon, active, dim, badge, onClick }) => (
-  <button type="button" title={title} onClick={onClick} className={`px-btn${active ? ' on' : ''}`} style={{ width: px(22), height: px(22), padding: 0 }}>
-    <PxIcon name={icon} small style={{ opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(0.8)' : 'none' }} />
+  <button type="button" title={title} onClick={onClick} className={`px-btn hud-key${active ? ' on' : ''}`}>
+    <PxIcon name={icon} small scale={0.85} style={{ opacity: dim ? 0.45 : 1, filter: dim ? 'grayscale(0.8)' : 'none' }} />
     {badge && <span className="px-badge px-tiny">{badge}</span>}
   </button>
 );
@@ -94,7 +95,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         height: px(56),
         display: 'flex',
         alignItems: 'center',
-        padding: `0 ${px(10)} ${px(2)}`,
+        padding: '4px 10px 12px',
         gap: px(10),
         zIndex: 30,
       }}
@@ -102,7 +103,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <Rivets />
 
       {/* Squad board */}
-      <div style={{ display: 'flex', gap: px(5), alignItems: 'center' }}>
+      <div className="hud-pad hud-squad">
         {world.operatives.map((op, idx) => {
           const profile = getOperativeProfile(op.role);
           const hpFrac = op.alive ? op.hp / op.maxHp : 0;
@@ -118,43 +119,18 @@ export const TopBar: React.FC<TopBarProps> = ({
               onDoubleClick={() => onFocusOperative(op.id)}
               style={{ display: 'flex', alignItems: 'flex-end', gap: px(2), cursor: dead || op.extracted ? 'default' : 'pointer' }}
             >
-              <div className={`px-frame-brass${op.selected ? ' px-selected' : ''}`} style={{ position: 'relative', width: px(46), height: px(46) }}>
+              <div className={`px-frame-brass hud-face${op.selected ? ' px-selected' : ''}`}>
                 <img
-                  src={pxPortraitUrl(op.role, 40)}
+                  src={portraitUrl(op.role)}
                   alt={op.codename}
                   draggable={false}
                   style={{
-                    width: px(40),
-                    height: px(40),
-                    filter: dead ? 'grayscale(1) brightness(0.45) contrast(1.2)' : op.extracted ? 'sepia(0.9) brightness(0.75)' : 'none',
+                    filter: dead ? 'grayscale(1) brightness(0.55) contrast(1.05)' : op.extracted ? 'sepia(0.85) brightness(0.8)' : undefined,
                   }}
                 />
-                <span
-                  className="px-tiny"
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    padding: `${px(1)} ${px(2)}`,
-                    background: op.selected ? '#ffd84a' : '#120b06',
-                    color: op.selected ? '#2a1606' : '#f2d98a',
-                  }}
-                >
-                  {idx + 1}
-                </span>
+                <span className={`hud-index${op.selected ? ' on' : ''}`}>{idx + 1}</span>
                 {op.dropCode && (
-                  <span
-                    className="px-tiny"
-                    title={`Dropped at ${op.dropCode}`}
-                    style={{
-                      position: 'absolute',
-                      right: 0,
-                      top: 0,
-                      padding: `${px(1)} ${px(2)}`,
-                      background: '#1c3f8a',
-                      color: '#f2e6c4',
-                    }}
-                  >
+                  <span className="hud-drop" title={`Dropped at ${op.dropCode}`}>
                     {op.dropCode}
                   </span>
                 )}
@@ -168,14 +144,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   {op.carryingBodyId && <span className="px-chip px-tiny">CARRY</span>}
                   {op.alive && op.bleeding && <span className="px-chip px-tiny px-blink" style={{ color: '#ff5a40' }}>+</span>}
                 </div>
-                {dead && <PxIcon name="skull" small style={{ position: 'absolute', left: px(12), top: px(10) }} />}
+                {dead && <span className="hud-kia">KIA</span>}
                 {op.extracted && (
                   <span className="px-chip px-tiny" style={{ position: 'absolute', left: px(5), top: px(17), color: '#9ef08f' }}>
                     EXFIL
                   </span>
                 )}
               </div>
-              <div className={`px-vial${vial}`} style={{ width: px(5), height: px(44) }} title={`${op.hp}/${op.maxHp} HP`}>
+              <div className={`px-vial hud-vial${vial}`} title={`${op.hp}/${op.maxHp} HP`}>
                 <i style={{ height: `${Math.round(hpFrac * 20) * 5}%` }} />
               </div>
             </div>
@@ -185,10 +161,10 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       {/* Field clock */}
       <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-        <div className="px-frame-dark" style={{ display: 'flex', alignItems: 'center', gap: px(6), padding: `${px(2)} ${px(6)}`, background: 'rgba(14,8,4,0.55)' }}>
+        <div className="px-frame-dark" style={{ display: 'flex', alignItems: 'center', gap: px(6), padding: '6px 10px' }}>
           <PxLamp state={lamp.state} blink={world.facilityAlarm} />
           <div className="px-inset" style={{ padding: `${px(2)} ${px(4)} ${px(1)}`, minWidth: px(46), textAlign: 'center' }}>
-            <div className="px-term" style={{ color: '#ffd27a', textShadow: `0 0 ${px(3)} rgba(255,170,60,0.55)` }}>
+            <div className="px-term" style={{ color: '#f0d090', textShadow: '0 0 8px rgba(240, 180, 80, 0.45)' }}>
               {formatClock(world.simTimeSec)}
             </div>
             <div className="px-tiny" style={{ color: lamp.color, marginTop: px(1) }}>
@@ -196,24 +172,15 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           </div>
           <div style={{ minWidth: px(70) }}>
-            <div className="px-label px-ink" style={{ color: '#ffe6a8' }}>
+            <div className="px-label px-engraved" style={{ whiteSpace: 'nowrap', fontSize: 11 }}>
               {world.missionDef.codeName}
             </div>
-            <div className="px-tiny px-ink" style={{ color: '#cdb07a', marginTop: px(2) }}>
+            <div className="px-tiny" title={world.missionDef.location} style={{ color: '#cdb07a', marginTop: 2, whiteSpace: 'nowrap' }}>
               {world.missionDef.location.split(',')[0]}
             </div>
             <div style={{ display: 'flex', gap: px(2), marginTop: px(3) }} title="Primary objectives">
               {primaries.map((o) => (
-                <span
-                  key={o.id}
-                  title={o.title}
-                  style={{
-                    width: px(6),
-                    height: px(6),
-                    background: o.status === 'completed' ? '#ffd84a' : o.status === 'failed' ? '#b8261a' : '#2a1a0c',
-                    boxShadow: `0 0 0 ${px(1)} #000, inset ${px(1)} ${px(1)} 0 rgba(255,255,255,0.35)`,
-                  }}
-                />
+                <span key={o.id} title={o.title} className={`hud-pip${o.status === 'completed' ? ' done' : o.status === 'failed' ? ' failed' : ''}`} />
               ))}
             </div>
           </div>
@@ -226,14 +193,13 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Tools */}
-      <div style={{ display: 'flex', gap: px(3), alignItems: 'center' }}>
+      <div className="hud-pad hud-tools">
         <button
           type="button"
           title={showMinimap ? 'Hide the notebook map (N)' : 'Show the notebook map (N)'}
           aria-pressed={showMinimap}
           onClick={onToggleMinimap}
-          className={`px-btn${showMinimap ? ' on' : ''}`}
-          style={{ height: px(22), padding: `0 ${px(4)} 0 ${px(2)}`, marginRight: px(4) }}
+          className={`px-btn hud-key map${showMinimap ? ' on' : ''}`}
         >
           <PxIcon name="compass" small style={{ opacity: showMinimap ? 1 : 0.6 }} />
           <span className="px-label">MAP</span>
