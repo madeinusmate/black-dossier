@@ -1,0 +1,39 @@
+{
+ "cell": 96,
+ "anchor": [
+  48,
+  86
+ ],
+ "anchorLying": [
+  48,
+  64
+ ],
+ "standPx": 64,
+ "sheets": [
+  "arctic_elite",
+  "arctic_officer",
+  "arctic_sniper",
+  "arctic_soldier",
+  "civilian",
+  "dog",
+  "jade_elite",
+  "jade_officer",
+  "jade_sniper",
+  "jade_soldier",
+  "op_engineer",
+  "op_green_beret",
+  "op_marine",
+  "op_medic",
+  "op_radio_operator",
+  "op_recon",
+  "op_sapper",
+  "op_sniper",
+  "op_spy",
+  "op_weapons_specialist",
+  "stasi_agent",
+  "wp_elite",
+  "wp_officer",
+  "wp_sniper",
+  "wp_soldier"
+ ]
+}

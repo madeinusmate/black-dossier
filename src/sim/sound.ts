@@ -1,0 +1,172 @@
+import { clamp, dist2D, floorToY, getDoorSegment, segmentsIntersect } from './math';
+import { wallsNear } from './spatial';
+import type { SeededRng } from './rng';
+import type {
+  EnemyState,
+  FloorId,
+  SoundCategory,
+  SoundEvent,
+  Vec3,
+  WorldState,
+} from './types';
+
+export interface PerceivedSound {
+  event: SoundEvent;
+  perceivedStrength: number; // 0..1
+  approxPos: Vec3;
+  approxFloor: FloorId;
+}
+
+export const emitSoundEvent = (
+  world: WorldState,
+  sourceId: string,
+  sourceSide: 'player' | 'enemy' | 'environment',
+  category: SoundCategory,
+  pos: Vec3,
+  floor: FloorId,
+  maxRadius: number,
+  intensity = 1.0,
+): SoundEvent => {
+  const id = `snd_${world.nextEntitySeq++}`;
+  const event: SoundEvent = {
+    id,
+    tick: world.tick,
+    sourceId,
+    sourceSide,
+    category,
+    pos: { x: pos.x, y: floorToY(floor), z: pos.z },
+    floor,
+    intensity,
+    maxRadius,
+    ttl: 1.2,
+  };
+  world.sounds.push(event);
+  world.events.push({
+    type: 'sound',
+    pos: event.pos,
+    floor,
+    category,
+    entityId: sourceId,
+  });
+  return event;
+};
+
+export const evaluateSoundAtListener = (
+  world: WorldState,
+  event: SoundEvent,
+  listenerPos: Vec3,
+  listenerFloor: FloorId,
+  hearingMultiplier: number,
+  rng: SeededRng,
+): PerceivedSound | null => {
+  const dist = dist2D(event.pos.x, event.pos.z, listenerPos.x, listenerPos.z);
+  const effectiveRadius = event.maxRadius * hearingMultiplier;
+  if (dist > effectiveRadius) return null;
+
+  // Distance falloff (smooth linear-quadratic hybrid)
+  let strength = event.intensity * (1 - dist / Math.max(effectiveRadius, 0.1));
+
+  // Floor separation attenuation (thick concrete slabs muffle sound)
+  const floorDiff = Math.abs(event.floor - listenerFloor);
+  if (floorDiff > 0) {
+    strength *= Math.pow(0.45, floorDiff);
+  }
+
+  // Wall & closed-door attenuation along the acoustic ray
+  const checkFloor = event.floor;
+  const walls = wallsNear(
+    world,
+    Math.min(event.pos.x, listenerPos.x),
+    Math.min(event.pos.z, listenerPos.z),
+    Math.max(event.pos.x, listenerPos.x),
+    Math.max(event.pos.z, listenerPos.z),
+  );
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i]!;
+    if (w.floor !== checkFloor) continue;
+    if (segmentsIntersect(event.pos.x, event.pos.z, listenerPos.x, listenerPos.z, w.x1, w.z1, w.x2, w.z2)) {
+      strength *= clamp(1 - w.soundAttenuation, 0.15, 0.95);
+    }
+  }
+
+  for (let i = 0; i < world.doors.length; i++) {
+    const door = world.doors[i];
+    if (!door || door.floor !== checkFloor || door.state === 'open') continue;
+    const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+    if (segmentsIntersect(event.pos.x, event.pos.z, listenerPos.x, listenerPos.z, seg.x1, seg.z1, seg.x2, seg.z2)) {
+      strength *= clamp(1 - door.soundAttenuationWhenClosed, 0.25, 0.95);
+    }
+  }
+
+  if (strength < 0.14) return null;
+
+  // Approximate origin (PRD 9.6 & 18.9): enemies NEVER receive exact player coordinates from sound!
+  const uncertaintyRadius = clamp(0.8 + dist * 0.16 * (1.15 - strength), 0.7, 3.8);
+  const angle = rng.range(0, Math.PI * 2);
+  const offset = rng.range(0.35, 1.0) * uncertaintyRadius;
+
+  const approxPos: Vec3 = {
+    x: clamp(event.pos.x + Math.cos(angle) * offset, 1, world.missionDef.mapWidth - 1),
+    y: floorToY(event.floor),
+    z: clamp(event.pos.z + Math.sin(angle) * offset, 1, world.missionDef.mapDepth - 1),
+  };
+
+  return {
+    event,
+    perceivedStrength: clamp(strength, 0, 1.5),
+    approxPos,
+    approxFloor: event.floor,
+  };
+};
+
+export const getBestSoundForEnemy = (
+  world: WorldState,
+  enemy: EnemyState,
+  rng: SeededRng,
+): PerceivedSound | null => {
+  let best: PerceivedSound | null = null;
+  let bestScore = 0;
+
+  for (let i = 0; i < world.sounds.length; i++) {
+    const ev = world.sounds[i];
+    if (!ev || world.tick - ev.tick > 1) continue;
+    if (ev.sourceId === enemy.id) continue;
+    if (ev.heardByIds?.includes(enemy.id)) continue;
+    // Ignore normal footsteps of other enemies
+    if (ev.sourceSide === 'enemy' && ev.category === 'footstep') continue;
+
+    const perceived = evaluateSoundAtListener(
+      world,
+      ev,
+      enemy.pos,
+      enemy.floor,
+      enemy.hearingMultiplier,
+      rng,
+    );
+    if (!perceived) continue;
+
+    const priorityWeight =
+      ev.category === 'explosion' || ev.category === 'alarm'
+        ? 3.0
+        : ev.category === 'gunshot'
+          ? 2.4
+          : ev.category === 'distraction'
+            ? 1.5
+            : ev.category === 'sabotage' || ev.category === 'gunshot_suppressed' || ev.category === 'impact'
+              ? 1.35
+              : 1.0;
+
+    const score = perceived.perceivedStrength * priorityWeight;
+    if (score > bestScore) {
+      bestScore = score;
+      best = perceived;
+    }
+  }
+
+  if (best) {
+    if (!best.event.heardByIds) best.event.heardByIds = [];
+    best.event.heardByIds.push(enemy.id);
+  }
+
+  return best;
+};

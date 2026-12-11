@@ -1,0 +1,434 @@
+{
+ "oak": {
+  "path": "assets/sprites/props/oak.webp",
+  "group": "props",
+  "w": 331,
+  "h": 360
+ },
+ "fir": {
+  "path": "assets/sprites/props/fir.webp",
+  "group": "props",
+  "w": 215,
+  "h": 360
+ },
+ "dead_tree": {
+  "path": "assets/sprites/props/dead_tree.webp",
+  "group": "props",
+  "w": 275,
+  "h": 360
+ },
+ "birch": {
+  "path": "assets/sprites/props/birch.webp",
+  "group": "props",
+  "w": 216,
+  "h": 360
+ },
+ "snow_fir": {
+  "path": "assets/sprites/props/snow_fir.webp",
+  "group": "props",
+  "w": 235,
+  "h": 360
+ },
+ "snow_fir_small": {
+  "path": "assets/sprites/props/snow_fir_small.webp",
+  "group": "props",
+  "w": 226,
+  "h": 328
+ },
+ "snowdrift": {
+  "path": "assets/sprites/props/snowdrift.webp",
+  "group": "props",
+  "w": 360,
+  "h": 249
+ },
+ "dead_tree_snow": {
+  "path": "assets/sprites/props/dead_tree_snow.webp",
+  "group": "props",
+  "w": 273,
+  "h": 360
+ },
+ "bush": {
+  "path": "assets/sprites/props/bush.webp",
+  "group": "props",
+  "w": 185,
+  "h": 165
+ },
+ "bush_flower": {
+  "path": "assets/sprites/props/bush_flower.webp",
+  "group": "props",
+  "w": 201,
+  "h": 158
+ },
+ "rocks": {
+  "path": "assets/sprites/props/rocks.webp",
+  "group": "props",
+  "w": 172,
+  "h": 133
+ },
+ "boulder": {
+  "path": "assets/sprites/props/boulder.webp",
+  "group": "props",
+  "w": 197,
+  "h": 178
+ },
+ "crate_stack": {
+  "path": "assets/sprites/props/crate_stack.webp",
+  "group": "props",
+  "w": 200,
+  "h": 206
+ },
+ "crate": {
+  "path": "assets/sprites/props/crate.webp",
+  "group": "props",
+  "w": 181,
+  "h": 171
+ },
+ "barrel": {
+  "path": "assets/sprites/props/barrel.webp",
+  "group": "props",
+  "w": 115,
+  "h": 191
+ },
+ "fuel_drums": {
+  "path": "assets/sprites/props/fuel_drums.webp",
+  "group": "props",
+  "w": 190,
+  "h": 206
+ },
+ "tyres": {
+  "path": "assets/sprites/props/tyres.webp",
+  "group": "props",
+  "w": 146,
+  "h": 164
+ },
+ "hedgehog": {
+  "path": "assets/sprites/props/hedgehog.webp",
+  "group": "props",
+  "w": 178,
+  "h": 167
+ },
+ "wire_coil": {
+  "path": "assets/sprites/props/wire_coil.webp",
+  "group": "props",
+  "w": 186,
+  "h": 148
+ },
+ "sandbags": {
+  "path": "assets/sprites/props/sandbags.webp",
+  "group": "props",
+  "w": 220,
+  "h": 169
+ },
+ "pallet": {
+  "path": "assets/sprites/props/pallet.webp",
+  "group": "props",
+  "w": 220,
+  "h": 139
+ },
+ "haystack": {
+  "path": "assets/sprites/props/haystack.webp",
+  "group": "props",
+  "w": 208,
+  "h": 156
+ },
+ "cart_wheel": {
+  "path": "assets/sprites/props/cart_wheel.webp",
+  "group": "props",
+  "w": 148,
+  "h": 152
+ },
+ "tall_grass": {
+  "path": "assets/sprites/props/tall_grass.webp",
+  "group": "props",
+  "w": 188,
+  "h": 162
+ },
+ "bush_snow": {
+  "path": "assets/sprites/props/bush_snow.webp",
+  "group": "props",
+  "w": 214,
+  "h": 172
+ },
+ "rocks_snow": {
+  "path": "assets/sprites/props/rocks_snow.webp",
+  "group": "props",
+  "w": 210,
+  "h": 172
+ },
+ "boulder_snow": {
+  "path": "assets/sprites/props/boulder_snow.webp",
+  "group": "props",
+  "w": 205,
+  "h": 175
+ },
+ "ice_block": {
+  "path": "assets/sprites/props/ice_block.webp",
+  "group": "props",
+  "w": 181,
+  "h": 190
+ },
+ "crate_stack_snow": {
+  "path": "assets/sprites/props/crate_stack_snow.webp",
+  "group": "props",
+  "w": 199,
+  "h": 201
+ },
+ "barrel_snow": {
+  "path": "assets/sprites/props/barrel_snow.webp",
+  "group": "props",
+  "w": 112,
+  "h": 190
+ },
+ "fuel_drums_snow": {
+  "path": "assets/sprites/props/fuel_drums_snow.webp",
+  "group": "props",
+  "w": 181,
+  "h": 195
+ },
+ "tyres_snow": {
+  "path": "assets/sprites/props/tyres_snow.webp",
+  "group": "props",
+  "w": 220,
+  "h": 180
+ },
+ "hedgehog_snow": {
+  "path": "assets/sprites/props/hedgehog_snow.webp",
+  "group": "props",
+  "w": 180,
+  "h": 184
+ },
+ "wire_coil_snow": {
+  "path": "assets/sprites/props/wire_coil_snow.webp",
+  "group": "props",
+  "w": 203,
+  "h": 155
+ },
+ "sandbags_snow": {
+  "path": "assets/sprites/props/sandbags_snow.webp",
+  "group": "props",
+  "w": 220,
+  "h": 147
+ },
+ "snow_pile_shovel": {
+  "path": "assets/sprites/props/snow_pile_shovel.webp",
+  "group": "props",
+  "w": 220,
+  "h": 203
+ },
+ "sled": {
+  "path": "assets/sprites/props/sled.webp",
+  "group": "props",
+  "w": 218,
+  "h": 161
+ },
+ "firewood_snow": {
+  "path": "assets/sprites/props/firewood_snow.webp",
+  "group": "props",
+  "w": 220,
+  "h": 173
+ },
+ "signpost_snow": {
+  "path": "assets/sprites/props/signpost_snow.webp",
+  "group": "props",
+  "w": 143,
+  "h": 170
+ },
+ "snow_pile_dirty": {
+  "path": "assets/sprites/props/snow_pile_dirty.webp",
+  "group": "props",
+  "w": 212,
+  "h": 152
+ },
+ "grass_tuft": {
+  "path": "assets/sprites/ground/grass_tuft.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 125
+ },
+ "wildflowers": {
+  "path": "assets/sprites/ground/wildflowers.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 100
+ },
+ "pebbles": {
+  "path": "assets/sprites/ground/pebbles.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 99
+ },
+ "clover": {
+  "path": "assets/sprites/ground/clover.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 107
+ },
+ "oak_leaves": {
+  "path": "assets/sprites/ground/oak_leaves.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 99
+ },
+ "dandelion": {
+  "path": "assets/sprites/ground/dandelion.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 110
+ },
+ "dry_grass": {
+  "path": "assets/sprites/ground/dry_grass.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 102
+ },
+ "mossy_stone": {
+  "path": "assets/sprites/ground/mossy_stone.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 104
+ },
+ "puddle_mud": {
+  "path": "assets/sprites/ground/puddle_mud.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 92
+ },
+ "dirt_patch": {
+  "path": "assets/sprites/ground/dirt_patch.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 92
+ },
+ "twigs": {
+  "path": "assets/sprites/ground/twigs.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 95
+ },
+ "mushrooms": {
+  "path": "assets/sprites/ground/mushrooms.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 103
+ },
+ "grass_ring": {
+  "path": "assets/sprites/ground/grass_ring.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 106
+ },
+ "poppies": {
+  "path": "assets/sprites/ground/poppies.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 97
+ },
+ "stone_slab": {
+  "path": "assets/sprites/ground/stone_slab.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 107
+ },
+ "straw": {
+  "path": "assets/sprites/ground/straw.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 95
+ },
+ "concrete_cracks": {
+  "path": "assets/sprites/ground/concrete_cracks.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 114
+ },
+ "oil_stain": {
+  "path": "assets/sprites/ground/oil_stain.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 126
+ },
+ "manhole": {
+  "path": "assets/sprites/ground/manhole.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 115
+ },
+ "bricks": {
+  "path": "assets/sprites/ground/bricks.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 117
+ },
+ "puddle_asphalt": {
+  "path": "assets/sprites/ground/puddle_asphalt.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 100
+ },
+ "pavement_weeds": {
+  "path": "assets/sprites/ground/pavement_weeds.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 108
+ },
+ "newspaper": {
+  "path": "assets/sprites/ground/newspaper.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 98
+ },
+ "coal": {
+  "path": "assets/sprites/ground/coal.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 107
+ },
+ "snow_clump": {
+  "path": "assets/sprites/ground/snow_clump.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 102
+ },
+ "slush_tracks": {
+  "path": "assets/sprites/ground/slush_tracks.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 106
+ },
+ "ice_puddle": {
+  "path": "assets/sprites/ground/ice_puddle.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 104
+ },
+ "snowy_rocks": {
+  "path": "assets/sprites/ground/snowy_rocks.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 96
+ },
+ "footprints_snow": {
+  "path": "assets/sprites/ground/footprints_snow.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 116
+ },
+ "wet_snow": {
+  "path": "assets/sprites/ground/wet_snow.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 109
+ },
+ "frost_grass": {
+  "path": "assets/sprites/ground/frost_grass.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 108
+ },
+ "ice_chunks": {
+  "path": "assets/sprites/ground/ice_chunks.webp",
+  "group": "ground",
+  "w": 128,
+  "h": 117
+ }
+}

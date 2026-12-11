@@ -1,0 +1,5038 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-10",
+  "assets": [
+    {
+      "id": "portraits_green_beret",
+      "path": "assets/portraits/green_beret.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 9810,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_green_beret.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_marine",
+      "path": "assets/portraits/marine.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 6008,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_marine.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_sniper",
+      "path": "assets/portraits/sniper.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 9750,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_sniper.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_sapper",
+      "path": "assets/portraits/sapper.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 9790,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_sapper.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_spy",
+      "path": "assets/portraits/spy.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 8808,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_spy.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_engineer",
+      "path": "assets/portraits/engineer.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 6916,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_engineer.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_radio_operator",
+      "path": "assets/portraits/radio_operator.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 9406,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_radio_operator.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_medic",
+      "path": "assets/portraits/medic.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 10636,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_medic.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_weapons_specialist",
+      "path": "assets/portraits/weapons_specialist.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 9996,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_weapons_specialist.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "portraits_recon",
+      "path": "assets/portraits/recon.webp",
+      "kind": "portrait",
+      "width": 256,
+      "height": 256,
+      "seamlessProcessed": false,
+      "bytes": 8004,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "portrait_recon.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "art_menu_desk",
+      "path": "assets/art/menu_desk.webp",
+      "kind": "illustration",
+      "width": 1600,
+      "height": 900,
+      "seamlessProcessed": false,
+      "bytes": 165056,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "menu_desk.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "art_mission_berlin",
+      "path": "assets/art/mission_berlin.webp",
+      "kind": "illustration",
+      "width": 1600,
+      "height": 900,
+      "seamlessProcessed": false,
+      "bytes": 130090,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "mission_berlin.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "art_mission_hongkong",
+      "path": "assets/art/mission_hongkong.webp",
+      "kind": "illustration",
+      "width": 1600,
+      "height": 900,
+      "seamlessProcessed": false,
+      "bytes": 115566,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "mission_hongkong.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "art_mission_arctic",
+      "path": "assets/art/mission_arctic.webp",
+      "kind": "illustration",
+      "width": 1600,
+      "height": 900,
+      "seamlessProcessed": false,
+      "bytes": 207550,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "mission_arctic.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_grass",
+      "path": "assets/textures/grass.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 72940,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_grass.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_dirt",
+      "path": "assets/textures/dirt.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 61576,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_dirt.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_cobble",
+      "path": "assets/textures/cobble.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 70646,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_cobble.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_snow",
+      "path": "assets/textures/snow.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 22326,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_snow.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_concrete",
+      "path": "assets/textures/concrete.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 56540,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_concrete.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_planks",
+      "path": "assets/textures/planks.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 61010,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_planks.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_roof_tiles",
+      "path": "assets/textures/roof_tiles.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 62684,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_roof_tiles.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_roof_slate",
+      "path": "assets/textures/roof_slate.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 47730,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_roof_slate.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_brick",
+      "path": "assets/textures/brick.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 58724,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_brick.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_plaster",
+      "path": "assets/textures/plaster.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 44218,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_plaster.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_corrugated",
+      "path": "assets/textures/corrugated.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": false,
+      "bytes": 54648,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_corrugated.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_foliage",
+      "path": "assets/textures/foliage.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 61992,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_foliage.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "textures_rock",
+      "path": "assets/textures/rock.webp",
+      "kind": "texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 70220,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "tex_rock.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "ui_leather",
+      "path": "assets/ui/leather.webp",
+      "kind": "ui_texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 29164,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "ui_leather.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "ui_wood",
+      "path": "assets/ui/wood.webp",
+      "kind": "ui_texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 25038,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "ui_wood.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "ui_canvas",
+      "path": "assets/ui/canvas.webp",
+      "kind": "ui_texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 87256,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "ui_canvas.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "ui_paper",
+      "path": "assets/ui/paper.webp",
+      "kind": "ui_texture",
+      "width": 512,
+      "height": 512,
+      "seamlessProcessed": true,
+      "bytes": 22216,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage",
+        "sourceFile": "ui_paper.jpg",
+        "notes": "Original artwork generated for BLACK DOSSIER; no third-party game art or likenesses."
+      },
+      "license": "Project-owned original generated asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_tiles_wood",
+      "path": "assets/px/tiles/wood.png",
+      "kind": "pixel_tile",
+      "width": 64,
+      "height": 32,
+      "seamlessProcessed": true,
+      "bytes": 885,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Seamless pixel-art material tile for HUD surfaces."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_tiles_wood_dark",
+      "path": "assets/px/tiles/wood_dark.png",
+      "kind": "pixel_tile",
+      "width": 64,
+      "height": 32,
+      "seamlessProcessed": true,
+      "bytes": 824,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Seamless pixel-art material tile for HUD surfaces."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_tiles_leather",
+      "path": "assets/px/tiles/leather.png",
+      "kind": "pixel_tile",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": true,
+      "bytes": 4360,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "leather texture",
+        "notes": "Seamless pixel-art material tile for HUD surfaces."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_tiles_canvas",
+      "path": "assets/px/tiles/canvas.png",
+      "kind": "pixel_tile",
+      "width": 48,
+      "height": 48,
+      "seamlessProcessed": true,
+      "bytes": 2650,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "canvas texture",
+        "notes": "Seamless pixel-art material tile for HUD surfaces."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_tiles_paper",
+      "path": "assets/px/tiles/paper.png",
+      "kind": "pixel_tile",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": true,
+      "bytes": 4580,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "paper texture",
+        "notes": "Seamless pixel-art material tile for HUD surfaces."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_tiles_metal",
+      "path": "assets/px/tiles/metal.png",
+      "kind": "pixel_tile",
+      "width": 48,
+      "height": 48,
+      "seamlessProcessed": true,
+      "bytes": 2992,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "metal texture",
+        "notes": "Seamless pixel-art material tile for HUD surfaces."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_fist",
+      "path": "assets/px/icons/fist.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1388,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_fist",
+      "path": "assets/px/icons16/fist.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 511,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_knife",
+      "path": "assets/px/icons/knife.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 903,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_knife",
+      "path": "assets/px/icons16/knife.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 339,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_tin_can",
+      "path": "assets/px/icons/tin_can.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1443,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_tin_can",
+      "path": "assets/px/icons16/tin_can.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 450,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_smoke_grenade",
+      "path": "assets/px/icons/smoke_grenade.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1026,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_smoke_grenade",
+      "path": "assets/px/icons16/smoke_grenade.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 376,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_rope",
+      "path": "assets/px/icons/rope.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1597,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_rope",
+      "path": "assets/px/icons16/rope.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 571,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_harpoon",
+      "path": "assets/px/icons/harpoon.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 656,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_harpoon",
+      "path": "assets/px/icons16/harpoon.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 259,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_limpet_mine",
+      "path": "assets/px/icons/limpet_mine.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 890,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_limpet_mine",
+      "path": "assets/px/icons16/limpet_mine.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 338,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_scope",
+      "path": "assets/px/icons/scope.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1011,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_scope",
+      "path": "assets/px/icons16/scope.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 368,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_cartridge",
+      "path": "assets/px/icons/cartridge.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 360,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_cartridge",
+      "path": "assets/px/icons16/cartridge.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 210,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_plastic_explosive",
+      "path": "assets/px/icons/plastic_explosive.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1030,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_plastic_explosive",
+      "path": "assets/px/icons16/plastic_explosive.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 380,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_jaw_trap",
+      "path": "assets/px/icons/jaw_trap.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1491,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_jaw_trap",
+      "path": "assets/px/icons16/jaw_trap.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 530,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_landmine",
+      "path": "assets/px/icons/landmine.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 973,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_landmine",
+      "path": "assets/px/icons16/landmine.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 355,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_wire_cutters",
+      "path": "assets/px/icons/wire_cutters.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1136,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_wire_cutters",
+      "path": "assets/px/icons16/wire_cutters.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 397,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_officer_cap",
+      "path": "assets/px/icons/officer_cap.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1080,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_officer_cap",
+      "path": "assets/px/icons16/officer_cap.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 432,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_cigarette_case",
+      "path": "assets/px/icons/cigarette_case.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1163,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_cigarette_case",
+      "path": "assets/px/icons16/cigarette_case.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 404,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_chloroform",
+      "path": "assets/px/icons/chloroform.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1307,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_chloroform",
+      "path": "assets/px/icons16/chloroform.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 449,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_a.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_lockpicks",
+      "path": "assets/px/icons/lockpicks.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1447,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_lockpicks",
+      "path": "assets/px/icons16/lockpicks.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 399,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_wrench",
+      "path": "assets/px/icons/wrench.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 976,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_wrench",
+      "path": "assets/px/icons16/wrench.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 362,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_headphones",
+      "path": "assets/px/icons/headphones.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1176,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_headphones",
+      "path": "assets/px/icons16/headphones.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 457,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_jammer",
+      "path": "assets/px/icons/jammer.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 954,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_jammer",
+      "path": "assets/px/icons16/jammer.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 336,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_handset",
+      "path": "assets/px/icons/handset.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 982,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_handset",
+      "path": "assets/px/icons16/handset.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 359,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_first_aid",
+      "path": "assets/px/icons/first_aid.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1538,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_first_aid",
+      "path": "assets/px/icons16/first_aid.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 572,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_syringe",
+      "path": "assets/px/icons/syringe.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 976,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_syringe",
+      "path": "assets/px/icons16/syringe.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 405,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_ammo_belt",
+      "path": "assets/px/icons/ammo_belt.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1200,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_ammo_belt",
+      "path": "assets/px/icons16/ammo_belt.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 390,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_ap_rounds",
+      "path": "assets/px/icons/ap_rounds.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1138,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_ap_rounds",
+      "path": "assets/px/icons16/ap_rounds.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 439,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_binoculars",
+      "path": "assets/px/icons/binoculars.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1046,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_binoculars",
+      "path": "assets/px/icons16/binoculars.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 385,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_spy_camera",
+      "path": "assets/px/icons/spy_camera.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 905,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_spy_camera",
+      "path": "assets/px/icons16/spy_camera.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 362,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_motion_sensor",
+      "path": "assets/px/icons/motion_sensor.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 882,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_motion_sensor",
+      "path": "assets/px/icons16/motion_sensor.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 374,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_bandage",
+      "path": "assets/px/icons/bandage.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1160,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_bandage",
+      "path": "assets/px/icons16/bandage.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 389,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_ammo_pouch",
+      "path": "assets/px/icons/ammo_pouch.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1382,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_ammo_pouch",
+      "path": "assets/px/icons16/ammo_pouch.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 445,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_magnifier",
+      "path": "assets/px/icons/magnifier.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1059,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_magnifier",
+      "path": "assets/px/icons16/magnifier.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 412,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_chain",
+      "path": "assets/px/icons/chain.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1097,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_chain",
+      "path": "assets/px/icons16/chain.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 409,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_items_b.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_eye",
+      "path": "assets/px/icons/eye.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1119,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_eye",
+      "path": "assets/px/icons16/eye.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 415,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_house",
+      "path": "assets/px/icons/house.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1394,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_house",
+      "path": "assets/px/icons16/house.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 509,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_notebook",
+      "path": "assets/px/icons/notebook.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1447,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_notebook",
+      "path": "assets/px/icons16/notebook.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 465,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_book",
+      "path": "assets/px/icons/book.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1345,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_book",
+      "path": "assets/px/icons16/book.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 446,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_gear",
+      "path": "assets/px/icons/gear.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1006,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_gear",
+      "path": "assets/px/icons16/gear.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 419,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_crosshair",
+      "path": "assets/px/icons/crosshair.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1115,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_crosshair",
+      "path": "assets/px/icons16/crosshair.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 335,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_hand_stop",
+      "path": "assets/px/icons/hand_stop.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1040,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_hand_stop",
+      "path": "assets/px/icons16/hand_stop.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 404,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_key",
+      "path": "assets/px/icons/key.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1068,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_key",
+      "path": "assets/px/icons16/key.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 373,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_soldier_stand",
+      "path": "assets/px/icons/soldier_stand.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 647,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_soldier_crouch",
+      "path": "assets/px/icons/soldier_crouch.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 743,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_boot",
+      "path": "assets/px/icons/boot.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 671,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_boot",
+      "path": "assets/px/icons16/boot.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 250,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_boots_run",
+      "path": "assets/px/icons/boots_run.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1047,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_boots_run",
+      "path": "assets/px/icons16/boots_run.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 394,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_skull",
+      "path": "assets/px/icons/skull.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1323,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_skull",
+      "path": "assets/px/icons16/skull.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 509,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_compass",
+      "path": "assets/px/icons/compass.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1632,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_compass",
+      "path": "assets/px/icons16/compass.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 547,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_hourglass",
+      "path": "assets/px/icons/hourglass.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1262,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_hourglass",
+      "path": "assets/px/icons16/hourglass.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 447,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons_hand_point",
+      "path": "assets/px/icons/hand_point.png",
+      "kind": "pixel_icon",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 995,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original pixel icon cut from a generated sheet, re-gridded to 32x32 with a 1px ink rim."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_hand_point",
+      "path": "assets/px/icons16/hand_point.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 397,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_tools.jpg",
+        "notes": "Original 16px pixel icon variant for compact buttons and cursors."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_suppressed_pistol",
+      "path": "assets/px/weapons/suppressed_pistol.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 1030,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_auto_pistol",
+      "path": "assets/px/weapons/auto_pistol.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 937,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_pocket_pistol",
+      "path": "assets/px/weapons/pocket_pistol.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 1012,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_smg",
+      "path": "assets/px/weapons/smg.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 1156,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_scoped_rifle",
+      "path": "assets/px/weapons/scoped_rifle.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 555,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_carbine",
+      "path": "assets/px/weapons/carbine.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 1288,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_lmg",
+      "path": "assets/px/weapons/lmg.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 1115,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_weapons_silenced_carbine",
+      "path": "assets/px/weapons/silenced_carbine.png",
+      "kind": "pixel_weapon",
+      "width": 64,
+      "height": 24,
+      "seamlessProcessed": false,
+      "bytes": 895,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "px_weapons.jpg",
+        "notes": "Original side-view weapon sprite re-gridded to 64x24 art pixels."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_engineer",
+      "path": "assets/px/portraits/40/engineer.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3252,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "engineer.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_engineer",
+      "path": "assets/px/portraits/64/engineer.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 7225,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "engineer.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_green_beret",
+      "path": "assets/px/portraits/40/green_beret.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3442,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "green_beret.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_green_beret",
+      "path": "assets/px/portraits/64/green_beret.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8088,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "green_beret.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_marine",
+      "path": "assets/px/portraits/40/marine.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 2918,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "marine.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_marine",
+      "path": "assets/px/portraits/64/marine.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 6691,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "marine.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_medic",
+      "path": "assets/px/portraits/40/medic.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3501,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "medic.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_medic",
+      "path": "assets/px/portraits/64/medic.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8373,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "medic.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_radio_operator",
+      "path": "assets/px/portraits/40/radio_operator.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3084,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "radio_operator.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_radio_operator",
+      "path": "assets/px/portraits/64/radio_operator.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 7662,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "radio_operator.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_recon",
+      "path": "assets/px/portraits/40/recon.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3428,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "recon.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_recon",
+      "path": "assets/px/portraits/64/recon.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8388,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "recon.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_sapper",
+      "path": "assets/px/portraits/40/sapper.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3447,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "sapper.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_sapper",
+      "path": "assets/px/portraits/64/sapper.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8055,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "sapper.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_sniper",
+      "path": "assets/px/portraits/40/sniper.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3731,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "sniper.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_sniper",
+      "path": "assets/px/portraits/64/sniper.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8334,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "sniper.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_spy",
+      "path": "assets/px/portraits/40/spy.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3640,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "spy.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_spy",
+      "path": "assets/px/portraits/64/spy.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8247,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "spy.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_40_weapons_specialist",
+      "path": "assets/px/portraits/40/weapons_specialist.png",
+      "kind": "pixel_portrait",
+      "width": 40,
+      "height": 40,
+      "seamlessProcessed": false,
+      "bytes": 3648,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "weapons_specialist.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_portraits_64_weapons_specialist",
+      "path": "assets/px/portraits/64/weapons_specialist.png",
+      "kind": "pixel_portrait",
+      "width": 64,
+      "height": 64,
+      "seamlessProcessed": false,
+      "bytes": 8589,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "weapons_specialist.webp",
+        "notes": "Original portrait reduced to a limited-palette pixel portrait."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_wood",
+      "path": "assets/px/frames/wood.png",
+      "kind": "pixel_frame",
+      "width": 30,
+      "height": 30,
+      "seamlessProcessed": false,
+      "bytes": 1043,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_wood_dark",
+      "path": "assets/px/frames/wood_dark.png",
+      "kind": "pixel_frame",
+      "width": 30,
+      "height": 30,
+      "seamlessProcessed": false,
+      "bytes": 783,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_brass",
+      "path": "assets/px/frames/brass.png",
+      "kind": "pixel_frame",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 195,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_brass_thin",
+      "path": "assets/px/frames/brass_thin.png",
+      "kind": "pixel_frame",
+      "width": 9,
+      "height": 9,
+      "seamlessProcessed": false,
+      "bytes": 161,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_pocket",
+      "path": "assets/px/frames/pocket.png",
+      "kind": "pixel_frame",
+      "width": 22,
+      "height": 22,
+      "seamlessProcessed": false,
+      "bytes": 872,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_button",
+      "path": "assets/px/frames/button.png",
+      "kind": "pixel_frame",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 385,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_button_down",
+      "path": "assets/px/frames/button_down.png",
+      "kind": "pixel_frame",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 383,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_button_on",
+      "path": "assets/px/frames/button_on.png",
+      "kind": "pixel_frame",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 374,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_canvas",
+      "path": "assets/px/frames/canvas.png",
+      "kind": "pixel_frame",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 1655,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_plate",
+      "path": "assets/px/frames/plate.png",
+      "kind": "pixel_frame",
+      "width": 24,
+      "height": 12,
+      "seamlessProcessed": false,
+      "bytes": 188,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_paper",
+      "path": "assets/px/frames/paper.png",
+      "kind": "pixel_frame",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 409,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_frames_metal",
+      "path": "assets/px/frames/metal.png",
+      "kind": "pixel_frame",
+      "width": 20,
+      "height": 20,
+      "seamlessProcessed": false,
+      "bytes": 761,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art 9-slice frame for the HUD."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_buckle",
+      "path": "assets/px/sprites/buckle.png",
+      "kind": "pixel_sprite",
+      "width": 14,
+      "height": 12,
+      "seamlessProcessed": false,
+      "bytes": 165,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_strap",
+      "path": "assets/px/sprites/strap.png",
+      "kind": "pixel_sprite",
+      "width": 10,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 361,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_rivet",
+      "path": "assets/px/sprites/rivet.png",
+      "kind": "pixel_sprite",
+      "width": 4,
+      "height": 4,
+      "seamlessProcessed": false,
+      "bytes": 115,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_lamp_off",
+      "path": "assets/px/sprites/lamp_off.png",
+      "kind": "pixel_sprite",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 400,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_lamp_green",
+      "path": "assets/px/sprites/lamp_green.png",
+      "kind": "pixel_sprite",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 438,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_lamp_yellow",
+      "path": "assets/px/sprites/lamp_yellow.png",
+      "kind": "pixel_sprite",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 433,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_lamp_orange",
+      "path": "assets/px/sprites/lamp_orange.png",
+      "kind": "pixel_sprite",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 432,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_lamp_red",
+      "path": "assets/px/sprites/lamp_red.png",
+      "kind": "pixel_sprite",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 441,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_lamp_blue",
+      "path": "assets/px/sprites/lamp_blue.png",
+      "kind": "pixel_sprite",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 454,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_ammo",
+      "path": "assets/px/sprites/ammo.png",
+      "kind": "pixel_sprite",
+      "width": 6,
+      "height": 11,
+      "seamlessProcessed": false,
+      "bytes": 152,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_ammo_empty",
+      "path": "assets/px/sprites/ammo_empty.png",
+      "kind": "pixel_sprite",
+      "width": 6,
+      "height": 11,
+      "seamlessProcessed": false,
+      "bytes": 104,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_sprites_spiral",
+      "path": "assets/px/sprites/spiral.png",
+      "kind": "pixel_sprite",
+      "width": 8,
+      "height": 12,
+      "seamlessProcessed": false,
+      "bytes": 194,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored pixel-art HUD hardware sprite."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_default",
+      "path": "assets/px/cursors/default.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 219,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored 16x16 cursor shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_shoot",
+      "path": "assets/px/cursors/shoot.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 275,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored 16x16 cursor shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_forbidden",
+      "path": "assets/px/cursors/forbidden.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 224,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored 16x16 cursor shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_walk",
+      "path": "assets/px/cursors/walk.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 307,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/boot.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_run",
+      "path": "assets/px/cursors/run.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 457,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/boots_run.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_subdue",
+      "path": "assets/px/cursors/subdue.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 527,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/fist.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_knife",
+      "path": "assets/px/cursors/knife.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 378,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/knife.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_interact",
+      "path": "assets/px/cursors/interact.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 448,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/hand_point.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_key",
+      "path": "assets/px/cursors/key.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 437,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/key.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_examine",
+      "path": "assets/px/cursors/examine.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 424,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/magnifier.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_carry",
+      "path": "assets/px/cursors/carry.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 609,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/rope.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_ability",
+      "path": "assets/px/cursors/ability.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 450,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/gear.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_cursors_sync",
+      "path": "assets/px/cursors/sync.png",
+      "kind": "pixel_cursor",
+      "width": 32,
+      "height": 32,
+      "seamlessProcessed": false,
+      "bytes": 504,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_pixel_ui.py",
+        "sourceFile": "icons16/chain.png",
+        "notes": "Cursor built from the 16px pixel icon, shown at 2x."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_oak",
+      "path": "assets/sprites/props/oak.webp",
+      "kind": "painted_sprite",
+      "width": 331,
+      "height": 360,
+      "seamlessProcessed": false,
+      "bytes": 59344,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_fir",
+      "path": "assets/sprites/props/fir.webp",
+      "kind": "painted_sprite",
+      "width": 215,
+      "height": 360,
+      "seamlessProcessed": false,
+      "bytes": 36036,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_dead_tree",
+      "path": "assets/sprites/props/dead_tree.webp",
+      "kind": "painted_sprite",
+      "width": 275,
+      "height": 360,
+      "seamlessProcessed": false,
+      "bytes": 48966,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_birch",
+      "path": "assets/sprites/props/birch.webp",
+      "kind": "painted_sprite",
+      "width": 216,
+      "height": 360,
+      "seamlessProcessed": false,
+      "bytes": 46602,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_snow_fir",
+      "path": "assets/sprites/props/snow_fir.webp",
+      "kind": "painted_sprite",
+      "width": 235,
+      "height": 360,
+      "seamlessProcessed": false,
+      "bytes": 36236,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_snow_fir_small",
+      "path": "assets/sprites/props/snow_fir_small.webp",
+      "kind": "painted_sprite",
+      "width": 226,
+      "height": 328,
+      "seamlessProcessed": false,
+      "bytes": 32066,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_snowdrift",
+      "path": "assets/sprites/props/snowdrift.webp",
+      "kind": "painted_sprite",
+      "width": 360,
+      "height": 249,
+      "seamlessProcessed": false,
+      "bytes": 24520,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_dead_tree_snow",
+      "path": "assets/sprites/props/dead_tree_snow.webp",
+      "kind": "painted_sprite",
+      "width": 273,
+      "height": 360,
+      "seamlessProcessed": false,
+      "bytes": 37890,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_trees_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_bush",
+      "path": "assets/sprites/props/bush.webp",
+      "kind": "painted_sprite",
+      "width": 185,
+      "height": 165,
+      "seamlessProcessed": false,
+      "bytes": 15222,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_bush_flower",
+      "path": "assets/sprites/props/bush_flower.webp",
+      "kind": "painted_sprite",
+      "width": 201,
+      "height": 158,
+      "seamlessProcessed": false,
+      "bytes": 17164,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_rocks",
+      "path": "assets/sprites/props/rocks.webp",
+      "kind": "painted_sprite",
+      "width": 172,
+      "height": 133,
+      "seamlessProcessed": false,
+      "bytes": 10210,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_boulder",
+      "path": "assets/sprites/props/boulder.webp",
+      "kind": "painted_sprite",
+      "width": 197,
+      "height": 178,
+      "seamlessProcessed": false,
+      "bytes": 16126,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_crate_stack",
+      "path": "assets/sprites/props/crate_stack.webp",
+      "kind": "painted_sprite",
+      "width": 200,
+      "height": 206,
+      "seamlessProcessed": false,
+      "bytes": 18086,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_crate",
+      "path": "assets/sprites/props/crate.webp",
+      "kind": "painted_sprite",
+      "width": 181,
+      "height": 171,
+      "seamlessProcessed": false,
+      "bytes": 13900,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_barrel",
+      "path": "assets/sprites/props/barrel.webp",
+      "kind": "painted_sprite",
+      "width": 115,
+      "height": 191,
+      "seamlessProcessed": false,
+      "bytes": 9286,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_fuel_drums",
+      "path": "assets/sprites/props/fuel_drums.webp",
+      "kind": "painted_sprite",
+      "width": 190,
+      "height": 206,
+      "seamlessProcessed": false,
+      "bytes": 14280,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_tyres",
+      "path": "assets/sprites/props/tyres.webp",
+      "kind": "painted_sprite",
+      "width": 146,
+      "height": 164,
+      "seamlessProcessed": false,
+      "bytes": 8630,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_hedgehog",
+      "path": "assets/sprites/props/hedgehog.webp",
+      "kind": "painted_sprite",
+      "width": 178,
+      "height": 167,
+      "seamlessProcessed": false,
+      "bytes": 11214,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_wire_coil",
+      "path": "assets/sprites/props/wire_coil.webp",
+      "kind": "painted_sprite",
+      "width": 186,
+      "height": 148,
+      "seamlessProcessed": false,
+      "bytes": 14716,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_sandbags",
+      "path": "assets/sprites/props/sandbags.webp",
+      "kind": "painted_sprite",
+      "width": 220,
+      "height": 169,
+      "seamlessProcessed": false,
+      "bytes": 15848,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_pallet",
+      "path": "assets/sprites/props/pallet.webp",
+      "kind": "painted_sprite",
+      "width": 220,
+      "height": 139,
+      "seamlessProcessed": false,
+      "bytes": 14490,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_haystack",
+      "path": "assets/sprites/props/haystack.webp",
+      "kind": "painted_sprite",
+      "width": 208,
+      "height": 156,
+      "seamlessProcessed": false,
+      "bytes": 16868,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_cart_wheel",
+      "path": "assets/sprites/props/cart_wheel.webp",
+      "kind": "painted_sprite",
+      "width": 148,
+      "height": 152,
+      "seamlessProcessed": false,
+      "bytes": 10794,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_tall_grass",
+      "path": "assets/sprites/props/tall_grass.webp",
+      "kind": "painted_sprite",
+      "width": 188,
+      "height": 162,
+      "seamlessProcessed": false,
+      "bytes": 14488,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_summer-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_bush_snow",
+      "path": "assets/sprites/props/bush_snow.webp",
+      "kind": "painted_sprite",
+      "width": 214,
+      "height": 172,
+      "seamlessProcessed": false,
+      "bytes": 16918,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_rocks_snow",
+      "path": "assets/sprites/props/rocks_snow.webp",
+      "kind": "painted_sprite",
+      "width": 210,
+      "height": 172,
+      "seamlessProcessed": false,
+      "bytes": 15644,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_boulder_snow",
+      "path": "assets/sprites/props/boulder_snow.webp",
+      "kind": "painted_sprite",
+      "width": 205,
+      "height": 175,
+      "seamlessProcessed": false,
+      "bytes": 14440,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_ice_block",
+      "path": "assets/sprites/props/ice_block.webp",
+      "kind": "painted_sprite",
+      "width": 181,
+      "height": 190,
+      "seamlessProcessed": false,
+      "bytes": 15710,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_crate_stack_snow",
+      "path": "assets/sprites/props/crate_stack_snow.webp",
+      "kind": "painted_sprite",
+      "width": 199,
+      "height": 201,
+      "seamlessProcessed": false,
+      "bytes": 16568,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_barrel_snow",
+      "path": "assets/sprites/props/barrel_snow.webp",
+      "kind": "painted_sprite",
+      "width": 112,
+      "height": 190,
+      "seamlessProcessed": false,
+      "bytes": 8822,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_fuel_drums_snow",
+      "path": "assets/sprites/props/fuel_drums_snow.webp",
+      "kind": "painted_sprite",
+      "width": 181,
+      "height": 195,
+      "seamlessProcessed": false,
+      "bytes": 14976,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_tyres_snow",
+      "path": "assets/sprites/props/tyres_snow.webp",
+      "kind": "painted_sprite",
+      "width": 220,
+      "height": 180,
+      "seamlessProcessed": false,
+      "bytes": 18588,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_hedgehog_snow",
+      "path": "assets/sprites/props/hedgehog_snow.webp",
+      "kind": "painted_sprite",
+      "width": 180,
+      "height": 184,
+      "seamlessProcessed": false,
+      "bytes": 14860,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_wire_coil_snow",
+      "path": "assets/sprites/props/wire_coil_snow.webp",
+      "kind": "painted_sprite",
+      "width": 203,
+      "height": 155,
+      "seamlessProcessed": false,
+      "bytes": 19024,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_sandbags_snow",
+      "path": "assets/sprites/props/sandbags_snow.webp",
+      "kind": "painted_sprite",
+      "width": 220,
+      "height": 147,
+      "seamlessProcessed": false,
+      "bytes": 15662,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_snow_pile_shovel",
+      "path": "assets/sprites/props/snow_pile_shovel.webp",
+      "kind": "painted_sprite",
+      "width": 220,
+      "height": 203,
+      "seamlessProcessed": false,
+      "bytes": 18802,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_sled",
+      "path": "assets/sprites/props/sled.webp",
+      "kind": "painted_sprite",
+      "width": 218,
+      "height": 161,
+      "seamlessProcessed": false,
+      "bytes": 15798,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_firewood_snow",
+      "path": "assets/sprites/props/firewood_snow.webp",
+      "kind": "painted_sprite",
+      "width": 220,
+      "height": 173,
+      "seamlessProcessed": false,
+      "bytes": 16526,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_signpost_snow",
+      "path": "assets/sprites/props/signpost_snow.webp",
+      "kind": "painted_sprite",
+      "width": 143,
+      "height": 170,
+      "seamlessProcessed": false,
+      "bytes": 9552,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_props_snow_pile_dirty",
+      "path": "assets/sprites/props/snow_pile_dirty.webp",
+      "kind": "painted_sprite",
+      "width": 212,
+      "height": 152,
+      "seamlessProcessed": false,
+      "bytes": 14216,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "sp_props_winter-3.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_grass_tuft",
+      "path": "assets/sprites/ground/grass_tuft.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 125,
+      "seamlessProcessed": false,
+      "bytes": 10858,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_wildflowers",
+      "path": "assets/sprites/ground/wildflowers.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 100,
+      "seamlessProcessed": false,
+      "bytes": 9578,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_pebbles",
+      "path": "assets/sprites/ground/pebbles.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 99,
+      "seamlessProcessed": false,
+      "bytes": 9210,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_clover",
+      "path": "assets/sprites/ground/clover.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 107,
+      "seamlessProcessed": false,
+      "bytes": 7896,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_oak_leaves",
+      "path": "assets/sprites/ground/oak_leaves.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 99,
+      "seamlessProcessed": false,
+      "bytes": 8910,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_dandelion",
+      "path": "assets/sprites/ground/dandelion.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 110,
+      "seamlessProcessed": false,
+      "bytes": 10070,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_dry_grass",
+      "path": "assets/sprites/ground/dry_grass.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 102,
+      "seamlessProcessed": false,
+      "bytes": 10800,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_mossy_stone",
+      "path": "assets/sprites/ground/mossy_stone.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 104,
+      "seamlessProcessed": false,
+      "bytes": 8386,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_puddle_mud",
+      "path": "assets/sprites/ground/puddle_mud.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 92,
+      "seamlessProcessed": false,
+      "bytes": 7308,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_dirt_patch",
+      "path": "assets/sprites/ground/dirt_patch.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 92,
+      "seamlessProcessed": false,
+      "bytes": 7556,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_twigs",
+      "path": "assets/sprites/ground/twigs.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 95,
+      "seamlessProcessed": false,
+      "bytes": 9118,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_mushrooms",
+      "path": "assets/sprites/ground/mushrooms.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 103,
+      "seamlessProcessed": false,
+      "bytes": 8182,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_grass_ring",
+      "path": "assets/sprites/ground/grass_ring.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 106,
+      "seamlessProcessed": false,
+      "bytes": 9392,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_poppies",
+      "path": "assets/sprites/ground/poppies.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 97,
+      "seamlessProcessed": false,
+      "bytes": 9710,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_stone_slab",
+      "path": "assets/sprites/ground/stone_slab.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 107,
+      "seamlessProcessed": false,
+      "bytes": 7728,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_straw",
+      "path": "assets/sprites/ground/straw.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 95,
+      "seamlessProcessed": false,
+      "bytes": 9868,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_summer.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_concrete_cracks",
+      "path": "assets/sprites/ground/concrete_cracks.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 114,
+      "seamlessProcessed": false,
+      "bytes": 8916,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_oil_stain",
+      "path": "assets/sprites/ground/oil_stain.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 126,
+      "seamlessProcessed": false,
+      "bytes": 8704,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_manhole",
+      "path": "assets/sprites/ground/manhole.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 115,
+      "seamlessProcessed": false,
+      "bytes": 8680,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_bricks",
+      "path": "assets/sprites/ground/bricks.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 117,
+      "seamlessProcessed": false,
+      "bytes": 12860,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_puddle_asphalt",
+      "path": "assets/sprites/ground/puddle_asphalt.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 100,
+      "seamlessProcessed": false,
+      "bytes": 7706,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_pavement_weeds",
+      "path": "assets/sprites/ground/pavement_weeds.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 108,
+      "seamlessProcessed": false,
+      "bytes": 9920,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_newspaper",
+      "path": "assets/sprites/ground/newspaper.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 98,
+      "seamlessProcessed": false,
+      "bytes": 8250,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_coal",
+      "path": "assets/sprites/ground/coal.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 107,
+      "seamlessProcessed": false,
+      "bytes": 9400,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_snow_clump",
+      "path": "assets/sprites/ground/snow_clump.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 102,
+      "seamlessProcessed": false,
+      "bytes": 7554,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_slush_tracks",
+      "path": "assets/sprites/ground/slush_tracks.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 106,
+      "seamlessProcessed": false,
+      "bytes": 8714,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_ice_puddle",
+      "path": "assets/sprites/ground/ice_puddle.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 104,
+      "seamlessProcessed": false,
+      "bytes": 8334,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_snowy_rocks",
+      "path": "assets/sprites/ground/snowy_rocks.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 96,
+      "seamlessProcessed": false,
+      "bytes": 6480,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_footprints_snow",
+      "path": "assets/sprites/ground/footprints_snow.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 116,
+      "seamlessProcessed": false,
+      "bytes": 8424,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_wet_snow",
+      "path": "assets/sprites/ground/wet_snow.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 109,
+      "seamlessProcessed": false,
+      "bytes": 8962,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_frost_grass",
+      "path": "assets/sprites/ground/frost_grass.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 108,
+      "seamlessProcessed": false,
+      "bytes": 11350,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "sprite_ground_ice_chunks",
+      "path": "assets/sprites/ground/ice_chunks.webp",
+      "kind": "ground_decal",
+      "width": 128,
+      "height": 117,
+      "seamlessProcessed": false,
+      "bytes": 8522,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_painted_sprites.py",
+        "sourceFile": "gd_urban_winter.jpg",
+        "notes": "Original painted sprite generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_soldier_stand",
+      "path": "assets/px/icons16/soldier_stand.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 229,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored 16x16 stance figure."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_soldier_crouch",
+      "path": "assets/px/icons16/soldier_crouch.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 220,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored 16x16 stance figure."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "px_icons16_soldier_prone",
+      "path": "assets/px/icons16/soldier_prone.png",
+      "kind": "pixel_icon",
+      "width": 16,
+      "height": 16,
+      "seamlessProcessed": false,
+      "bytes": 212,
+      "source": {
+        "kind": "procedural",
+        "tool": "scripts/build_pixel_ui.py",
+        "sourceFile": null,
+        "notes": "Hand-authored 16x16 stance figure."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_green_beret",
+      "path": "assets/sprites/chars/op_green_beret.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 61952,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_green_beret_t.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_marine",
+      "path": "assets/sprites/chars/op_marine.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 57594,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_marine.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_sniper",
+      "path": "assets/sprites/chars/op_sniper.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 61932,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_sniper.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_sapper",
+      "path": "assets/sprites/chars/op_sapper.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 57024,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_sapper.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_spy",
+      "path": "assets/sprites/chars/op_spy.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 54078,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_spy.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_engineer",
+      "path": "assets/sprites/chars/op_engineer.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 58874,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_engineer.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_radio_operator",
+      "path": "assets/sprites/chars/op_radio_operator.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 49888,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_radio_operator.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_medic",
+      "path": "assets/sprites/chars/op_medic.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 59762,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_medic.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_weapons_specialist",
+      "path": "assets/sprites/chars/op_weapons_specialist.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 62988,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_weapons_specialist.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_op_recon",
+      "path": "assets/sprites/chars/op_recon.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 60314,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_recon.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_wp_soldier",
+      "path": "assets/sprites/chars/wp_soldier.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 56868,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_wp_soldier.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_wp_officer",
+      "path": "assets/sprites/chars/wp_officer.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 54576,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_wp_officer.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_wp_elite",
+      "path": "assets/sprites/chars/wp_elite.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 58546,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_wp_elite.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_wp_sniper",
+      "path": "assets/sprites/chars/wp_sniper.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 60144,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_wp_sniper.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_stasi_agent",
+      "path": "assets/sprites/chars/stasi_agent.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 49530,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_stasi_agent.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_jade_soldier",
+      "path": "assets/sprites/chars/jade_soldier.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 56586,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_jade_soldier.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_jade_officer",
+      "path": "assets/sprites/chars/jade_officer.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 51316,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_jade_officer.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_jade_elite",
+      "path": "assets/sprites/chars/jade_elite.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 46842,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_jade_elite.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_jade_sniper",
+      "path": "assets/sprites/chars/jade_sniper.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 57364,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_jade_sniper.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_arctic_soldier",
+      "path": "assets/sprites/chars/arctic_soldier.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 56310,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_arctic_soldier.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_arctic_officer",
+      "path": "assets/sprites/chars/arctic_officer.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 51002,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_arctic_officer.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_arctic_elite",
+      "path": "assets/sprites/chars/arctic_elite.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 64460,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_arctic_elite.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_arctic_sniper",
+      "path": "assets/sprites/chars/arctic_sniper.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 66020,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_arctic_sniper.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_civilian",
+      "path": "assets/sprites/chars/civilian.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 59420,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_civilian.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    },
+    {
+      "id": "char_dog",
+      "path": "assets/sprites/chars/dog.webp",
+      "kind": "character_sprite_atlas",
+      "width": 576,
+      "height": 576,
+      "seamlessProcessed": false,
+      "bytes": 35524,
+      "source": {
+        "kind": "ai_generated",
+        "tool": "Cursor GenerateImage + scripts/build_character_sprites.py",
+        "sourceFile": "chr_dog.jpg",
+        "notes": "Original character sprite sheet generated for BLACK DOSSIER; no third-party game art."
+      },
+      "license": "Project-owned original asset",
+      "technical_checks_passed": true
+    }
+  ]
+}
