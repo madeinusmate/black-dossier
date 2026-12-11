@@ -1,3 +1,4 @@
+import { canSurviveInWater, leaveBoatSeat, sinkInflatableBoat } from './boat';
 import { isNearLowCover, recalculateZoneLighting } from './collision';
 import { applyTakedownToEnemy, spawnEvidence } from './evidence';
 import { angleBetweenXZ, angleDiff, clamp, dist2D, floorToY } from './math';
@@ -45,7 +46,24 @@ export const damageOperative = (
   cause: string,
 ): void => {
   if (!op.alive || op.extracted) return;
-  op.hp = Math.max(0, Math.round(op.hp - damage));
+
+  // Shots puncture the inflatable. A sunk boat dumps anyone who cannot dive.
+  let overboardWithoutAir = false;
+  if (op.aboardBoatId && cause !== 'explosion' && cause !== 'drowned') {
+    const boat = world.vehicles.find((v) => v.id === op.aboardBoatId && v.type === 'inflatable_boat');
+    if (boat && boat.state !== 'destroyed') {
+      boat.hp = Math.max(0, boat.hp - damage);
+      if (boat.hp <= 0) {
+        overboardWithoutAir = !canSurviveInWater(op);
+        sinkInflatableBoat(world, boat, (victim) => {
+          if (victim.id === op.id) return;
+          damageOperative(world, victim, victim.maxHp, 'drowned');
+        });
+      }
+    }
+  }
+
+  op.hp = overboardWithoutAir ? 0 : Math.max(0, Math.round(op.hp - damage));
   if (damage >= 20 && op.hp > 0) {
     op.bleeding = true;
     spawnEvidence(world, 'blood', op.pos, op.floor);
@@ -63,6 +81,7 @@ export const damageOperative = (
   });
 
   if (op.hp <= 0) {
+    leaveBoatSeat(world, op);
     op.alive = false;
     op.bleeding = false;
     op.selected = false;
@@ -516,8 +535,15 @@ export const detonateExplosion = (
     if (d <= radius + 2.0) {
       veh.hp = Math.max(0, veh.hp - damage);
       if (veh.hp <= 0) {
-        veh.state = 'destroyed';
-        veh.driverOperativeId = null;
+        if (veh.type === 'inflatable_boat') {
+          sinkInflatableBoat(world, veh, (victim) => {
+            damageOperative(world, victim, victim.maxHp, 'drowned');
+          });
+          i -= 1;
+        } else {
+          veh.state = 'destroyed';
+          veh.driverOperativeId = null;
+        }
       }
     }
   }

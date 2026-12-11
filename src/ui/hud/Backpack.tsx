@@ -1,5 +1,6 @@
 import React from 'react';
 import { ABILITIES, getOperativeProfile } from '../../data/roster';
+import { DIVE_OXYGEN_SEC } from '../../sim/boat';
 import type { OperativeState } from '../../sim/types';
 import { ABILITY_ICON, PxIcon, PxWeapon, type PxIconName } from './pxAssets';
 
@@ -53,19 +54,23 @@ const ItemSlot: React.FC<{
   const cd = op.abilityCooldowns[abilityId] ?? 0;
   const charges = ab.defaultCharges !== null ? (op.abilityCharges[abilityId] ?? 0) : null;
   const empty = charges !== null && charges <= 0;
-  const disabled = cd > 0 || empty || !op.alive;
+  const worn = abilityId === 'use_diving_kit' && op.divingKitEquipped;
+  // The boat pocket stays armed at 0 charges so the marine can click the boat and pack it.
+  const packable = abilityId === 'deploy_boat';
+  const disabled = cd > 0 || (empty && !packable) || !op.alive;
   const shutter = ab.cooldown > 0 ? Math.ceil(Math.min(1, cd / ab.cooldown) * 8) / 8 : 0;
+  const faded = empty && !packable;
   return (
     <Slot
-      title={`${ab.name} [${ab.hotkey}] — ${ab.description}`}
+      title={`${ab.name} [${ab.hotkey}]${worn ? ' — worn' : ''} — ${ab.description}`}
       hotkey={ab.hotkey}
-      count={charges !== null ? String(charges) : undefined}
-      empty={empty}
-      active={active}
+      count={charges !== null ? String(charges) : worn ? 'ON' : undefined}
+      empty={empty && !packable}
+      active={active || worn}
       disabled={disabled}
       onClick={onClick}
     >
-      <PxIcon name={ABILITY_ICON[abilityId] ?? 'gear'} small style={{ width: 28, height: 28, opacity: empty ? 0.35 : 1, filter: empty ? 'grayscale(1)' : 'none' }} />
+      <PxIcon name={ABILITY_ICON[abilityId] ?? 'gear'} small style={{ width: 28, height: 28, opacity: faded ? 0.35 : 1, filter: faded ? 'grayscale(1)' : 'none' }} />
       {shutter > 0 && (
         <span
           style={{
@@ -142,6 +147,16 @@ export const Backpack: React.FC<BackpackProps> = ({
         >
           <PxWeapon weaponId={lead.weapon.id} scale={0.42} />
         </Slot>
+        {lead.divingKitEquipped && (
+          <span className="hud-air" title={`Rebreather ${Math.ceil(lead.oxygen)}s`}>
+            <i
+              style={{
+                height: `${Math.max(0, Math.min(100, Math.round((lead.oxygen / DIVE_OXYGEN_SEC) * 100)))}%`,
+                background: lead.oxygen < 12 ? '#e05040' : '#3ec6d4',
+              }}
+            />
+          </span>
+        )}
 
         <span className="hud-knap-rule" />
 

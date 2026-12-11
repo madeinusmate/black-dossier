@@ -7,6 +7,7 @@ export type PxIconName =
   | 'lockpicks' | 'wrench' | 'headphones' | 'jammer' | 'handset' | 'first_aid' | 'syringe' | 'ammo_belt'
   | 'ap_rounds' | 'binoculars' | 'spy_camera' | 'motion_sensor' | 'bandage' | 'ammo_pouch' | 'magnifier' | 'chain'
   | 'eye' | 'house' | 'notebook' | 'book' | 'gear' | 'crosshair' | 'hand_stop' | 'key'
+  | 'diving_kit' | 'inflatable_boat'
   | 'soldier_stand' | 'soldier_crouch' | 'soldier_prone' | 'boot' | 'boots_run' | 'skull' | 'compass' | 'hourglass' | 'hand_point';
 
 export type PxWeaponName =
@@ -20,6 +21,8 @@ export const ABILITY_ICON: Record<string, PxIconName> = {
   beret_carry_boost: 'rope',
   harpoon_shot: 'harpoon',
   water_charge: 'limpet_mine',
+  use_diving_kit: 'diving_kit',
+  deploy_boat: 'inflatable_boat',
   sniper_overwatch: 'scope',
   distraction_shot: 'cartridge',
   plant_c4: 'plastic_explosive',

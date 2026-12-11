@@ -163,7 +163,7 @@ describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
     expect(op.lastFeedback).toContain('unreachable');
   });
 
-  it('Marine can navigate water canal while non-swimmers cannot', () => {
+  it('The canal grid allows a swimmer through and blocks everyone else', () => {
     const world = createWorldFromMission(MISSION_2_HONG_KONG, [
       { role: 'marine' },
       { role: 'sapper' },

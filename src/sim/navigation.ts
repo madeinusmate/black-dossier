@@ -20,6 +20,8 @@ const CELL_CLEARANCE = 0.32;
 
 export interface NavOptions {
   canSwim: boolean;
+  /** Boat routing: water cells only, no stairs. */
+  waterOnly?: boolean;
   role?: OperativeRole;
   canOpenUnlockedDoors?: boolean;
   maxIterations?: number;
@@ -59,14 +61,14 @@ export const navCellCount = (world: WorldState): number =>
 const cellCenterX = (gx: number): number => gx * NAV_CELL_SIZE + NAV_CELL_SIZE * 0.5;
 const cellCenterZ = (gz: number): number => gz * NAV_CELL_SIZE + NAV_CELL_SIZE * 0.5;
 
-const getStaticLayer = (world: WorldState, floor: FloorId, canSwim: boolean): StaticNavLayer => {
+const getStaticLayer = (world: WorldState, floor: FloorId, canSwim: boolean, waterOnly = false): StaticNavLayer => {
   const signature = world.walls.map((w) => w.id).join('|');
   let entry = navCache.get(world);
   if (!entry || entry.signature !== signature) {
     entry = { signature, layers: new Map() };
     navCache.set(world, entry);
   }
-  const key = `${floor}_${canSwim ? 1 : 0}`;
+  const key = `${floor}_${waterOnly ? 'boat' : canSwim ? 'swim' : 'land'}`;
   const existing = entry.layers.get(key);
   if (existing) return existing;
 
@@ -83,6 +85,7 @@ const getStaticLayer = (world: WorldState, floor: FloorId, canSwim: boolean): St
         canSwim,
         CELL_CLEARANCE,
         false,
+        waterOnly,
       )
         ? 1
         : 0;
@@ -266,7 +269,7 @@ const smoothPathOnSameFloors = (
           const t = s / steps;
           const sx = anchor.x + (candidate.x - anchor.x) * t;
           const sz = anchor.z + (candidate.z - anchor.z) * t;
-          if (!isPointWalkableOnFloor(world, sx, sz, anchor.floor, opts.canSwim, 0.25)) {
+          if (!isPointWalkableOnFloor(world, sx, sz, anchor.floor, opts.canSwim, 0.25, true, Boolean(opts.waterOnly))) {
             clear = false;
             break;
           }
@@ -296,9 +299,12 @@ export const findMultiFloorPath = (
 ): PathNode[] | null => {
   world.pathRequestsThisTick += 1;
 
-  // Reject destinations with no floor or water for non-swimmers
+  // Reject destinations with no floor, dry ground for a boat, or water for anyone who cannot swim
   const goalZone = getFloorZoneAt(world, goalPos.x, goalPos.z, goalFloor);
-  if (!goalZone || (goalZone.surface === 'water' && !opts.canSwim)) {
+  if (!goalZone) return null;
+  if (opts.waterOnly) {
+    if (goalZone.surface !== 'water') return null;
+  } else if (goalZone.surface === 'water' && !opts.canSwim) {
     return null;
   }
 
@@ -306,7 +312,10 @@ export const findMultiFloorPath = (
   const ctxFor = (floor: FloorId): FloorContext => {
     let c = contexts.get(floor);
     if (!c) {
-      c = { layer: getStaticLayer(world, floor, opts.canSwim), doors: getBlockingDoors(world, floor, opts) };
+      c = {
+        layer: getStaticLayer(world, floor, opts.canSwim, Boolean(opts.waterOnly)),
+        doors: getBlockingDoors(world, floor, opts),
+      };
       contexts.set(floor, c);
     }
     return c;
@@ -328,7 +337,7 @@ export const findMultiFloorPath = (
       const t = s / steps;
       const sx = startPos.x + (goalPos.x - startPos.x) * t;
       const sz = startPos.z + (goalPos.z - startPos.z) * t;
-      if (!isPointWalkableOnFloor(world, sx, sz, startFloor, opts.canSwim, 0.34)) {
+      if (!isPointWalkableOnFloor(world, sx, sz, startFloor, opts.canSwim, 0.34, true, Boolean(opts.waterOnly))) {
         clear = false;
         break;
       }
@@ -350,11 +359,13 @@ export const findMultiFloorPath = (
     linksByCell.set(k, list);
   };
 
-  for (let i = 0; i < world.missionDef.floorLinks.length; i++) {
-    const link = world.missionDef.floorLinks[i];
-    if (!link || !canUseLink(link, opts.role)) continue;
-    addLink(link.fromPos, link.fromFloor, link.toPos, link.toFloor, link.id);
-    addLink(link.toPos, link.toFloor, link.fromPos, link.fromFloor, link.id);
+  if (!opts.waterOnly) {
+    for (let i = 0; i < world.missionDef.floorLinks.length; i++) {
+      const link = world.missionDef.floorLinks[i];
+      if (!link || !canUseLink(link, opts.role)) continue;
+      addLink(link.fromPos, link.fromFloor, link.toPos, link.toFloor, link.id);
+      addLink(link.toPos, link.toFloor, link.fromPos, link.fromFloor, link.id);
+    }
   }
 
   const startKey = keyOf(startCell.gx, startCell.gz, startFloor);
@@ -499,7 +510,7 @@ export const findMultiFloorPath = (
   }
   raw.reverse();
 
-  if (raw.length > 0 && isPointWalkableOnFloor(world, goalPos.x, goalPos.z, goalFloor, opts.canSwim, 0.34)) {
+  if (raw.length > 0 && isPointWalkableOnFloor(world, goalPos.x, goalPos.z, goalFloor, opts.canSwim, 0.34, true, Boolean(opts.waterOnly))) {
     const last = raw[raw.length - 1]!;
     if (!last.linkId && last.floor === goalFloor) {
       raw[raw.length - 1] = { x: goalPos.x, y: floorToY(goalFloor), z: goalPos.z, floor: goalFloor };

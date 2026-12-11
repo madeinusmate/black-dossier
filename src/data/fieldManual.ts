@@ -113,7 +113,7 @@ export const FIELD_MANUAL_SECTIONS: ManualSection[] = [
     summary: 'Deploy up to 6 operatives per mission from the 10-specialist roster. No leveling — every role is mission-ready.',
     items: [
       { heading: 'Green Beret (VANGUARD)', detail: 'Climbs marked wall/pipe routes, carries bodies at full speed, suppressed pistol, lures & smoke.' },
-      { heading: 'Marine / Diver (NEPTUNE)', detail: 'Swims water channels & harbour canals, silent pneumatic harpoon, amphibious hull explosives.' },
+      { heading: 'Marine / Diver (NEPTUNE)', detail: 'Puts on the diving kit to swim. Without it he stays on shore. His inflatable boat is launched in the water; the squad boards it, and a shore click lands everyone. Silent harpoon and limpet charges.' },
       { heading: 'Sniper (LONGBOW)', detail: '34m precision rifle, automated Overwatch Cone, and long-range Ricochet Distraction Shot.' },
       { heading: 'Sapper (ANVIL)', detail: 'Plants timed C4 on mission targets, cuts perimeter wire fences, deploys non-lethal traps & proximity mines.' },
       { heading: 'Spy (MIRAGE)', detail: 'Behaviour-sensitive enemy disguises, Social Diversion to turn guards away, Welrod pistol & chloroform.' },

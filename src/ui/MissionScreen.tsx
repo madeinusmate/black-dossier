@@ -394,8 +394,15 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       const veh = world.vehicles.find((v) => v.id === pick.id);
       if (!veh) return null;
       title = veh.name;
-      if (veh.drivable && veh.state === 'parked') actions.push({ label: 'Take the wheel', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'drive' }, highlight: true });
-      actions.push({ label: 'Sabotage engine', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'sabotage' } });
+      if (veh.type === 'inflatable_boat') {
+        const riders = veh.occupantIds?.length ?? 0;
+        title = `${veh.name} — ${riders}/6`;
+        actions.push({ label: 'Board the boat', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'board' }, highlight: true });
+        if (lead.role === 'marine') actions.push({ label: 'Deflate and pack', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'pack' } });
+      } else {
+        if (veh.drivable && veh.state === 'parked') actions.push({ label: 'Take the wheel', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'drive' }, highlight: true });
+        actions.push({ label: 'Sabotage engine', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'sabotage' } });
+      }
     } else if (pick.kind === 'evidence' && pick.id) {
       title = 'Evidence';
       actions.push({ label: 'Clean it up', cmd: { type: 'clean_evidence', evidenceId: pick.id }, highlight: true });
@@ -416,6 +423,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     if (!lead) return null;
     const { activeAbilityId: abilityId, gunDrawn: gun } = modesRef.current;
     if (abilityId) {
+      if (abilityId === 'deploy_boat' && pick.kind === 'vehicle' && pick.id) {
+        const veh = world.vehicles.find((v) => v.id === pick.id);
+        if (veh?.type === 'inflatable_boat') return { type: 'vehicle', vehicleId: veh.id, action: 'pack' };
+      }
       return { type: 'ability', abilityId, targetEntityId: pick.id, targetPos: pick.pos, targetFloor: pick.floor };
     }
     // Gun drawn: every click is a shot at that spot, never a walk order
@@ -442,7 +453,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       if (it?.type === 'hiding_spot' && lead.carryingBodyId) return { type: 'hide_body', interactableId: it.id };
       return { type: 'interact', interactableId: pick.id };
     }
-    if (pick.kind === 'vehicle' && pick.id) return { type: 'vehicle', vehicleId: pick.id, action: 'sabotage' };
+    if (pick.kind === 'vehicle' && pick.id) {
+      const veh = world.vehicles.find((v) => v.id === pick.id);
+      if (veh?.type === 'inflatable_boat') return { type: 'vehicle', vehicleId: pick.id, action: 'board' };
+      return { type: 'vehicle', vehicleId: pick.id, action: 'sabotage' };
+    }
     if (pick.kind === 'evidence' && pick.id) return { type: 'clean_evidence', evidenceId: pick.id };
     return { type: 'move', pos: pick.pos, floor: pick.floor, moveMode: 'walk' };
   };
@@ -558,6 +573,17 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     }
     if (pick.kind === 'vehicle' && pick.id) {
       const v = world.vehicles.find((x) => x.id === pick.id);
+      if (v?.type === 'inflatable_boat') {
+        const riders = v.occupantIds?.length ?? 0;
+        return {
+          info: {
+            title: v.name,
+            subtitle: `${riders}/6 aboard`,
+            hint: 'Left-click to board. A move on the water steers it; a shore click lands everyone. The marine packs an empty boat.',
+          },
+          cursor: 'interact',
+        };
+      }
       return { info: v ? { title: v.name, subtitle: `Status: ${v.state}`, hint: 'Engineer or Sapper can sabotage it' } : null, cursor: 'interact' };
     }
     if (pick.kind === 'evidence') {

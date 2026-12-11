@@ -917,8 +917,9 @@ export const createTacticalSceneRenderer = (
     active.root.visible = shown;
     smoothFollow(v, op.pos, op.floor, op.facing, dt);
     active.root.position.copy(v.pos);
-    // Swimmers sink to the shoulders under the painted water surface
-    if (op.inWater) active.root.position.y -= 0.95;
+    if (op.aboardBoatId) active.root.position.y += 0.34;
+    else if (op.inWater && op.divingKitEquipped) active.root.position.y -= 1.2;
+    else if (op.inWater) active.root.position.y -= 0.95;
     active.root.rotation.y = -spriteFacing(v.facing);
     const moving = op.pathIndex < op.path.length && !op.activeAction;
     const down: 'none' | 'dead' = op.alive ? 'none' : 'dead';
@@ -1574,7 +1575,8 @@ export const createTacticalSceneRenderer = (
       consider('door', door.id, { x: door.x, y: floorToY(door.floor), z: door.z }, door.floor, 1.1, 1.25, 3);
     }
     for (const veh of world.vehicles) {
-      consider('vehicle', veh.id, veh.pos, veh.floor, 1.0, 2.3, 3);
+      const boat = veh.type === 'inflatable_boat';
+      consider('vehicle', veh.id, veh.pos, veh.floor, boat ? 0.4 : 1.0, boat ? 1.15 : 2.3, 3);
     }
     for (const ev of world.evidence) {
       if (ev.cleaned || !ev.cleanable) continue;

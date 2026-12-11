@@ -65,6 +65,7 @@ export const isPointWalkableOnFloor = (
   canSwim: boolean,
   radius = AGENT_RADIUS,
   includeDoors = true,
+  waterOnly = false,
 ): boolean => {
   if (x < 0.6 || z < 0.6 || x > world.missionDef.mapWidth - 0.6 || z > world.missionDef.mapDepth - 0.6) {
     return false;
@@ -72,7 +73,11 @@ export const isPointWalkableOnFloor = (
 
   const zone = getFloorZoneAt(world, x, z, floor);
   if (!zone) return false;
-  if (zone.surface === 'water' && !canSwim) return false;
+  if (waterOnly) {
+    if (zone.surface !== 'water') return false;
+  } else if (zone.surface === 'water' && !canSwim) {
+    return false;
+  }
 
   const walls = wallsNear(world, x - radius, z - radius, x + radius, z + radius);
   for (let i = 0; i < walls.length; i++) {
