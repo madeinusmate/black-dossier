@@ -1,0 +1,171 @@
+<p align="center">
+  <img src="public/favicon.svg" width="72" alt="A stamped dossier folder">
+</p>
+
+<h1 align="center">Black Dossier</h1>
+
+<p align="center">
+  A real-time tactical stealth game in the browser.<br>
+  Cold War. Three handcrafted missions. Ten specialists. No account, no install.
+</p>
+
+<p align="center">
+  <a href="#play">Play</a> ·
+  <a href="#the-campaign">Campaign</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#development">Development</a>
+</p>
+
+Watch a patrol finish its loop. Crawl the pale edge of a vision cone. Cut the power before you cross the searchlight. When the shot is the only way through, know how far it will be heard.
+
+Black Dossier is a single-player squad stealth game in the tradition of *Commandos: Behind Enemy Lines*: small teams, authored patrols, lethal mistakes, and missions that are puzzles before they are firefights. It runs in a desktop browser. Campaign progress stays on your machine.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/screenshots/operation-iron-veil.png" alt="Operation Iron Veil, the Lichtenberg compound in East Berlin at night">
+      <br><strong>Iron Veil</strong><br>East Berlin, 1952
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/screenshots/operation-jade-harbour.png" alt="Operation Jade Harbour, Victoria Harbour and the Kowloon waterfront">
+      <br><strong>Jade Harbour</strong><br>Hong Kong, 1956
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/screenshots/operation-white-signal.png" alt="Operation White Signal, a polar station on the Barents fjord">
+      <br><strong>White Signal</strong><br>Barents Fjord, 1959
+    </td>
+  </tr>
+</table>
+
+## Play
+
+You deploy up to six operatives from a roster of ten. Each one has a job the others cannot do: the spy walks past a regular guard in a stolen uniform, the sapper cuts the wire, the marine swims the harbour, the sniper holds a lane from a roof.
+
+The simulation is strict on purpose.
+
+- Guards see in two bands. The near band spots anyone. The far band spots people who are standing. Lying down, and low cover, are how you cross the pale band.
+- Sound travels. Running, doors, gunfire, and explosives draw a search to the place the noise seemed to come from, not to your exact feet.
+- Bodies wake up unless they are restrained or hidden. Snow keeps footprints. Blood stays until someone cleans it.
+- A radio operator who finishes his call brings reinforcements. Officers and dog handlers see through a disguise up close.
+- Gunfights are short. A few hits kill. The medic can stop bleeding. She cannot bring back the dead.
+
+Finish every primary objective, then extract the people who are still alive. Optional objectives, time, casualties, evidence, and intelligence decide the medal. Checkpoints are written at insertion and after each primary objective.
+
+## The campaign
+
+Missions are played in order. The places are real. The operations, syndicates, and named people are fiction, and the game says so in each briefing.
+
+| Mission | Year | Where | The job |
+| --- | --- | --- | --- |
+| **Operation Iron Veil** | 1952 | Lichtenberg sector, East Berlin | Free Agent Kestrel from the Stasi compound and take the cipher ledger. |
+| **Operation Jade Harbour** | 1956 | Victoria Harbour, Kowloon | Lift the cipher crate from the godown, silence the bunker radio, and blow the relay and the roof dish. The marine crosses the harbour in a diving kit, or ferries the squad in an inflatable. |
+| **Operation White Signal** | 1959 | Severny Polar Station, Barents Fjord | Cut the telemetry, bring down the radome and the signals dish, and walk the survivors off the pine ridge. |
+
+## The ten specialists
+
+Deploy any six. Nobody levels up. The role is the character.
+
+| Callsign | Role | What only they do |
+| --- | --- | --- |
+| Vanguard | Green Beret | Climbs marked walls, carries bodies at full speed, throws smoke |
+| Neptune | Marine | Swims with the diving kit, launches the inflatable, harpoon and limpet charges |
+| Longbow | Sniper | Long rifle, overwatch cone, ricochet distraction |
+| Anvil | Sapper | Timed charges, wire cutters, traps |
+| Mirage | Spy | Uniforms that fail if you sprint, crawl, or get close to an officer |
+| Circuit | Engineer | Silent lockpicks, generators, vehicles |
+| Cipher | Radio operator | Reveals patrols, jams a radio call, plants a false order |
+| Scalpel | Medic | Stops bleeding, long sedatives |
+| Hammer | Weapons specialist | Light machine gun, suppression, shots that punch vehicles |
+| Hawkeye | Recon | Confirms uncertain map marks, leaves cameras and motion sensors |
+
+## Controls
+
+The camera is a fixed isometric view. It does not rotate. Scroll the wheel to pull back until the whole mission fits.
+
+| | |
+| --- | --- |
+| Select | Click an operative, or drag a box. Shift-click adds or removes. `Ctrl+A` selects everyone. |
+| Slots | `1`–`6` select a portrait. `Ctrl+1`–`6` saves a group. `Alt+1`–`6` recalls it. `Tab` cycles. |
+| Move | Click ground to walk. Double-click to run. |
+| Crawl | `C` or `Space`. Prone is quiet, hides in the far vision band, and uses low cover. |
+| Camera | `WASD`, arrows, middle-mouse drag, or the screen edge. Click the notebook map to jump. |
+| Map | `M` opens the tactical map. `N` shows or hides the notebook. |
+| Vision | `V` draws enemy cones. `B`, then click a guard, pins his patrol notes. |
+| Gun | `F` draws. Click to fire from where he stands. Right-click or `F` holsters. |
+| Orders | Pick a tool from the knapsack, then click the target. `Alt`-click lists every legal order. |
+| Sync | `Shift+S`. Several operatives hold until all of them are ready, then act together. |
+| Floors | Buildings cut away when your people go inside. `Page Up` / `Page Down` force a floor. `Home` returns to automatic. |
+| Pause | `Esc` pauses. It also closes the map, the order card, and a drawn weapon. |
+
+## Requirements
+
+- A desktop browser with WebGL 2. Chrome and Edge are the ones this build is aimed at.
+- To work on the game: Node.js 20 or newer, and [pnpm](https://pnpm.io).
+
+There is no server, no login, and no cloud save. The campaign lives in IndexedDB in the browser you played it in.
+
+## Getting started
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Vite prints a local URL, usually [http://localhost:5173](http://localhost:5173). Open it, take the first briefing, and choose a squad.
+
+A production build:
+
+```bash
+pnpm build
+pnpm preview
+```
+
+`pnpm build` typechecks, then writes the static site to `dist/`.
+
+## Development
+
+The simulation does not read the scene graph. Rendering and the React HUD read world state and turn clicks into commands. That split is what `pnpm test` exercises: patrols, vision, sound, navigation, objectives, scoring, and the harbour crossing, with no WebGL.
+
+```bash
+pnpm test          # one run
+pnpm test:watch    # rerun on change
+pnpm typecheck     # tsc --noEmit
+```
+
+| Path | What lives there |
+| --- | --- |
+| `src/sim` | World step, stealth, combat, AI, pathfinding, boats, scoring |
+| `src/missions` | The three campaign maps and the level-authoring helpers |
+| `src/render` | Isometric scene, terrain, water, characters, props |
+| `src/ui` | Menu, briefing, squad select, and the in-mission desk |
+| `src/audio` | Music and effects |
+| `src/persistence` | Browser campaign saves |
+| `src/data` | Roster and the field manual |
+| `tests` | Simulation tests |
+| `BLACK_DOSSIER_PRD.md` | The design and engineering baseline |
+
+Mission content is data. A new map is a `MissionDefinition`: zones, walls, patrols, and objectives. Geometry is validated when the tests load the campaign.
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+1. Branch from `main`.
+2. Keep gameplay rules in `src/sim`. A feature that only works because a mesh moved is not finished.
+3. Run `pnpm test` and `pnpm typecheck` before you open the pull request.
+4. In the description, say which mission or system you touched and how you checked it.
+
+If you add a mission, give it a briefing that marks the operation as fiction, a recommended squad, an insertion that is safe to stand in, and tests for anything a player can soft-lock.
+
+## Acknowledgements
+
+The squad-stealth shape of this game is indebted to *Commandos: Behind Enemy Lines*. Black Dossier is an independent project. It is not affiliated with, endorsed by, or a product of the owners of that game.
+
+Locations and the broad Cold War setting are historical. Every operation, unit name, and person in the campaign is invented.
+
+## License
+
+This repository does not ship a license yet. Until a `LICENSE` file is added, you may look at the code here, and you may not copy it, modify it, or ship it.
+
+If you are opening the project up, add a license and replace this section with its name and a link to that file. MIT and Apache-2.0 are the usual choices for a game people are invited to fork.
