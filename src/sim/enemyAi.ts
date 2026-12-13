@@ -5,10 +5,10 @@ import {
   resolveWallPushout,
 } from './collision';
 import { fireEnemyWeaponAtOperative } from './combat';
-import { angleBetweenXZ, clamp, dist2D, floorToY, rotateTowards } from './math';
+import { angleBetweenXZ, angleDiff, CLIMB_HOLD_SEC, clamp, dist2D, floorToY, rotateTowards, strideScale, WALK_CYCLE_PER_METRE } from './math';
 import { findMultiFloorPath, navCellCount } from './navigation';
 import type { SeededRng } from './rng';
-import { emitSoundEvent, getBestSoundForEnemy } from './sound';
+import { emitFootstep, emitSoundEvent, getBestSoundForEnemy } from './sound';
 import { evaluateEnemyVisionOfOperative, hasLineOfSight } from './vision';
 import type {
   AlertState,
@@ -168,6 +168,12 @@ const moveEnemyAlongPath = (
   }
 
   if (wp.floor !== enemy.floor) {
+    if (enemy.climbTimer <= 0) enemy.climbTimer = CLIMB_HOLD_SEC;
+    enemy.climbTimer -= dt;
+    enemy.facing = rotateTowards(enemy.facing, angleBetweenXZ(enemy.pos.x, enemy.pos.z, wp.x, wp.z), 8 * dt);
+    enemy.walkCycle += dt * 2.4;
+    if (enemy.climbTimer > 0) return false;
+    enemy.climbTimer = 0;
     enemy.floor = wp.floor;
     enemy.pos.x = wp.x;
     enemy.pos.y = floorToY(wp.floor);
@@ -179,13 +185,14 @@ const moveEnemyAlongPath = (
   const dx = wp.x - enemy.pos.x;
   const dz = wp.z - enemy.pos.z;
   const dist = Math.hypot(dx, dz);
-  if (dist <= 0.35) {
+  if (dist <= 0.001) {
     enemy.pathIndex += 1;
     return enemy.pathIndex >= enemy.path.length;
   }
-
-  let vx = (dx / dist) * speed;
-  let vz = (dz / dist) * speed;
+  const heading = angleBetweenXZ(0, 0, dx, dz);
+  const step = Math.min(dist, speed * dt * strideScale(angleDiff(enemy.facing, heading)));
+  let mx = (dx / dist) * step;
+  let mz = (dz / dist) * step;
 
   // Mild separation from other enemies
   for (let j = 0; j < world.enemies.length; j++) {
@@ -195,19 +202,28 @@ const moveEnemyAlongPath = (
     const sz = enemy.pos.z - other.pos.z;
     const sd = Math.hypot(sx, sz);
     if (sd > 0.01 && sd < 0.85) {
-      const push = ((0.85 - sd) / 0.85) * 1.8;
-      vx += (sx / sd) * push;
-      vz += (sz / sd) * push;
+      const push = ((0.85 - sd) / 0.85) * 1.8 * dt;
+      mx += (sx / sd) * push;
+      mz += (sz / sd) * push;
     }
   }
 
-  const resolved = resolveWallPushout(world, enemy.pos.x + vx * dt, enemy.pos.z + vz * dt, enemy.floor);
+  const prevX = enemy.pos.x;
+  const prevZ = enemy.pos.z;
+  const resolved = resolveWallPushout(world, enemy.pos.x + mx, enemy.pos.z + mz, enemy.floor);
   enemy.pos.x = resolved.x;
   enemy.pos.z = resolved.z;
   enemy.pos.y = floorToY(enemy.floor);
-  enemy.facing = rotateTowards(enemy.facing, angleBetweenXZ(0, 0, dx, dz), 7.5 * dt);
-  enemy.walkCycle += speed * dt * 2.4;
-  return false;
+  enemy.facing = rotateTowards(enemy.facing, heading, (7 + Math.min(1, angleDiff(enemy.facing, heading)) * 10) * dt);
+  const prevCycle = enemy.walkCycle;
+  const moved = Math.hypot(enemy.pos.x - prevX, enemy.pos.z - prevZ);
+  enemy.walkCycle += moved * WALK_CYCLE_PER_METRE;
+  const hurrying = enemy.alertState === 'combat' || enemy.alertState === 'searching';
+  if (moved > 0.002 && Math.floor(enemy.walkCycle / (Math.PI / 2)) !== Math.floor(prevCycle / (Math.PI / 2))) {
+    emitFootstep(world, enemy.id, 'enemy', enemy.pos, enemy.floor, hurrying);
+  }
+  if (dist <= step + 0.02) enemy.pathIndex += 1;
+  return enemy.pathIndex >= enemy.path.length;
 };
 
 const requestEnemyPath = (
@@ -455,6 +471,15 @@ export const updateEnemyAI = (
           enemy.searchIndex = 0;
           enemy.searchTimer = 18;
         }
+      } else if (cat === 'engine') {
+        enemy.suspicion = clamp(Math.max(enemy.suspicion, 70), 0, 89);
+        if (enemy.alertState !== 'combat') {
+          setAlertState(world, enemy, 'investigating', 'heard an engine');
+          enemy.investigatePos = { ...heard.approxPos };
+          enemy.investigateFloor = heard.approxFloor;
+          enemy.investigateTimer = 8;
+          requestEnemyPath(world, enemy, heard.approxPos, heard.approxFloor);
+        }
       } else if (cat === 'distraction' || cat === 'sabotage' || cat === 'gunshot_suppressed' || cat === 'impact' || cat === 'footstep') {
         const bump = cat === 'distraction' ? 46 : cat === 'sabotage' ? 54 : cat === 'impact' ? 50 : 36;
         enemy.suspicion = clamp(Math.max(enemy.suspicion + bump * heard.perceivedStrength, 48), 0, 89);
@@ -686,31 +711,105 @@ export const updateEnemyAI = (
   }
 };
 
+/** Stand time at a patrol post that has no authored pause. */
+const PATROL_POST_HOLD_SEC = 1.2;
+
+const patrolPostHoldSec = (waitSec: number | undefined): number =>
+  typeof waitSec === 'number' && waitSec > 0 ? waitSec : PATROL_POST_HOLD_SEC;
+
+/**
+ * Sweep center while a sentry holds. Recomputed from the post and the next post
+ * so the sine is not added onto the facing he already swept to. A one-post route
+ * has no next leg, so the center is the facing he is already holding.
+ */
+const patrolHoldCenter = (enemy: EnemyState): number => {
+  const post = enemy.patrolRoute[enemy.patrolIndex];
+  if (post && enemy.patrolRoute.length > 1) {
+    const next = enemy.patrolRoute[(enemy.patrolIndex + 1) % enemy.patrolRoute.length];
+    if (next) return angleBetweenXZ(post.x, post.z, next.x, next.z);
+  }
+  return enemy.facing;
+};
+
+/** Face an authored look, or sweep around the next leg. No translation. */
+const holdAtPatrolPost = (enemy: EnemyState, dt: number): void => {
+  const wp = enemy.patrolRoute[enemy.patrolIndex];
+  if (!wp) return;
+
+  enemy.path = [];
+  enemy.pathIndex = 0;
+
+  if (typeof wp.lookFacing === 'number') {
+    enemy.facing = rotateTowards(enemy.facing, wp.lookFacing, 3.6 * dt);
+  } else {
+    const center = patrolHoldCenter(enemy);
+    const swept = center + Math.sin(enemy.patrolWaitTimer * 1.6) * 0.85;
+    enemy.facing = rotateTowards(enemy.facing, swept, 2.4 * dt);
+  }
+
+  if (enemy.patrolRoute.length <= 1) return;
+
+  enemy.patrolWaitTimer += dt;
+  if (enemy.patrolWaitTimer >= patrolPostHoldSec(wp.waitSec)) {
+    enemy.patrolWaitTimer = 0;
+    enemy.patrolIndex = (enemy.patrolIndex + 1) % enemy.patrolRoute.length;
+  }
+};
+
+const isDirectStepToPost = (
+  enemy: EnemyState,
+  x: number,
+  z: number,
+  floor: FloorId,
+): boolean => {
+  const node = enemy.path.length === 1 ? enemy.path[0] : undefined;
+  if (!node || node.floor !== floor) return false;
+  return Math.hypot(node.x - x, node.z - z) < 0.05;
+};
+
 const runPatrolBehavior = (world: WorldState, enemy: EnemyState, dt: number): void => {
   if (enemy.patrolRoute.length === 0) return;
 
   const wp = enemy.patrolRoute[enemy.patrolIndex];
   if (!wp) return;
 
-  const d = dist2D(enemy.pos.x, enemy.pos.z, wp.x, wp.z);
-  if (d <= 0.65 && enemy.floor === wp.floor) {
-    enemy.path = [];
-    enemy.pathIndex = 0;
-    if (wp.lookFacing !== undefined) {
-      enemy.facing = rotateTowards(enemy.facing, wp.lookFacing, 3.6 * dt);
-    }
-    if (enemy.patrolRoute.length > 1) {
-      enemy.patrolWaitTimer += dt;
-      if (enemy.patrolWaitTimer >= wp.waitSec) {
-        enemy.patrolWaitTimer = 0;
-        enemy.patrolIndex = (enemy.patrolIndex + 1) % enemy.patrolRoute.length;
-      }
-    }
+  const onPostFloor = enemy.floor === wp.floor;
+  const distToPost = dist2D(enemy.pos.x, enemy.pos.z, wp.x, wp.z);
+  const pathActive = enemy.pathIndex < enemy.path.length;
+
+  // Planted on the post, or already inside the pause. Do not take another path step.
+  if (
+    onPostFloor &&
+    !pathActive &&
+    (distToPost <= 0.08 || (enemy.patrolWaitTimer > 0 && distToPost <= 1.25))
+  ) {
+    holdAtPatrolPost(enemy, dt);
     return;
   }
 
-  if (enemy.pathIndex >= enemy.path.length) {
+  if (enemy.patrolWaitTimer > 0 && distToPost > 1.25) enemy.patrolWaitTimer = 0;
+
+  if (!pathActive) {
     requestEnemyPath(world, enemy, { x: wp.x, y: floorToY(wp.floor), z: wp.z }, wp.floor);
+    // Same nav cell yields an empty path. Step the last metre with the path clamp.
+    if (enemy.path.length === 0 && onPostFloor && distToPost <= 1.25) {
+      enemy.path = [{ x: wp.x, y: floorToY(wp.floor), z: wp.z, floor: wp.floor }];
+      enemy.pathIndex = 0;
+    }
   }
-  moveEnemyAlongPath(world, enemy, enemy.walkSpeed, dt);
+
+  const arrived = moveEnemyAlongPath(world, enemy, enemy.walkSpeed, dt);
+  if (!arrived) return;
+
+  const left = dist2D(enemy.pos.x, enemy.pos.z, wp.x, wp.z);
+  if (enemy.floor !== wp.floor || left > 1.25) return;
+
+  // Nav ended on a cell center short of the post. One clamped step finishes the arrival.
+  if (left > 0.2 && !isDirectStepToPost(enemy, wp.x, wp.z, wp.floor)) {
+    enemy.path = [{ x: wp.x, y: floorToY(wp.floor), z: wp.z, floor: wp.floor }];
+    enemy.pathIndex = 0;
+    return;
+  }
+
+  holdAtPatrolPost(enemy, dt);
 };

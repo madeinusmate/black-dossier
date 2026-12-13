@@ -21,6 +21,8 @@ const GRAPHITE_LIGHT = 'rgba(48, 46, 52, 0.4)';
 const RED = 'rgba(176, 34, 26, 0.9)';
 const BLUE = 'rgba(28, 63, 138, 0.92)';
 const GREEN = 'rgba(30, 110, 52, 0.95)';
+const ROUTE_WALK = 'rgba(20, 52, 120, 0.92)';
+const ROUTE_RUN = 'rgba(122, 78, 18, 0.94)';
 
 export const computeSketchTransform = (world: WorldState, opts: SketchMapOptions): SketchTransform => {
   const mw = world.missionDef.mapWidth;
@@ -46,12 +48,13 @@ const pencilLine = (
   width = 1.3,
   color = GRAPHITE,
   passes = 2,
+  jitter = 0.7,
 ): void => {
   ctx.strokeStyle = color;
   ctx.lineCap = 'round';
   for (let p = 0; p < passes; p++) {
     ctx.lineWidth = width * (0.7 + rng.next() * 0.5);
-    const j = 0.7;
+    const j = jitter;
     ctx.beginPath();
     ctx.moveTo(x1 + (rng.next() - 0.5) * j, y1 + (rng.next() - 0.5) * j);
     const mx = (x1 + x2) / 2 + (rng.next() - 0.5) * j * 1.5;
@@ -110,6 +113,207 @@ const hatchRect = (
   ctx.restore();
 };
 
+interface RouteMark {
+  x: number;
+  z: number;
+  waypoint: boolean;
+  destination: boolean;
+  stair: boolean;
+}
+
+const nodeIsWaypoint = (node: object): boolean =>
+  'waypoint' in node && (node as { waypoint?: boolean }).waypoint === true;
+
+const drawDestinationMark = (
+  ctx: CanvasRenderingContext2D,
+  canvasX: number,
+  canvasY: number,
+  ink: string,
+  detailed: boolean,
+): void => {
+  const arm = detailed ? 6 : 4;
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = detailed ? 1.8 : 1.5;
+  ctx.beginPath();
+  ctx.arc(canvasX, canvasY, arm + 2.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(canvasX - arm, canvasY - arm);
+  ctx.lineTo(canvasX + arm, canvasY + arm);
+  ctx.moveTo(canvasX + arm, canvasY - arm);
+  ctx.lineTo(canvasX - arm, canvasY + arm);
+  ctx.stroke();
+  ctx.restore();
+};
+
+const drawWaypointMark = (
+  ctx: CanvasRenderingContext2D,
+  canvasX: number,
+  canvasY: number,
+  ink: string,
+  detailed: boolean,
+): void => {
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = detailed ? 1.5 : 1.2;
+  ctx.beginPath();
+  ctx.arc(canvasX, canvasY, detailed ? 4.5 : 3.2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+};
+
+const LINK_INK = '#6a3414';
+
+const drawFloorLinkMark = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  type: 'stairs' | 'ladder' | 'climb_wall' | 'water_ramp',
+  detailed: boolean,
+): void => {
+  const box = detailed ? 16 : 11;
+  ctx.save();
+  ctx.fillStyle = 'rgba(246, 236, 208, 0.96)';
+  ctx.strokeStyle = LINK_INK;
+  ctx.lineWidth = detailed ? 1.6 : 1.2;
+  ctx.fillRect(x - box / 2, y - box / 2, box, box);
+  ctx.strokeRect(x - box / 2, y - box / 2, box, box);
+  ctx.beginPath();
+  if (type === 'ladder') {
+    ctx.moveTo(x - 3, y - 5);
+    ctx.lineTo(x - 3, y + 5);
+    ctx.moveTo(x + 3, y - 5);
+    ctx.lineTo(x + 3, y + 5);
+    for (const rung of [-2.5, 0, 2.5]) {
+      ctx.moveTo(x - 3, y + rung);
+      ctx.lineTo(x + 3, y + rung);
+    }
+  } else if (type === 'climb_wall') {
+    ctx.moveTo(x, y + 5);
+    ctx.lineTo(x - 3, y + 1);
+    ctx.lineTo(x + 3, y - 1);
+    ctx.lineTo(x, y - 5);
+  } else {
+    for (const step of [-3.5, -0.5, 2.5]) {
+      ctx.moveTo(x - 5, y + step);
+      ctx.lineTo(x + 2 + step, y + step);
+    }
+  }
+  ctx.stroke();
+  if (detailed) {
+    const word = type === 'ladder' ? 'Ladder' : type === 'climb_wall' ? 'Climb' : type === 'water_ramp' ? 'Ramp' : 'Stairs';
+    ctx.font = "bold 13px 'Reenie Beanie', cursive";
+    ctx.fillStyle = LINK_INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(word, x, y + box / 2 + 1);
+  }
+  ctx.restore();
+};
+
+const drawStairMark = (
+  ctx: CanvasRenderingContext2D,
+  canvasX: number,
+  canvasY: number,
+  detailed: boolean,
+): void => {
+  const originX = canvasX + (detailed ? 11 : 8);
+  ctx.save();
+  ctx.strokeStyle = GRAPHITE;
+  ctx.lineWidth = 1.1;
+  for (const rung of [-3, 0, 3]) {
+    ctx.beginPath();
+    ctx.moveTo(originX - 4, canvasY + rung);
+    ctx.lineTo(originX + 4, canvasY + rung);
+    ctx.stroke();
+  }
+  ctx.restore();
+};
+
+const drawSelectedRoutes = (
+  ctx: CanvasRenderingContext2D,
+  world: WorldState,
+  transform: SketchTransform,
+  floor: FloorId,
+  detailed: boolean,
+  mapWidth: number,
+): void => {
+  for (const operative of world.operatives) {
+    if (!operative.alive || operative.extracted || !operative.selected) continue;
+    const path = operative.path;
+    if (operative.pathIndex >= path.length) continue;
+    const ink = operative.moveMode === 'run' ? ROUTE_RUN : ROUTE_WALK;
+    const runs: RouteMark[][] = [];
+    let run: RouteMark[] = [];
+    const commitRun = (): void => {
+      if (run.length === 0) return;
+      runs.push(run);
+      run = [];
+    };
+    let previousFloor: FloorId = operative.floor;
+    if (operative.floor === floor) {
+      run.push({ x: operative.pos.x, z: operative.pos.z, waypoint: false, destination: false, stair: false });
+    }
+    for (let index = operative.pathIndex; index < path.length; index += 1) {
+      const node = path[index];
+      if (!node) continue;
+      const destination = index === path.length - 1;
+      if (node.floor !== floor) {
+        const leaving = run[run.length - 1];
+        if (leaving) leaving.stair = true;
+        commitRun();
+        previousFloor = node.floor;
+        continue;
+      }
+      run.push({
+        x: node.x,
+        z: node.z,
+        waypoint: !destination && nodeIsWaypoint(node),
+        destination,
+        stair: previousFloor !== floor,
+      });
+      previousFloor = node.floor;
+    }
+    commitRun();
+
+    for (const points of runs) {
+      if (points.length >= 2) {
+        ctx.save();
+        ctx.setLineDash(detailed ? [8, 5] : [4, 3]);
+        ctx.lineWidth = detailed ? 2.15 : 1.65;
+        ctx.strokeStyle = ink;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let index = 0; index < points.length; index += 1) {
+          const point = points[index];
+          if (!point) continue;
+          const [canvasX, canvasY] = transform.toCanvas(point.x, point.z);
+          if (index === 0) ctx.moveTo(canvasX, canvasY);
+          else ctx.lineTo(canvasX, canvasY);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const point of points) {
+        const [canvasX, canvasY] = transform.toCanvas(point.x, point.z);
+        if (point.destination) drawDestinationMark(ctx, canvasX, canvasY, ink, detailed);
+        else if (point.waypoint) drawWaypointMark(ctx, canvasX, canvasY, ink, detailed);
+        if (point.stair) drawStairMark(ctx, canvasX, canvasY, detailed);
+        if (detailed && point.destination) {
+          ctx.save();
+          ctx.fillStyle = ink;
+          ctx.font = "bold 15px 'Reenie Beanie', cursive";
+          const label = operative.codename.slice(0, 3);
+          ctx.fillText(label, Math.max(4, Math.min(canvasX + 8, mapWidth - 28)), Math.max(14, canvasY - 8));
+          ctx.restore();
+        }
+      }
+    }
+  }
+};
+
 export const drawSketchMap = (
   ctx: CanvasRenderingContext2D,
   world: WorldState,
@@ -118,15 +322,18 @@ export const drawSketchMap = (
   const t = computeSketchTransform(world, opts);
   const rng = createRng(world.missionDef.index * 101 + opts.floor);
   const s = t.scale;
+  const inkJitter = opts.detailed ? 0.7 : 0.16;
+  const frameWidth = opts.detailed ? 1.4 : 1.7;
+  const framePasses = opts.detailed ? 2 : 1;
   ctx.clearRect(0, 0, opts.width, opts.height);
 
   // Map border like a hand-ruled frame
   const [bx0, by0] = t.toCanvas(0, 0);
   const [bx1, by1] = t.toCanvas(world.missionDef.mapWidth, world.missionDef.mapDepth);
-  pencilLine(ctx, rng, bx0, by0, bx1, by0, 1.4);
-  pencilLine(ctx, rng, bx1, by0, bx1, by1, 1.4);
-  pencilLine(ctx, rng, bx1, by1, bx0, by1, 1.4);
-  pencilLine(ctx, rng, bx0, by1, bx0, by0, 1.4);
+  pencilLine(ctx, rng, bx0, by0, bx1, by0, frameWidth, GRAPHITE, framePasses, inkJitter);
+  pencilLine(ctx, rng, bx1, by0, bx1, by1, frameWidth, GRAPHITE, framePasses, inkJitter);
+  pencilLine(ctx, rng, bx1, by1, bx0, by1, frameWidth, GRAPHITE, framePasses, inkJitter);
+  pencilLine(ctx, rng, bx0, by1, bx0, by0, frameWidth, GRAPHITE, framePasses, inkJitter);
 
   // Water & ice (supports curved polygons and rounded coastlines)
   const traceMapZone = (z: (typeof world.floorZones)[number]): void => {
@@ -225,7 +432,9 @@ export const drawSketchMap = (
         ctx.stroke();
       }
     } else {
-      pencilLine(ctx, rng, x1, y1, x2, y2, w.lowCover ? 1.0 : 2.0, GRAPHITE, w.lowCover ? 1 : 2);
+      const wallWidth = w.lowCover ? 1.15 : opts.detailed ? 2.0 : 2.35;
+      const wallPasses = opts.detailed ? (w.lowCover ? 1 : 2) : 1;
+      pencilLine(ctx, rng, x1, y1, x2, y2, wallWidth, GRAPHITE, wallPasses, inkJitter);
     }
   }
 
@@ -233,36 +442,38 @@ export const drawSketchMap = (
   for (const d of world.doors) {
     if (d.floor !== opts.floor) continue;
     const [x, y] = t.toCanvas(d.x, d.z);
+    const doorSize = opts.detailed ? 5 : 4.5;
     ctx.fillStyle = d.state === 'locked' ? RED : d.state === 'open' ? 'rgba(236,226,196,1)' : GRAPHITE;
-    ctx.fillRect(x - 2, y - 2, 4, 4);
+    ctx.fillRect(x - doorSize / 2, y - doorSize / 2, doorSize, doorSize);
   }
 
   // Props: trees, rocks
   for (const p of world.missionDef.props) {
     if (p.floor !== opts.floor) continue;
     const [x, y] = t.toCanvas(p.x, p.z);
-    if (p.kind === 'oak' || p.kind === 'pine' || p.kind === 'snow_pine') {
-      scribbleCircle(ctx, rng, x, y, Math.max(2.5, 1.3 * p.scale * s), GRAPHITE, 1.0);
-    } else if (p.kind === 'bush') {
-      scribbleCircle(ctx, rng, x, y, Math.max(2, 0.9 * p.scale * s), GRAPHITE_LIGHT, 0.9);
-    } else if (p.kind === 'rock' || p.kind === 'boulder' || p.kind === 'crate_stack' || p.kind === 'radome') {
-      scribbleCircle(ctx, rng, x, y, Math.max(2, p.collisionRadius * s), GRAPHITE, 1.4);
+    const tree = p.kind === 'oak' || p.kind === 'pine' || p.kind === 'snow_pine';
+    const shrub = p.kind === 'bush';
+    const rock = p.kind === 'rock' || p.kind === 'boulder' || p.kind === 'crate_stack' || p.kind === 'radome';
+    if (!tree && !shrub && !rock) continue;
+    const radius = tree ? Math.max(2.5, 1.3 * p.scale * s) : shrub ? Math.max(2, 0.9 * p.scale * s) : Math.max(2, p.collisionRadius * s);
+    const color = shrub ? GRAPHITE_LIGHT : GRAPHITE;
+    const stroke = tree ? 1 : shrub ? 0.9 : 1.4;
+    if (opts.detailed) scribbleCircle(ctx, rng, x, y, radius, color, stroke);
+    else {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = stroke;
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 
-  // Floor links
+  // Stairs, ladders, and climbs. A boxed mark, so they don't disappear into the wall ink.
   for (const link of world.missionDef.floorLinks) {
     if (link.fromFloor !== opts.floor && link.toFloor !== opts.floor) continue;
     const pos = link.fromFloor === opts.floor ? link.fromPos : link.toPos;
     const [x, y] = t.toCanvas(pos.x, pos.z);
-    ctx.strokeStyle = GRAPHITE;
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x - 4 + i * 2.5, y + 3);
-      ctx.lineTo(x - 4 + i * 2.5, y - 3);
-      ctx.stroke();
-    }
+    drawFloorLinkMark(ctx, x, y, link.type, opts.detailed);
   }
 
   // Tactical markers (resupply, danger zones)
@@ -397,16 +608,25 @@ export const drawSketchMap = (
     ctx.setLineDash([]);
   }
 
+  drawSelectedRoutes(ctx, world, t, opts.floor, opts.detailed, opts.width);
+
   // Operatives
   for (const op of world.operatives) {
     if (!op.alive || op.extracted || op.floor !== opts.floor) continue;
     const [x, y] = t.toCanvas(op.pos.x, op.pos.z);
     ctx.fillStyle = BLUE;
     ctx.beginPath();
-    ctx.arc(x, y, opts.detailed ? 4 : 3, 0, Math.PI * 2);
+    ctx.arc(x, y, opts.detailed ? 4 : 3.4, 0, Math.PI * 2);
     ctx.fill();
     if (op.selected) {
-      scribbleCircle(ctx, rng, x, y, opts.detailed ? 7 : 5.5, BLUE, 1.1);
+      if (opts.detailed) scribbleCircle(ctx, rng, x, y, 7, BLUE, 1.1);
+      else {
+        ctx.beginPath();
+        ctx.strokeStyle = BLUE;
+        ctx.lineWidth = 1.45;
+        ctx.arc(x, y, 5.8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
     if (opts.detailed) {
       ctx.font = "bold 15px 'Reenie Beanie', cursive";
@@ -417,8 +637,8 @@ export const drawSketchMap = (
   // Current camera view
   if (opts.viewport && opts.viewport.length === 4) {
     ctx.setLineDash([5, 3]);
-    ctx.strokeStyle = 'rgba(28, 63, 138, 0.55)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = opts.detailed ? 'rgba(28, 63, 138, 0.55)' : 'rgba(20, 52, 120, 0.82)';
+    ctx.lineWidth = opts.detailed ? 1.2 : 1.55;
     ctx.beginPath();
     opts.viewport.forEach((p, i) => {
       const [x, y] = t.toCanvas(p.x, p.z);

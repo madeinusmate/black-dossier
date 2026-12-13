@@ -69,7 +69,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
   title: 'Hong Kong — 1956',
   year: '1956',
   location: 'Victoria Harbour & Kowloon Wharf, Hong Kong',
-  opposition: 'A fictional foreign intelligence syndicate',
+  opposition: 'Foreign intelligence syndicate',
   weather: 'harbour_mist',
   ambientColor: '#25383e',
   ambientIntensity: 0.88,
@@ -87,8 +87,6 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
       'Stolen cipher hardware is locked inside a brick godown on the Kowloon waterfront. Victoria Harbour fills the south: junks and sampans in the swell, the Edwardian Clock Tower above the Star Ferry pier, a rail-mounted gantry crane on the cargo wharf, and a curved sea-battery casemate guarding the relay. A Marine drops onto the typhoon breakwater and crosses in the diving kit, or launches the inflatable so the squad can board. Teams B and C close from the terraced hillside and the shophouse alley. Kill the dock generator to blind the harbour searchlight, silence the bunker radio before blowing the relay and roof dish, and extract on the west headland.',
     historicalContext:
       'In the mid-1950s, British-administered Hong Kong was Asia’s busiest listening post. Agencies watched manifests, offshore relays and contraband across Victoria Harbour between the Kowloon godowns and Hong Kong Island.',
-    fictionalNotice:
-      'HISTORICAL NOTE: Hong Kong’s post-war intelligence role and Victoria Harbour landmarks are real. Operation JADE HARBOUR, the syndicate and every named person in it are fictional.',
     tacticalNotes: [
       'The harbour is closed to anyone on foot. The marine puts the diving kit on to swim off the typhoon breakwater, or he launches the inflatable and the squad boards to cross.',
       'The eastern casemate sweeps a harbour searchlight across the water channel. Sabotaging the generator in the Customs Shophouse kills both the searchlight and the quay lamps.',
@@ -410,6 +408,8 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
     prop('boulder', 132, 107, { scale: 1.05, rotation: 0.3 }),
     prop('boulder', 155, 108, { scale: 0.95, rotation: 2.0 }),
     // Victoria Harbour fleet: junks, sampans & blinking channel buoys
+    prop('field_desk', 70, 24, { rotation: 0 }),
+    prop('bunk', 128, 20, { rotation: Math.PI / 2 }),
     prop('junk_boat', 16, 68, { scale: 1.15, rotation: 0.42 }),
     prop('junk_boat', 62, 74, { scale: 1.08, rotation: -0.35 }),
     prop('junk_boat', 120, 68, { scale: 1.2, rotation: 0.65 }),

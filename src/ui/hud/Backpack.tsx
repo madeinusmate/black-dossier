@@ -1,8 +1,9 @@
 import React from 'react';
-import { ABILITIES, getOperativeProfile } from '../../data/roster';
+import { ABILITIES } from '../../data/roster';
 import { DIVE_OXYGEN_SEC } from '../../sim/boat';
 import type { OperativeState } from '../../sim/types';
-import { ABILITY_ICON, PxIcon, PxWeapon, type PxIconName } from './pxAssets';
+import { ABILITY_ICON, PxIcon, PxWeapon } from './pxAssets';
+import './FieldKit.css';
 
 interface BackpackProps {
   lead: OperativeState | null;
@@ -10,170 +11,121 @@ interface BackpackProps {
   activeAbilityId: string | null;
   gunDrawn: boolean;
   syncMode: boolean;
+  staged: boolean;
   onAbility: (abilityId: string) => void;
   onToggleStance: () => void;
   onToggleGun: () => void;
   onToggleSync: () => void;
   onCancel: () => void;
+  onLeaveOrDrop: () => void;
+  onFocus: () => void;
 }
 
-/** One square of the field knapsack. Hotkey and count sit inside the slot so the row stays one icon tall. */
 const Slot: React.FC<{
-  title: string;
-  hotkey?: string;
+  label: string;
+  detail: string;
+  hotkey: string;
   count?: string;
-  empty?: boolean;
   active?: boolean;
   disabled?: boolean;
-  weapon?: boolean;
-  silenced?: boolean;
+  wide?: boolean;
+  cooldown?: number;
   onClick: () => void;
   children: React.ReactNode;
-}> = ({ title, hotkey, count, empty, active, disabled, weapon, silenced, onClick, children }) => (
-  <button
-    type="button"
-    title={title}
-    disabled={disabled}
-    onClick={onClick}
-    className={`hud-slot${weapon ? ' weapon' : ''}${active ? ' on' : ''}${silenced ? ' silenced' : ''}`}
-  >
-    {children}
-    {hotkey && <span className="hud-keycap">{hotkey}</span>}
-    {count != null && <span className={`hud-qty${empty ? ' empty' : ''}`}>{count}</span>}
-  </button>
+}> = ({ label, detail, hotkey, count, active, disabled, wide, cooldown, onClick, children }) => (
+  <div className={`kit-pocket${wide ? ' is-wide' : ''}`}>
+    <button type="button" aria-label={`${label} [${hotkey}]`} aria-pressed={active} aria-description={detail}
+      className="kit-button" disabled={disabled} onClick={onClick}>
+      {children}
+      {Boolean(cooldown) && <i className="kit-shutter" style={{ height: `${cooldown! * 100}%` }} />}
+      <span className="kit-key">{hotkey}</span>
+      {count !== undefined && <span className="kit-count">{count}</span>}
+    </button>
+    <div className="kit-note px-paper" aria-hidden="true">
+      <strong>{label} · {hotkey}</strong>
+      <span>{detail}</span>
+    </div>
+  </div>
 );
 
-const ItemSlot: React.FC<{
-  abilityId: string;
-  op: OperativeState;
-  active: boolean;
-  onClick: () => void;
-}> = ({ abilityId, op, active, onClick }) => {
-  const ab = ABILITIES[abilityId];
-  if (!ab) return null;
-  const cd = op.abilityCooldowns[abilityId] ?? 0;
-  const charges = ab.defaultCharges !== null ? (op.abilityCharges[abilityId] ?? 0) : null;
-  const empty = charges !== null && charges <= 0;
-  const worn = abilityId === 'use_diving_kit' && op.divingKitEquipped;
-  // The boat pocket stays armed at 0 charges so the marine can click the boat and pack it.
-  const packable = abilityId === 'deploy_boat';
-  const disabled = cd > 0 || (empty && !packable) || !op.alive;
-  const shutter = ab.cooldown > 0 ? Math.ceil(Math.min(1, cd / ab.cooldown) * 8) / 8 : 0;
-  const faded = empty && !packable;
-  return (
-    <Slot
-      title={`${ab.name} [${ab.hotkey}]${worn ? ' — worn' : ''} — ${ab.description}`}
-      hotkey={ab.hotkey}
-      count={charges !== null ? String(charges) : worn ? 'ON' : undefined}
-      empty={empty && !packable}
-      active={active || worn}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <PxIcon name={ABILITY_ICON[abilityId] ?? 'gear'} small style={{ width: 28, height: 28, opacity: faded ? 0.35 : 1, filter: faded ? 'grayscale(1)' : 'none' }} />
-      {shutter > 0 && (
-        <span
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            height: `${shutter * 100}%`,
-            background: 'linear-gradient(180deg, rgba(36, 22, 12, 0.82), rgba(18, 12, 8, 0.62))',
-            boxShadow: 'inset 0 -1px 0 rgba(255, 220, 160, 0.25)',
-          }}
-        />
-      )}
-    </Slot>
-  );
+const orderStatus = (op: OperativeState, staged: boolean): string => {
+  if (op.activeAction) return `${op.activeAction.label} · ${Math.max(0, op.activeAction.duration - op.activeAction.elapsed).toFixed(1)}s`;
+  if (staged) return 'Sync assigned';
+  if (op.climbTimer > 0) return 'Climbing';
+  if (op.aboardBoatId) return 'Aboard · J to land';
+  if (op.drivingVehicleId) return 'Driving · J to exit';
+  if (op.carryingBodyId) return 'Carrying · J to drop';
+  if (op.pathIndex < op.path.length) {
+    const pace = op.stance === 'prone' ? 'Crawling' : op.moveMode === 'run' ? 'Running' : 'Walking';
+    const legs = 1 + op.path.slice(op.pathIndex).filter((node) => node.waypoint).length;
+    return legs === 1 ? pace : `${pace} · ${legs} legs`;
+  }
+  if (op.overwatch) return 'Overwatch';
+  if (op.disguise) return op.disguise.compromised ? 'Cover blown' : 'Disguised';
+  return op.stance === 'prone' ? 'Prone' : 'Standing';
 };
 
-const OrderSlot: React.FC<{ title: string; on?: boolean; icon: PxIconName; onClick: () => void }> = ({ title, on, icon, onClick }) => (
-  <Slot title={title} active={on} onClick={onClick}>
-    <PxIcon name={icon} small={icon === 'soldier_prone'} style={{ width: 32, height: 32 }} />
-  </Slot>
-);
-
 export const Backpack: React.FC<BackpackProps> = ({
-  lead,
-  selectedCount,
-  activeAbilityId,
-  gunDrawn,
-  syncMode,
-  onAbility,
-  onToggleStance,
-  onToggleGun,
-  onToggleSync,
-  onCancel,
+  lead, selectedCount, activeAbilityId, gunDrawn, syncMode, staged, onAbility,
+  onToggleStance, onToggleGun, onToggleSync, onCancel, onLeaveOrDrop, onFocus,
 }) => {
-  if (!lead) {
-    return (
-      <div className="px-ui" style={{ position: 'fixed', right: 8, bottom: 8, zIndex: 30 }}>
-        <div className="hud-knap-bar closed">
-          <span className="px-tiny" style={{ color: '#f0dca8' }}>
-            Select a man — click a portrait or press 1–6
-          </span>
-        </div>
-      </div>
-    );
-  }
-  const profile = getOperativeProfile(lead.role);
+  if (!lead) return <div className="field-kit kit-empty">Select a portrait or press 1–6</div>;
   const prone = lead.stance === 'prone';
   const reloading = lead.reloadingTimer > 0;
+  const context = lead.carryingBodyId ? 'Put down' : lead.aboardBoatId ? 'Land boat' : lead.drivingVehicleId ? 'Exit' : null;
+  const task = lead.activeAction;
+  const oxygen = lead.divingKitEquipped ? lead.oxygen / DIVE_OXYGEN_SEC : null;
+  const meter = task ? task.elapsed / task.duration : oxygen ?? lead.hp / lead.maxHp;
+  const actionLabel = orderStatus(lead, staged);
   return (
-    <div className="px-ui px-drop" style={{ position: 'fixed', right: 8, bottom: 8, zIndex: 30 }}>
-      <div className="hud-knap-bar">
-        {selectedCount > 1 && (
-          <span className="hud-knap-more" title="Other selected operatives">
-            +{selectedCount - 1}
-          </span>
-        )}
-
-        <Slot
-          weapon
-          silenced={lead.weapon.suppressed}
-          active={gunDrawn}
-          disabled={!lead.alive}
-          hotkey="F"
-          count={reloading ? '…' : `${lead.clipAmmo}/${lead.reserveAmmo}`}
-          title={
-            reloading
-              ? `Reloading the ${lead.weapon.name}`
-              : gunDrawn
-                ? `${lead.weapon.name} drawn — left-click anywhere to fire; click here, press F or right-click to holster`
-                : `Draw the ${lead.weapon.name} [F] — then left-click anywhere on the map to fire`
-          }
-          onClick={onToggleGun}
-        >
-          <PxWeapon weaponId={lead.weapon.id} scale={0.42} />
-        </Slot>
-        {lead.divingKitEquipped && (
-          <span className="hud-air" title={`Rebreather ${Math.ceil(lead.oxygen)}s`}>
-            <i
-              style={{
-                height: `${Math.max(0, Math.min(100, Math.round((lead.oxygen / DIVE_OXYGEN_SEC) * 100)))}%`,
-                background: lead.oxygen < 12 ? '#e05040' : '#3ec6d4',
-              }}
-            />
-          </span>
-        )}
-
-        <span className="hud-knap-rule" />
-
-        <OrderSlot
-          title={prone ? 'Prone — click to stand up (C / Space)' : 'Standing — click to lie down and crawl (C / Space)'}
-          icon={prone ? 'soldier_stand' : 'soldier_prone'}
-          onClick={onToggleStance}
-        />
-        <OrderSlot title="Synchronised action (Shift+S)" on={syncMode} icon="chain" onClick={onToggleSync} />
-        <OrderSlot title="Cancel orders (X)" icon="hand_stop" onClick={onCancel} />
-
-        <span className="hud-knap-rule" />
-
-        {profile.abilityIds.map((abId) => (
-          <ItemSlot key={abId} abilityId={abId} op={lead} active={activeAbilityId === abId} onClick={() => onAbility(abId)} />
-        ))}
+    <section className="field-kit" aria-label="Field kit">
+      <div className="kit-label">
+        <button type="button" title="Centre camera [Z]" onClick={onFocus}>
+          {lead.codename}{selectedCount > 1 ? ` +${selectedCount - 1}` : ''}
+        </button>
+        <span className="kit-role">{lead.role.replaceAll('_', ' ')}</span>
+        <span className={`kit-health${lead.bleeding ? ' is-critical' : ''}`}>
+          {oxygen !== null ? `O₂ ${Math.ceil(lead.oxygen)}s` : `${lead.bleeding ? '✚ ' : ''}${Math.ceil(lead.hp)} HP`}
+        </span>
       </div>
-    </div>
+      <div className="kit-status" title={actionLabel}>{actionLabel}</div>
+      <div className="kit-gauge"><i style={{ width: `${100 * Math.min(1, Math.max(0, meter))}%`,
+        backgroundColor: task ? '#f1c561' : oxygen !== null ? '#83cbd2' : lead.bleeding ? '#ef6b51' : '#9bb073' }} /></div>
+      <div className="kit-rack">
+        <Slot label={lead.weapon.name} detail={reloading ? 'Reloading' : gunDrawn ? 'Right-click to holster' : 'Select to draw · Right-click to holster'}
+          wide hotkey="F" active={gunDrawn} onClick={onToggleGun} count={reloading ? '…' : `${lead.clipAmmo}/${lead.reserveAmmo}`}>
+          <PxWeapon weaponId={lead.weapon.id} style={{ width: '85%', height: 'auto' }} />
+        </Slot>
+        <span className="kit-rule" />
+        {context && <Slot label={context} hotkey="J" detail={lead.carryingBodyId ? 'Set down on clear ground beside you' : 'Leave the vehicle'} onClick={onLeaveOrDrop}>
+          <PxIcon name={lead.carryingBodyId ? 'hand_point' : 'boot'} /><span className="kit-caption">{lead.carryingBodyId ? 'DROP' : 'EXIT'}</span>
+        </Slot>}
+        {(!context || selectedCount > 1) && <Slot label={prone ? 'Stand up' : 'Lie down'} detail="Change stance · Also bound to Space" hotkey="C" active={prone} onClick={onToggleStance}>
+          <PxIcon name={prone ? 'soldier_prone' : 'soldier_stand'} />
+          <span className="kit-stance">{prone ? 'PRONE' : 'STAND'}</span>
+        </Slot>}
+        <Slot label="Synchronise" detail="Stage orders for two or more operatives" hotkey="⇧S" active={syncMode} onClick={onToggleSync}><PxIcon name="chain" /></Slot>
+        <Slot label="Halt" detail="Cancel selected orders and abort any sync plan" hotkey="X" onClick={onCancel}><PxIcon name="hand_stop" /></Slot>
+        <span className="kit-rule" />
+        {Object.keys(lead.abilityCooldowns).map((abilityId) => {
+          const ability = ABILITIES[abilityId];
+          if (!ability) return null;
+          const remaining = lead.abilityCooldowns[abilityId] ?? 0;
+          const charges = ability.defaultCharges === null ? null : lead.abilityCharges[abilityId] ?? 0;
+          const worn = abilityId === 'use_diving_kit' && lead.divingKitEquipped;
+          const packing = abilityId === 'deploy_boat' && charges === 0;
+          const empty = charges === 0 && !packing;
+          const count = remaining > 0 ? `${Math.ceil(remaining)}s` : worn ? 'ON' : packing ? '↩' : charges?.toString();
+          const note = remaining > 0 ? `Ready in ${remaining.toFixed(1)}s` : empty ? 'Empty · Visit a supply crate' :
+            packing ? 'Select the empty boat to pack it' : ability.description;
+          return <Slot key={abilityId} label={ability.name} detail={note} hotkey={ability.hotkey} count={count}
+            active={activeAbilityId === abilityId || worn} disabled={remaining > 0 || empty}
+            cooldown={ability.cooldown ? Math.min(1, remaining / ability.cooldown) : 0} onClick={() => onAbility(abilityId)}>
+            <PxIcon name={ABILITY_ICON[abilityId] ?? 'gear'} />
+          </Slot>;
+        })}
+      </div>
+      {lead.lastFeedback && <div className="kit-response px-paper" role="status"><strong>{lead.codename}:</strong> {lead.lastFeedback}</div>}
+    </section>
   );
 };

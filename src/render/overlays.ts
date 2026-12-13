@@ -7,7 +7,7 @@ const CONE_RAYS = 30;
 const CONE_VERTS = CONE_RAYS * 3 + CONE_RAYS * 6;
 
 const CONE_COLORS: Record<AlertState, { near: THREE.Color; far: THREE.Color; edge: THREE.Color }> = {
-  unaware: { near: new THREE.Color('#2aa847'), far: new THREE.Color('#b4f2a4'), edge: new THREE.Color('#14602a') },
+  unaware: { near: new THREE.Color('#2f7a3e'), far: new THREE.Color('#b7d48a'), edge: new THREE.Color('#245c30') },
   suspicious: { near: new THREE.Color('#d8c23a'), far: new THREE.Color('#f4e88a'), edge: new THREE.Color('#8a7a12') },
   investigating: { near: new THREE.Color('#e0a72a'), far: new THREE.Color('#f6d27a'), edge: new THREE.Color('#8a5a10') },
   searching: { near: new THREE.Color('#e5762a'), far: new THREE.Color('#f7b27a'), edge: new THREE.Color('#8a3a10') },
@@ -33,6 +33,7 @@ export const createVisionCone = (): VisionConeVisual => {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
@@ -58,7 +59,7 @@ export const updateVisionCone = (
   emphasis: number,
 ): void => {
   const bands = computeVisionConeBands(world, enemy, CONE_RAYS);
-  const baseFloorY = bands.elevatedExterior ? 0.09 : enemy.floor * 4 + 0.09;
+  const baseFloorY = bands.elevatedExterior ? 0.16 : enemy.floor * 4 + 0.16;
   const yAt = (x: number, z: number): number => baseFloorY + sampleTerrainHeight(world.missionDef, x, z, 'actor');
   const palette = CONE_COLORS[enemy.alertState];
   const p = cone.positions;
@@ -78,21 +79,21 @@ export const updateVisionCone = (
   for (let i = 0; i < CONE_RAYS; i++) {
     const n0 = bands.near[i]!;
     const n1 = bands.near[i + 1]!;
-    put(o.x, o.z, palette.near, 0.7);
-    put(n0.x, n0.z, palette.near, 0.58);
-    put(n1.x, n1.z, palette.near, 0.58);
+    put(o.x, o.z, palette.near, 0.72);
+    put(n0.x, n0.z, palette.near, 0.5);
+    put(n1.x, n1.z, palette.near, 0.5);
   }
   for (let i = 0; i < CONE_RAYS; i++) {
     const n0 = bands.near[i]!;
     const n1 = bands.near[i + 1]!;
     const f0 = bands.far[i]!;
     const f1 = bands.far[i + 1]!;
-    put(n0.x, n0.z, palette.far, 0.38);
-    put(f0.x, f0.z, palette.far, 0.16);
-    put(f1.x, f1.z, palette.far, 0.16);
-    put(n0.x, n0.z, palette.far, 0.38);
-    put(f1.x, f1.z, palette.far, 0.16);
-    put(n1.x, n1.z, palette.far, 0.38);
+    put(n0.x, n0.z, palette.far, 0.4);
+    put(f0.x, f0.z, palette.far, 0.14);
+    put(f1.x, f1.z, palette.far, 0.14);
+    put(n0.x, n0.z, palette.far, 0.4);
+    put(f1.x, f1.z, palette.far, 0.14);
+    put(n1.x, n1.z, palette.far, 0.4);
   }
   const geo = cone.mesh.geometry;
   (geo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
@@ -118,7 +119,7 @@ export const updateVisionCone = (
   (cone.outline.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
   const oMat = cone.outline.material as THREE.LineBasicMaterial;
   oMat.color.copy(palette.edge);
-  oMat.opacity = 0.55 * emphasis;
+  oMat.opacity = Math.min(1, 0.9 * emphasis);
 };
 
 export type StatusIconKind =
@@ -250,10 +251,11 @@ export const createStatusSprite = (): StatusSprite => {
 };
 
 const STATUS_GLYPHS: Record<Exclude<StatusIconKind, 'none'>, string[]> = {
-  suspicious: ['.#####.', '##...##', '.....##', '...###.', '...##..', '.......', '...##..'],
-  investigating: ['.###...', '#...#..', '#...#..', '#...#..', '.###...', '....##.', '.....##'],
-  searching: ['##.###.', '##.#..#', '##....#', '##..##.', '##..#..', '.......', '##..#..'],
-  combat: ['..##.', '..##.', '..##.', '..##.', '..##.', '.....', '..##.'],
+  // 9-wide so the mark fills the bubble face. Counters stay open so they don't melt into the bezel.
+  suspicious: ['..#####..', '.##...##.', '......##.', '.....##..', '.....##..', '.........', '.....##..'],
+  investigating: ['..#####..', '.#######.', '##..#..##', '##..#..##', '##..#..##', '.#######.', '..#####..'],
+  searching: ['...###...', '...###...', '...###...', '...###...', '...###...', '.........', '...###...'],
+  combat: ['.#######.', '.#######.', '..#####..', '..#####..', '...###...', '.........', '...###...'],
   radio: ['.#...#.', '#..#..#', '#.###.#', '#..#..#', '.#.#.#.', '...#...', '..###..'],
   ko: ['####...', '...#...', '..#....', '.#..###', '####..#', '.....#.', '....###'],
   dead: ['##...##', '.##.##.', '..###..', '...#...', '..###..', '.##.##.', '##...##'],
@@ -368,7 +370,6 @@ export const drawTag = (t: TagSprite, text: string, color: string, progress: num
   t.texture.needsUpdate = true;
 };
 
-/** Screen-door transparency for cones: density follows the band alpha, like 16-colour era overlays. */
 export const setConeStipple = (cone: VisionConeVisual, on: boolean): void => {
   const mat = cone.mesh.material as THREE.MeshBasicMaterial;
   const existing = mat.userData.stipple as { value: number } | undefined;
@@ -384,16 +385,14 @@ export const setConeStipple = (cone: VisionConeVisual, on: boolean): void => {
       .replace(
         'void main() {',
         `uniform float uStipple;
-float bdBayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
-float bdBayer4(vec2 a) { return bdBayer2(0.5 * a) * 0.25 + bdBayer2(a); }
 void main() {`,
       )
       .replace(
         '#include <dithering_fragment>',
         `#include <dithering_fragment>
 if (uStipple > 0.5) {
-  if (diffuseColor.a < bdBayer4(gl_FragCoord.xy) * 0.85 + 0.08) discard;
-  gl_FragColor.a = 0.74;
+  float ink = mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 5.0);
+  gl_FragColor.a *= ink < 1.0 ? 1.25 : 0.79;
 }`,
       );
   };
@@ -402,13 +401,23 @@ if (uStipple > 0.5) {
 
 export const createSelectionRing = (color: string): THREE.Group => {
   const g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
+  const inner = 0.77;
+  const outer = 0.85;
+  const mat = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0.91,
+    depthTest: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
   for (let i = 0; i < 4; i++) {
-    const arc = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.66, 12, 1, i * (Math.PI / 2) + 0.18, Math.PI / 2 - 0.36), mat);
+    const arc = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 20, 1, i * (Math.PI / 2) + 0.16, Math.PI / 2 - 0.32), mat);
     arc.rotation.x = -Math.PI / 2;
+    arc.renderOrder = 8;
     g.add(arc);
   }
-  g.renderOrder = 6;
+  g.renderOrder = 8;
   return g;
 };
 

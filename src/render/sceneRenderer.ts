@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { getOperativeProfile } from '../data/roster';
-import { floorToY } from '../sim/math';
+import { CLIMB_HOLD_SEC, floorToY } from '../sim/math';
 import {
   FLOOR_HEIGHT,
+  SIM_FIXED_DT,
   type EnemyState,
   type FloorId,
   type MissionDefinition,
@@ -45,16 +46,37 @@ import {
 } from './overlays';
 import { createCharacterSpriteFactory, sheetForEnemy, sheetForOperative, type CharacterSprite, type CharacterSpriteFactory } from './characterSprites';
 import { ISO_DIST, ISO_ELEVATION, ISO_FOG_BASELINE, ISO_OFFSET } from './isoCamera';
+import { floorChangeAt } from '../sim/navigation';
 import { convertToShadowCaster } from './paintedSprites';
 import { createPixelPipeline, type PixelArtMode, type PixelGrade } from './pixelPipeline';
 
 export type ViewMode = 'auto' | 0 | 1;
+
+const handlingPose = (op: OperativeState) => {
+  const action = op.activeAction;
+  if (!action?.bodyOrder) return { bend: 0, load: op.carryingBodyId ? 1 : 0, stow: 0 };
+  const progress = action.elapsed / action.duration;
+  const ease = (start: number, end: number) => THREE.MathUtils.smoothstep(progress, start, end);
+  const task = action.bodyOrder.type;
+  const load = task === 'carry_body' ? ease(0.19, 0.84)
+    : task === 'drop_body' || task === 'hide_body' ? 1 - ease(0.04, 0.74) : 0;
+  const bend = ease(0, 0.23) * (1 - ease(task === 'carry_body' ? 0.48 : 0.67, 0.99));
+  return { load, bend, stow: task === 'hide_body' ? ease(0.45, 0.94) : 0 };
+};
 
 export interface PickResult {
   kind: 'ground' | 'operative' | 'enemy' | 'interactable' | 'door' | 'vehicle' | 'evidence';
   id?: string;
   pos: Vec3;
   floor: FloorId;
+}
+
+export interface RoutePreview {
+  operativeId: string;
+  run: boolean;
+  /** Queued waypoint the dashes start from. Otherwise they start at the operative. */
+  from: { x: number; z: number; floor: FloorId } | null;
+  nodes: Array<{ x: number; z: number; floor: FloorId }>;
 }
 
 export interface LoadProgress {
@@ -72,6 +94,9 @@ export interface TacticalSceneRenderer {
   getViewMode: () => ViewMode;
   setShowVisionCones: (show: boolean) => void;
   setHoverTarget: (id: string | null) => void;
+  /** The route a ground click would take, shown under the cursor before the order is given. */
+  setRoutePreview: (preview: RoutePreview | null) => void;
+  getRoutePreviewCount: () => number;
   setExaminedEnemy: (id: string | null) => void;
   /** Selected operatives raise their weapon and show its reach while the gun is drawn. */
   setGunDrawn: (drawn: boolean) => void;
@@ -80,7 +105,8 @@ export interface TacticalSceneRenderer {
   /** CSS pixels per art pixel of the game view (1 when pixel art is off). */
   getPixelScale: () => number;
   panCamera: (dx: number, dz: number) => void;
-  zoomCamera: (delta: number) => void;
+  dragCamera: (dx: number, dy: number) => void;
+  zoomCamera: (delta: number, clientX?: number, clientY?: number) => void;
   focusCameraOn: (x: number, z: number) => void;
   pickAtScreen: (clientX: number, clientY: number, world: WorldState) => PickResult | null;
   getOperativesInScreenRect: (x1: number, y1: number, x2: number, y2: number, world: WorldState) => string[];
@@ -110,41 +136,41 @@ const PRESETS: Record<string, WeatherPreset> = {
   clear_night: {
     background: '#1d2430',
     fog: '#4a5262',
-    hemiSky: '#aebfdc',
-    hemiGround: '#4a4234',
-    hemi: 1.9,
-    sun: '#ffb879',
-    sunIntensity: 2.7,
+    hemiSky: '#aec5e2',
+    hemiGround: '#817560',
+    hemi: 1.72,
+    sun: '#ffe0b1',
+    sunIntensity: 1.58,
     sunDir: [-0.85, 0.62, 0.3],
     exposure: 1.08,
     pointScale: 70,
-    grade: { saturation: 1.16, contrast: 1.08, shadowTint: [-0.01, 0.0, 0.03], highlightTint: [0.03, 0.018, -0.01] },
+    grade: { saturation: 0.95, contrast: 1.03, shadowTint: [0.001, 0.017, 0.04], highlightTint: [0.044, 0.016, -0.035] },
   },
   harbour_mist: {
     background: '#3a4a4c',
     fog: '#7a8a88',
     hemiSky: '#dfe8e4',
-    hemiGround: '#5a5040',
+    hemiGround: '#a09178',
     hemi: 2.0,
     sun: '#ffe2b8',
     sunIntensity: 3.0,
     sunDir: [-0.8, 0.9, 0.35],
     exposure: 1.0,
     pointScale: 55,
-    grade: { saturation: 1.14, contrast: 1.07, shadowTint: [-0.012, 0.01, 0.014], highlightTint: [0.035, 0.016, -0.014] },
+    grade: { saturation: 1.02, contrast: 1.03, shadowTint: [0.0, 0.024, 0.035], highlightTint: [0.025, 0.016, -0.024] },
   },
   arctic_snow: {
     background: '#1c2838',
     fog: '#4e6278',
     hemiSky: '#b7cbe4',
-    hemiGround: '#3e4a56',
+    hemiGround: '#838b94',
     hemi: 1.55,
     sun: '#d7e6ff',
     sunIntensity: 1.7,
     sunDir: [-0.55, 0.42, 0.22],
     exposure: 0.96,
     pointScale: 40,
-    grade: { saturation: 0.82, contrast: 1.08, shadowTint: [-0.02, 0.0, 0.04], highlightTint: [0.01, 0.02, 0.03] },
+    grade: { saturation: 0.92, contrast: 1.04, shadowTint: [0.004, 0.016, 0.043], highlightTint: [0.036, 0.025, 0.018] },
   },
 };
 
@@ -166,6 +192,15 @@ interface CharacterVisual {
   facing: number;
   initialized: boolean;
   animAccum: number;
+  seenHp?: number;
+  hitUntil?: number;
+  stepCycle?: number;
+  movingUntil?: number;
+  /** Seconds of follow-through left after a can leaves the hand. */
+  tossFollow?: number;
+  /** Last living/down pose, so a kill can tip over instead of popping. */
+  downState?: string;
+  fallUntil?: number;
 }
 
 interface GenericPool<T extends THREE.Object3D> {
@@ -234,10 +269,20 @@ export const createTacticalSceneRenderer = (
   let showVisionCones = true;
   let gunDrawn = false;
   let hoverId: string | null = null;
+  let routePreview: RoutePreview | null = null;
   let examinedId: string | null = null;
   let mapWidth = 60;
   let mapDepth = 48;
   let time = 0;
+  /** Visual-only shake. Events add it; it decays. Never written into the sim or the camera goal. */
+  let cameraTrauma = 0;
+  const kickedIds = new Set<string>();
+  const TRAUMA_SHOT = 0.28;
+  const TRAUMA_HIT = 0.45;
+  const TRAUMA_BLAST = 0.75;
+  const TRAUMA_DECAY = 1.6;
+  /** Peak kick at trauma 1, in pixels of the camera snap grid. A rifle (0.28) peaks near 2px. */
+  const SHAKE_PIXELS = 32;
 
   let lib: MaterialLibrary | null = null;
   let spriteFactory: CharacterSpriteFactory | null = null;
@@ -269,7 +314,6 @@ export const createTacticalSceneRenderer = (
   const operatives = new Map<string, CharacterVisual>();
   const enemies = new Map<string, CharacterVisual>();
   const cones = new Map<string, VisionConeVisual>();
-  const pathLines = new Map<string, THREE.Line>();
   const hazardMeshes = new Map<string, THREE.Object3D>();
   const deviceMeshes = new Map<string, THREE.Object3D>();
   const moveRipples: Array<{ pos: Vec3; floor: FloorId; color: string; ttl: number; maxTtl: number }> = [];
@@ -325,6 +369,45 @@ export const createTacticalSceneRenderer = (
     s.renderOrder = 18;
     return s;
   });
+  const lureGeo = new THREE.CylinderGeometry(0.16, 0.17, 0.42, 10);
+  const canisterGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.52, 10);
+  const throwShadowGeo = new THREE.CircleGeometry(0.42, 18);
+  const tinTexture = (body: string, band: string): THREE.CanvasTexture => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = body;
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = '#f4efe4';
+    ctx.fillRect(0, 4, 64, 7);
+    ctx.fillRect(0, 53, 64, 7);
+    ctx.fillStyle = band;
+    ctx.fillRect(0, 24, 64, 14);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const lureTex = tinTexture('#c8c2b2', '#8d342c');
+  const canisterTex = tinTexture('#3c6244', '#d6c15a');
+  const lureMat = new THREE.MeshBasicMaterial({ map: lureTex });
+  const canisterMat = new THREE.MeshBasicMaterial({ map: canisterTex });
+  const throwShadowMat = new THREE.MeshBasicMaterial({ color: '#1a140e', transparent: true, opacity: 0.38, depthWrite: false });
+  const thrownPool = createPool(overlayRoot, () => {
+    const g = new THREE.Group();
+    // The can sits well above the group's ground point. A tight cull sphere hides the whole throw.
+    g.frustumCulled = false;
+    const lure = new THREE.Mesh(lureGeo, lureMat);
+    const canister = new THREE.Mesh(canisterGeo, canisterMat);
+    const shadow = new THREE.Mesh(throwShadowGeo, throwShadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.04;
+    shadow.renderOrder = 2;
+    for (const mesh of [lure, canister, shadow]) mesh.frustumCulled = false;
+    g.add(lure, canister, shadow);
+    return g;
+  });
   const ringPool = createPool(overlayRoot, () => {
     const m = new THREE.Mesh(
       unitRing,
@@ -332,6 +415,22 @@ export const createTacticalSceneRenderer = (
     );
     m.rotation.x = -Math.PI / 2;
     m.renderOrder = 7;
+    return m;
+  });
+  const noiseFillTex = softCircleTexture('rgba(255,255,255,0.95)', 'rgba(255,255,255,0)');
+  const noiseDiscPool = createPool(overlayRoot, () => {
+    const m = new THREE.Mesh(
+      unitPlane,
+      new THREE.MeshBasicMaterial({
+        map: noiseFillTex,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 5;
     return m;
   });
   const rangeRingGeo = new THREE.RingGeometry(0.985, 1.0, 96);
@@ -350,6 +449,23 @@ export const createTacticalSceneRenderer = (
     m.renderOrder = 7;
     return m;
   });
+  const routeMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.94, depthWrite: false, toneMapped: false });
+  const previewMaterial = routeMaterial.clone();
+  previewMaterial.opacity = 0.9;
+  const routeTransform = new THREE.Object3D();
+  const routeWalk = new THREE.Color('#b9e58d');
+  const routeRun = new THREE.Color('#f7cd54');
+  const createRoutes = (capacity: number, material: THREE.Material) => {
+    const mesh = new THREE.InstancedMesh(unitBox, material, capacity);
+    mesh.renderOrder = 6;
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    overlayRoot.add(mesh);
+    return mesh;
+  };
+  let routes = createRoutes(256, routeMaterial);
+  let previewRoutes = createRoutes(256, previewMaterial);
 
   let frameAccum = 0;
   let frameCount = 0;
@@ -418,15 +534,24 @@ export const createTacticalSceneRenderer = (
     camera.updateProjectionMatrix();
     camera.position.copy(cameraTarget).add(ISO_OFFSET);
     camera.lookAt(cameraTarget);
+    const right = snapRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    const up = snapUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    const pixelRows = pipeline.isActive() ? Math.max(1, pipeline.getVirtualSize().height) : h;
+    const unit = (2 * frustumHalfHeight) / pixelRows;
     if (pipeline.isActive()) {
       // Lock the view to the art-pixel grid so static scenery never shimmers while scrolling
-      const unit = (2 * frustumHalfHeight) / pipeline.getVirtualSize().height;
-      const right = snapRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
-      const up = snapUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
       const px = camera.position.dot(right);
       const py = camera.position.dot(up);
       camera.position.addScaledVector(right, Math.round(px / unit) * unit - px);
       camera.position.addScaledVector(up, Math.round(py / unit) * unit - py);
+    }
+    // Kick is visual only, after the snap, and stepped onto the same pixel so scenery stays put.
+    if (cameraTrauma > 0) {
+      const shake = cameraTrauma * cameraTrauma;
+      const alongRight = SHAKE_PIXELS * shake * (Math.sin(time * 47.2) + Math.sin(time * 23.7)) * 0.5;
+      const alongUp = SHAKE_PIXELS * shake * (Math.sin(time * 41.3) + Math.sin(time * 29.1)) * 0.5;
+      camera.position.addScaledVector(right, Math.round(alongRight) * unit);
+      camera.position.addScaledVector(up, Math.round(alongUp) * unit);
     }
     camera.updateMatrixWorld();
     updateSunShadow();
@@ -500,6 +625,8 @@ export const createTacticalSceneRenderer = (
   };
 
   const clearWorld = (): void => {
+    cameraTrauma = 0;
+    kickedIds.clear();
     disposeObject(worldRoot);
     disposeObject(dynamicRoot);
     disposeObject(weatherRoot);
@@ -514,11 +641,7 @@ export const createTacticalSceneRenderer = (
       overlayRoot.remove(c.mesh, c.outline);
     });
     cones.clear();
-    pathLines.forEach((l) => {
-      l.geometry.dispose();
-      overlayRoot.remove(l);
-    });
-    pathLines.clear();
+    routes.count = 0;
     hazardMeshes.forEach((m) => overlayRoot.remove(m));
     hazardMeshes.clear();
     deviceMeshes.forEach((m) => overlayRoot.remove(m));
@@ -558,6 +681,7 @@ export const createTacticalSceneRenderer = (
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : quality === 'medium' ? 1.5 : 1));
     renderer.setSize(el.clientWidth, el.clientHeight);
+    renderer.info.autoReset = false;
     renderer.shadowMap.enabled = quality !== 'low';
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -688,12 +812,13 @@ export const createTacticalSceneRenderer = (
     const terrainMaps = bakeTerrainMaps(world, quality);
     const groundMat = createTerrainMaterial(lib, terrainMaps, m.weather, anisotropy);
 
-    // Build ONE continuous sculpted terrain mesh spanning [-WORLD_MARGIN .. map+WORLD_MARGIN]:
-    // crisp 1.0m vertex grid inside the playable map, grading smoothly to 4m across the scenic surround.
+    // Build ONE continuous sculpted terrain mesh spanning [-WORLD_MARGIN .. map+WORLD_MARGIN].
+    // Playable ground is finer than the old 1.2 m lattice; the scenic surround stays coarse.
+    const groundStep = quality === 'low' ? 1.2 : 0.8;
     const buildAxis = (len: number, margin: number): number[] => {
       const coords: number[] = [];
       for (let v = -margin; v < -6; v += 4) coords.push(v);
-      for (let v = -6; v <= len + 6; v += 1.2) coords.push(Number(v.toFixed(2)));
+      for (let v = -6; v <= len + 6; v += groundStep) coords.push(Number(v.toFixed(2)));
       for (let v = len + 10; v < len + margin; v += 4) coords.push(v);
       coords.push(len + margin);
       return coords;
@@ -725,12 +850,22 @@ export const createTacticalSceneRenderer = (
         const b = a + 1;
         const d = a + nx;
         const e = d + 1;
-        indices[idx++] = a;
-        indices[idx++] = d;
-        indices[idx++] = b;
-        indices[idx++] = b;
-        indices[idx++] = d;
-        indices[idx++] = e;
+        // Alternate the diagonal. One direction across the whole meadow reads as a diamond grid in the iso view.
+        if (((r + c) & 1) === 0) {
+          indices[idx++] = a;
+          indices[idx++] = d;
+          indices[idx++] = b;
+          indices[idx++] = b;
+          indices[idx++] = d;
+          indices[idx++] = e;
+        } else {
+          indices[idx++] = a;
+          indices[idx++] = d;
+          indices[idx++] = e;
+          indices[idx++] = a;
+          indices[idx++] = e;
+          indices[idx++] = b;
+        }
       }
     }
     const groundGeo = new THREE.BufferGeometry();
@@ -750,6 +885,12 @@ export const createTacticalSceneRenderer = (
     worldRoot.add(env.root);
     env.root.traverse((o) => {
       if (o instanceof THREE.Mesh && o.castShadow && quality === 'low') o.castShadow = false;
+      if (o instanceof THREE.Mesh && o.userData.water && scene.fog instanceof THREE.Fog) {
+        const uniforms = (o.material as THREE.ShaderMaterial).uniforms;
+        uniforms.uFogColor!.value.copy(scene.fog.color);
+        uniforms.uFogNear!.value = scene.fog.near;
+        uniforms.uFogFar!.value = scene.fog.far;
+      }
     });
 
     report('Wiring lamps and searchlights', 0.7);
@@ -938,22 +1079,56 @@ export const createTacticalSceneRenderer = (
   const surfaceY = (x: number, z: number, floor: FloorId): number =>
     floorToY(floor) + (activeMission ? sampleTerrainHeight(activeMission, x, z, 'actor') : 0);
 
+  /** Draw the body part-way up the ladder or stair while the sim is still on the lower floor. */
+  const liftClimb = (
+    v: CharacterVisual,
+    pos: Vec3,
+    floor: FloorId,
+    climbTimer: number,
+    path: { x: number; z: number; floor: FloorId }[],
+    pathIndex: number,
+  ): void => {
+    if (climbTimer <= 0 || pathIndex >= path.length) return;
+    const wp = path[pathIndex];
+    if (!wp || wp.floor === floor) return;
+    const prog = 1 - Math.min(1, climbTimer / CLIMB_HOLD_SEC);
+    const y0 = surfaceY(pos.x, pos.z, floor);
+    const y1 = surfaceY(wp.x, wp.z, wp.floor);
+    v.pos.x = pos.x + (wp.x - pos.x) * prog;
+    v.pos.z = pos.z + (wp.z - pos.z) * prog;
+    v.pos.y = y0 + (y1 - y0) * prog;
+  };
+
   const smoothFollow = (v: CharacterVisual, target: Vec3, floor: FloorId, facing: number, dt: number): void => {
     const ty = surfaceY(target.x, target.z, floor);
-    if (!v.initialized || v.pos.distanceTo(new THREE.Vector3(target.x, ty, target.z)) > 3.5) {
+    if (!v.initialized || (v.pos.x - target.x) ** 2 + (v.pos.z - target.z) ** 2 > 12.25) {
       v.pos.set(target.x, ty, target.z);
       v.facing = facing;
       v.initialized = true;
     } else {
-      const k = 1 - Math.exp(-dt * 16);
+      const k = 1 - Math.exp(-dt * 36);
       v.pos.x += (target.x - v.pos.x) * k;
       v.pos.z += (target.z - v.pos.z) * k;
-      v.pos.y += (ty - v.pos.y) * Math.min(1, dt * 10);
+      v.pos.y += (ty - v.pos.y) * Math.min(1, dt * 18);
       let d = facing - v.facing;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      v.facing += d * Math.min(1, dt * 12);
+      v.facing += d * Math.min(1, dt * 24);
     }
+  };
+
+  const FALL_SEC = 0.46;
+
+  /** 0 while standing, then 0–1 the moment a living body drops. Corpses already down at the start stay put. */
+  const collapseAmount = (v: CharacterVisual, down: string): number => {
+    if (v.downState === undefined) {
+      v.downState = down;
+      return 0;
+    }
+    if (v.downState === 'none' && down !== 'none') v.fallUntil = time + FALL_SEC;
+    v.downState = down;
+    const left = (v.fallUntil ?? 0) - time;
+    return left > 0 ? 1 - left / FALL_SEC : 0;
   };
 
   const spriteFacing = (facing: number): number => {
@@ -973,21 +1148,42 @@ export const createTacticalSceneRenderer = (
     v.animAccum = 0;
   };
 
+  // A pivot barely advances the walk cycle. Hold the stride across the frames between sim ticks.
+  const isStriding = (v: CharacterVisual, cycle: number): boolean => {
+    const prev = v.stepCycle;
+    v.stepCycle = cycle;
+    if (prev !== undefined && Math.abs(cycle - prev) > 0.006) v.movingUntil = time + 0.09;
+    return (v.movingUntil ?? 0) > time;
+  };
+
   const syncOperative = (op: OperativeState, v: CharacterVisual, dt: number): void => {
     const disguised = Boolean(op.disguise && !op.disguise.compromised);
     const active = disguised && v.disguiseRig ? v.disguiseRig : v.rig;
     const inactive = active === v.rig ? v.disguiseRig : v.rig;
     if (inactive) inactive.root.visible = false;
+    const driving = Boolean(op.drivingVehicleId);
     const shown = !op.extracted && isEntityShown(op.floor, op.pos.x, op.pos.z);
-    active.root.visible = shown;
+    active.root.visible = shown && !driving;
     smoothFollow(v, op.pos, op.floor, op.facing, dt);
+    liftClimb(v, op.pos, op.floor, op.climbTimer, op.path, op.pathIndex);
     active.root.position.copy(v.pos);
     if (op.aboardBoatId) active.root.position.y += 0.34;
     else if (op.inWater && op.divingKitEquipped) active.root.position.y -= 1.2;
     else if (op.inWater) active.root.position.y -= 0.95;
     active.root.rotation.y = -spriteFacing(v.facing);
-    const moving = op.pathIndex < op.path.length && !op.activeAction;
+    const climbing = op.climbTimer > 0;
+    const handling = handlingPose(op);
+    const throwing = op.activeAction?.abilityId === 'throw_lure' || op.activeAction?.abilityId === 'deploy_smoke';
+    if (throwing) v.tossFollow = 0.24;
+    else if ((v.tossFollow ?? 0) > 0) v.tossFollow = Math.max(0, (v.tossFollow ?? 0) - dt);
+    const toss = throwing
+      ? Math.min(1, op.activeAction!.elapsed / Math.max(0.05, op.activeAction!.duration))
+      : (v.tossFollow ?? 0) > 0 ? 1 : 0;
+    const kneeling = toss === 0 && (op.activeAction?.bodyOrder ? handling.bend > 0.65 : Boolean(op.activeAction));
+    const moving = (climbing || (op.pathIndex < op.path.length && !op.activeAction)) && isStriding(v, op.walkCycle);
     const down: 'none' | 'dead' = op.alive ? 'none' : 'dead';
+    const fallRaw = collapseAmount(v, down);
+    const collapsing = fallRaw > 0 && fallRaw < 0.84;
     const aiming =
       op.fireCooldown > 0.05 ||
       Boolean(op.overwatch) ||
@@ -997,13 +1193,26 @@ export const createTacticalSceneRenderer = (
     const otherSprite = sprite === v.sprite ? v.disguiseSprite : v.sprite;
     if (otherSprite) otherSprite.root.visible = false;
     if (sprite) {
-      sprite.root.visible = shown;
+      sprite.root.visible = shown && !driving;
       sprite.root.position.copy(active.root.position);
+      if (toss > 0) {
+        const cock = toss < 0.58 ? toss / 0.58 : Math.max(0, 1 - (toss - 0.58) / 0.42);
+        const release = toss <= 0.58 ? 0 : (toss - 0.58) / 0.42;
+        const lunge = release * 0.9 - cock * 0.45;
+        sprite.root.position.x += Math.cos(v.facing) * lunge;
+        sprite.root.position.z += Math.sin(v.facing) * lunge;
+        sprite.root.position.y += release * 0.12 - cock * 0.16;
+      }
       sprite.update({
-        pose: !op.alive ? 'dead' : op.activeAction ? 'kneel' : op.stance === 'prone' ? 'prone' : aiming ? 'aim' : moving ? 'walk' : 'idle',
+        pose: collapsing ? 'idle' : !op.alive ? 'dead' : kneeling ? 'kneel' : op.stance === 'prone' && !op.activeAction ? 'prone' : climbing ? 'walk' : aiming ? 'aim' : moving ? 'walk' : 'idle',
+        bend: handling.bend,
+        load: handling.load,
+        toss,
+        fall: collapsing ? fallRaw / 0.84 : 0,
         facing: v.facing,
         phase: op.walkCycle,
         moving,
+        running: moving && op.moveMode === 'run' && op.stance !== 'prone',
         seed: v.seed,
       });
       sprite.setSilhouetteVisible(shown && op.alive);
@@ -1017,7 +1226,7 @@ export const createTacticalSceneRenderer = (
         prone: op.stance === 'prone',
         phase: op.walkCycle,
         aiming,
-        working: Boolean(op.activeAction),
+        working: kneeling,
         carrying: Boolean(op.carryingBodyId),
         down,
         lookAround: 0,
@@ -1030,7 +1239,9 @@ export const createTacticalSceneRenderer = (
     if (v.ring) {
       v.ring.visible = shown && op.alive && op.selected;
       v.ring.position.set(v.pos.x, v.pos.y + 0.06, v.pos.z);
-      v.ring.rotation.y = time * 0.8;
+      v.ring.rotation.y = Math.PI / 4;
+      const ringReach = driving ? 2.8 : op.stance === 'prone' ? 1.27 : 1;
+      v.ring.scale.set(ringReach, 1, ringReach * 0.86);
     }
     if (v.tag) {
       let text = '';
@@ -1039,6 +1250,13 @@ export const createTacticalSceneRenderer = (
       if (op.alive && op.activeAction) {
         text = op.activeAction.label;
         progress = op.activeAction.elapsed / Math.max(0.05, op.activeAction.duration);
+        color = op.activeAction.bodyOrder ? '#9c7336' : '#2f6fa0';
+      } else if (op.alive && op.drivingVehicleId) {
+        text = 'Driving';
+        color = '#c4a36a';
+      } else if (op.alive && op.climbTimer > 0) {
+        text = 'Climbing';
+        progress = 1 - op.climbTimer / CLIMB_HOLD_SEC;
         color = '#2f6fa0';
       } else if (op.alive && op.overwatch) {
         text = 'Overwatch';
@@ -1052,7 +1270,7 @@ export const createTacticalSceneRenderer = (
         color = '#a03a2f';
       }
       drawTag(v.tag, shown ? text : '', color, progress);
-      v.tag.sprite.position.set(v.pos.x, v.pos.y + 2.15, v.pos.z);
+      v.tag.sprite.position.set(v.pos.x, v.pos.y + (op.activeAction?.bodyOrder || op.carryingBodyId ? 2.65 : 2.32), v.pos.z);
     }
   };
 
@@ -1075,47 +1293,84 @@ export const createTacticalSceneRenderer = (
 
   const syncEnemy = (world: WorldState, en: EnemyState, v: CharacterVisual, dt: number): void => {
     const rig = v.rig;
-    const carrier = en.carriedByOperativeId ? world.operatives.find((o) => o.id === en.carriedByOperativeId) : null;
+    const carrier = en.bodyState === 'alive' ? null : world.operatives.find((peer) => peer.alive && !peer.extracted && (
+      peer.id === en.carriedByOperativeId || (peer.activeAction?.bodyOrder?.type === 'carry_body' && peer.activeAction.targetEntityId === en.id)
+    ));
+    const handling = carrier ? handlingPose(carrier) : null;
+    const lifting = Boolean(handling && handling.load > 0.01);
     const hidden = Boolean(en.hiddenInId);
     const shown = !hidden && isEntityShown(en.floor, en.pos.x, en.pos.z) && (!carrier || isEntityShown(carrier.floor, carrier.pos.x, carrier.pos.z));
     rig.root.visible = shown;
     if (v.sprite) v.sprite.root.visible = shown;
-    if (v.dogSprite) v.dogSprite.root.visible = shown;
+    if (v.dogSprite) v.dogSprite.root.visible = shown && en.bodyState === 'alive';
     if (!shown) {
       if (v.status) v.status.sprite.visible = false;
       return;
     }
-    if (carrier) {
+    if (carrier && handling) {
       const cv = operatives.get(carrier.id);
-      const cp = cv?.pos ?? new THREE.Vector3(carrier.pos.x, floorToY(carrier.floor), carrier.pos.z);
-      rig.root.position.set(cp.x, cp.y + 1.32, cp.z);
-      rig.root.rotation.set(0, -(cv?.facing ?? carrier.facing) + Math.PI / 2, 0);
+      const shoulder = cv?.pos ?? carrier.pos;
+      const ground = carrier.activeAction?.targetPos ?? carrier.pos;
+      const { load, bend } = handling;
+      const gather = THREE.MathUtils.smoothstep(load, 0, 0.86);
+      const sway = Math.sin(carrier.walkCycle * 2);
+      const bounce = sway * sway * (carrier.moveMode === 'run' ? 0.095 : 0.056);
+      const reach = (1 - load) * load;
+      const facing = cv?.facing ?? carrier.facing;
+      // Carrier's right, in the ground plane. The painted card ignores rig yaw, so the offset is what reads.
+      const rightX = Math.cos(facing + Math.PI / 2);
+      const rightZ = Math.sin(facing + Math.PI / 2);
+      const shoulderShift = 0.38 * load;
+      v.facing = facing;
+      const groundY = surfaceY(ground.x, ground.z, carrier.floor);
+      // A linear blend keeps the lying sprite's lower edge on the pavement until late in the hoist.
+      const rise = Math.pow(THREE.MathUtils.clamp(load, 0, 1), 0.45);
+      rig.root.position.set(
+        THREE.MathUtils.lerp(ground.x, shoulder.x, gather) + load * sway * 0.031 + rightX * shoulderShift,
+        THREE.MathUtils.lerp(groundY, shoulder.y + 1.15 + bounce, rise) + reach * 0.32 - bend * load * 0.35,
+        THREE.MathUtils.lerp(ground.z, shoulder.z, gather) - load * sway * 0.031 + rightZ * shoulderShift,
+      );
+      rig.root.rotation.set(0, -facing + Math.PI / 2, 0);
       v.pos.copy(rig.root.position);
       v.initialized = false;
     } else {
       smoothFollow(v, en.pos, en.floor, en.facing, dt);
+      liftClimb(v, en.pos, en.floor, en.climbTimer, en.path, en.pathIndex);
       rig.root.position.copy(v.pos);
       rig.root.rotation.set(0, -spriteFacing(v.facing), 0);
     }
     const down =
       en.bodyState === 'dead' ? 'dead' : en.bodyState === 'unconscious' ? (en.restrained ? 'restrained' : 'unconscious') : 'none';
+    const fallRaw = collapseAmount(v, down);
+    const collapsing = !lifting && fallRaw > 0 && fallRaw < 0.84;
     const searching = en.alertState === 'searching' || en.alertState === 'investigating' || en.alertState === 'suspicious';
-    const moving = en.pathIndex < en.path.length && en.bodyState === 'alive';
+    const moving = en.pathIndex < en.path.length && en.bodyState === 'alive' && isStriding(v, en.walkCycle);
     const aiming = en.alertState === 'combat' && Boolean(en.combatTargetId);
     if (v.sprite) {
-      if (carrier) {
-        // Slung across the carrier's shoulders
-        v.sprite.root.position.set(v.pos.x, v.pos.y - 0.3, v.pos.z);
-      } else {
-        v.sprite.root.position.copy(v.pos);
+      if (v.seenHp === undefined) v.seenHp = en.hp;
+      if (en.hp < v.seenHp) {
+        v.hitUntil = time + 0.5;
+        v.seenHp = en.hp;
+      }
+      v.sprite.root.position.copy(v.pos);
+      const flinch = en.bodyState === 'alive' ? Math.max(0, (v.hitUntil ?? 0) - time) / 0.5 : 0;
+      if (flinch > 0) {
+        const kick = flinch * 0.85;
+        v.sprite.root.position.x -= Math.cos(en.facing) * kick;
+        v.sprite.root.position.z -= Math.sin(en.facing) * kick;
       }
       v.sprite.update({
-        pose: carrier ? 'carried' : down === 'dead' ? 'dead' : down !== 'none' ? 'ko' : aiming ? 'aim' : moving ? 'walk' : 'idle',
+        pose: collapsing ? 'idle' : lifting ? 'carried' : down === 'dead' ? 'dead' : down !== 'none' ? 'ko' : en.climbTimer > 0 ? 'walk' : aiming ? 'aim' : moving ? 'walk' : 'idle',
         facing: v.facing,
-        phase: en.walkCycle,
+        phase: carrier?.walkCycle ?? en.walkCycle,
+        load: handling?.load,
+        fall: collapsing ? fallRaw / 0.84 : 0,
         moving,
+        running: moving && (en.alertState === 'combat' || en.alertState === 'searching'),
         seed: v.seed,
       });
+      const scale = (1 - (handling?.stow ?? 0)) * (1 - (handling?.load ?? 0) * 0.14);
+      v.sprite.root.scale.set(scale * (1 + flinch * 0.16), scale * (1 - flinch * 0.1), scale);
     }
     if (v.dogSprite && rig.dog) {
       rig.dog.root.getWorldPosition(dogPos);
@@ -1142,7 +1397,7 @@ export const createTacticalSceneRenderer = (
     );
     if (v.status) {
       const concealed = isEntityConcealed(world, en.floor, en.pos.x, en.pos.z);
-      const st = concealed ? { kind: 'none' as StatusIconKind, progress: 0 } : enemyStatus(en);
+      const st = concealed || carrier ? { kind: 'none' as StatusIconKind, progress: 0 } : enemyStatus(en);
       drawStatusIcon(v.status, st.kind, st.progress);
       v.status.sprite.position.set(v.pos.x, v.pos.y + (en.bodyState === 'alive' ? 2.1 : 0.6), v.pos.z);
     }
@@ -1154,7 +1409,7 @@ export const createTacticalSceneRenderer = (
     const viewReach = Math.hypot(frustumHalfHeight * aspect, frustumHalfHeight) + 8;
     for (const en of world.enemies) {
       if (en.bodyState !== 'alive' || en.archetype === 'civilian') continue;
-      const emphasis = en.id === examinedId ? 1.25 : en.id === hoverId ? 1.1 : showVisionCones ? 0.85 : 0;
+      const emphasis = en.id === examinedId ? 1.18 : en.id === hoverId ? 1.02 : showVisionCones ? 0.54 : 0;
       if (emphasis <= 0) continue;
       const dx = en.pos.x - cameraTarget.x;
       const dz = en.pos.z - cameraTarget.z;
@@ -1183,6 +1438,17 @@ export const createTacticalSceneRenderer = (
   };
 
   const syncEffects = (world: WorldState, dt: number): void => {
+    cameraTrauma = Math.max(0, cameraTrauma - dt * TRAUMA_DECAY);
+    const liveKickIds = new Set<string>();
+    const isFresh = (ttl: number, maxTtl: number): boolean => maxTtl - ttl <= Math.max(dt, SIM_FIXED_DT) + 1e-3;
+    const addTrauma = (id: string, amount: number): void => {
+      if (kickedIds.has(id)) return;
+      kickedIds.add(id);
+      cameraTrauma = Math.min(1, cameraTrauma + amount);
+    };
+    // Full brightness for most of the short life, then a short tail. Not a linear fade to nothing.
+    const streakOpacity = (life: number): number => Math.pow(Math.min(1, life / 0.32), 0.55);
+
     evidencePool.reset();
     for (const ev of world.evidence) {
       if (ev.cleaned || ev.type === 'cut_fence') continue;
@@ -1190,7 +1456,7 @@ export const createTacticalSceneRenderer = (
       const m = evidencePool.take();
       const h = hashId(ev.id);
       m.material = ev.type === 'footprint' ? footMat : ev.type === 'blood' ? bloodMat : scorchMat;
-      const size = ev.type === 'footprint' ? 0.55 : ev.type === 'blood' ? 1.3 : 1.8;
+      const size = ev.type === 'footprint' ? 0.55 : ev.type === 'blood' ? 1.85 : 1.8;
       m.scale.set(size, size, 1);
       m.position.set(ev.pos.x, surfaceY(ev.pos.x, ev.pos.z, ev.floor) + 0.06, ev.pos.z);
       m.rotation.set(-Math.PI / 2, 0, (h % 628) / 100);
@@ -1200,28 +1466,56 @@ export const createTacticalSceneRenderer = (
     tracerPool.reset();
     flashPool.reset();
     for (const p of world.projectiles) {
+      liveKickIds.add(p.id);
+      if (isFresh(p.ttl, p.maxTtl)) {
+        addTrauma(p.id, TRAUMA_SHOT);
+        if (p.hit) addTrauma(`${p.id}:hit`, TRAUMA_HIT);
+      }
       const from = new THREE.Vector3(p.from.x, p.from.y, p.from.z);
       const to = new THREE.Vector3(p.to.x, p.to.y, p.to.z);
       const len = from.distanceTo(to);
+      const life = p.maxTtl > 0 ? Math.max(0, p.ttl / p.maxTtl) : 0;
+      // A short round travels the shot. The old full-length box read as a laser.
+      const travel = 1 - life;
+      const span = Math.min(1.8, Math.max(0.55, len * 0.16));
+      const headT = Math.min(1, travel);
+      const tailT = Math.max(0, headT - span / Math.max(len, 0.25));
+      const head = from.clone().lerp(to, headT);
+      const tail = from.clone().lerp(to, tailT);
       const t = tracerPool.take();
-      t.position.copy(from).lerp(to, 0.5);
-      t.lookAt(to);
-      t.scale.set(0.05, 0.05, len);
+      // lookAt ignores a stretched box and leaves the round pointing at the camera.
+      t.scale.set(1, 1, 1);
+      t.position.copy(tail).lerp(head, 0.5);
+      t.lookAt(head);
+      t.scale.set(0.14, 0.14, Math.max(0.35, head.distanceTo(tail)));
       const mat = t.material as THREE.MeshBasicMaterial;
       mat.color.set(p.color);
-      mat.opacity = Math.max(0, p.ttl / p.maxTtl);
-      if (p.ttl / p.maxTtl > 0.45) {
+      mat.opacity = streakOpacity(life);
+      if (life > 0.72) {
         const f = flashPool.take();
         f.position.copy(from);
-        f.scale.setScalar(0.9);
-        (f.material as THREE.SpriteMaterial).opacity = 1;
+        const suppressed = p.color.toLowerCase() === '#a7f3d0';
+        f.scale.setScalar(suppressed ? 0.9 : 1.6);
+        const muzzleMat = f.material as THREE.SpriteMaterial;
+        muzzleMat.color.set('#fff6e0');
+        muzzleMat.opacity = 1;
       }
-      // Spark where the round strikes a wall or the ground
-      if (p.impact && p.ttl / p.maxTtl < 0.75) {
+      if (p.hit && life < 0.38) {
+        const hitFlash = flashPool.take();
+        hitFlash.position.copy(to);
+        hitFlash.scale.setScalar(2.1);
+        const hitMat = hitFlash.material as THREE.SpriteMaterial;
+        hitMat.color.set('#ffb4a8');
+        hitMat.opacity = streakOpacity(life);
+      }
+      // Spark where the round strikes a wall or the ground, once it arrives
+      if (p.impact && life < 0.4) {
         const spark = flashPool.take();
         spark.position.copy(to);
-        spark.scale.setScalar(0.5);
-        (spark.material as THREE.SpriteMaterial).opacity = Math.min(1, (p.ttl / p.maxTtl) * 2);
+        spark.scale.setScalar(0.55);
+        const sparkMat = spark.material as THREE.SpriteMaterial;
+        sparkMat.color.set('#ffe0a8');
+        sparkMat.opacity = Math.min(1, life * 2);
       }
     }
     tracerPool.finish();
@@ -1229,8 +1523,11 @@ export const createTacticalSceneRenderer = (
 
     fireballPool.reset();
     smokePool.reset();
+    thrownPool.reset();
     ringPool.reset();
     for (const ex of world.explosions) {
+      liveKickIds.add(ex.id);
+      if (isFresh(ex.ttl, ex.maxTtl)) addTrauma(ex.id, TRAUMA_BLAST);
       const prog = 1 - ex.ttl / ex.maxTtl;
       for (let i = 0; i < 3; i++) {
         const f = fireballPool.take();
@@ -1253,6 +1550,10 @@ export const createTacticalSceneRenderer = (
         (s.material as THREE.SpriteMaterial).color.set('#3a3632');
       }
     }
+    for (const id of kickedIds) {
+      const base = id.endsWith(':hit') ? id.slice(0, -4) : id;
+      if (!liveKickIds.has(base)) kickedIds.delete(id);
+    }
     fireballPool.finish();
 
     for (const sm of world.smokeClouds) {
@@ -1270,27 +1571,84 @@ export const createTacticalSceneRenderer = (
         mat.rotation = a;
       }
     }
+    for (const item of world.thrown) {
+      const life = item.maxTtl > 0 ? Math.max(0, item.ttl / item.maxTtl) : 0;
+      const travel = 1 - life;
+      const x = item.from.x + (item.to.x - item.from.x) * travel;
+      const z = item.from.z + (item.to.z - item.from.z) * travel;
+      if (!isEntityShown(item.floor, x, z)) continue;
+      const dist = Math.hypot(item.to.x - item.from.x, item.to.z - item.from.z);
+      const ground = surfaceY(x, z, item.floor);
+      const hand = surfaceY(item.from.x, item.from.z, item.floor) + 1.35;
+      const land = surfaceY(item.to.x, item.to.z, item.floor) + 0.16;
+      const arc = Math.sin(travel * Math.PI) * (1.15 + Math.min(2.4, dist * 0.09));
+      const y = hand + (land - hand) * travel + arc;
+      const g = thrownPool.take();
+      g.position.set(x, ground, z);
+      const lure = g.children[0] as THREE.Mesh;
+      const canister = g.children[1] as THREE.Mesh;
+      const shadow = g.children[2] as THREE.Mesh;
+      lure.visible = item.kind === 'lure';
+      canister.visible = item.kind === 'smoke';
+      const body = item.kind === 'lure' ? lure : canister;
+      body.position.set(0, y - ground, 0);
+      body.rotation.set(travel * 11, travel * 3, travel * 7);
+      shadow.scale.setScalar(0.85 + arc * 0.28);
+      if (travel > 0.86) {
+        const puff = smokePool.take();
+        puff.position.set(item.to.x, land + 0.35, item.to.z);
+        puff.scale.setScalar(item.kind === 'smoke' ? 1.6 : 0.7);
+        const puffMat = puff.material as THREE.SpriteMaterial;
+        puffMat.opacity = item.kind === 'smoke' ? 0.4 : 0.24;
+        puffMat.color.set(item.kind === 'smoke' ? '#d5d8dc' : '#cbb892');
+      }
+    }
+    thrownPool.finish();
     smokePool.finish();
 
-    for (const snd of world.sounds) {
-      if (snd.category === 'footstep' || snd.sourceSide !== 'player') continue;
+    // Hearing distance, drawn at the real radius. One disc per operative for footsteps, so a run reads as one loud circle.
+    noiseDiscPool.reset();
+    const noiseShown = new Set<string>();
+    for (let si = world.sounds.length - 1; si >= 0; si--) {
+      const snd = world.sounds[si]!;
+      if (snd.sourceSide !== 'player') continue;
       if (!isEntityShown(snd.floor, snd.pos.x, snd.pos.z)) continue;
-      const prog = 1 - snd.ttl / 1.2;
-      const ring = ringPool.take();
-      ring.position.set(snd.pos.x, surfaceY(snd.pos.x, snd.pos.z, snd.floor) + 0.12, snd.pos.z);
-      ring.scale.setScalar(Math.max(0.4, snd.maxRadius * prog * 0.6));
-      const rm = ring.material as THREE.MeshBasicMaterial;
-      rm.color.set(
-        snd.category === 'explosion'
+      const foot = snd.category === 'footstep';
+      const key = foot ? `${snd.sourceId}:foot` : snd.id;
+      if (noiseShown.has(key)) continue;
+      noiseShown.add(key);
+      const age = 1 - snd.ttl / 1.2;
+      const fade = Math.pow(Math.max(0, 1 - age), 1.15);
+      const loudStep = foot && snd.intensity >= 0.7;
+      const color = foot
+        ? loudStep
+          ? '#f2d33a'
+          : '#c6ef9a'
+        : snd.category === 'explosion'
           ? '#ff6a4a'
           : snd.category === 'distraction'
             ? '#7cc7ff'
-            : snd.category === 'impact'
-              ? '#e8dcc0'
-              : '#ffd27a',
-      );
-      rm.opacity = (1 - prog) * 0.55;
+            : snd.category === 'engine'
+              ? '#e0b15a'
+              : snd.category === 'impact'
+                ? '#e8dcc0'
+                : '#ffd27a';
+      const radius = Math.max(0.45, snd.maxRadius);
+      const y = surfaceY(snd.pos.x, snd.pos.z, snd.floor) + 0.08;
+      const disc = noiseDiscPool.take();
+      disc.position.set(snd.pos.x, y, snd.pos.z);
+      disc.scale.setScalar(radius * 2);
+      const dm = disc.material as THREE.MeshBasicMaterial;
+      dm.color.set(color);
+      dm.opacity = fade * (foot ? (loudStep ? 0.38 : 0.22) : 0.3);
+      const ring = ringPool.take();
+      ring.position.set(snd.pos.x, y + 0.03, snd.pos.z);
+      ring.scale.setScalar(radius);
+      const rm = ring.material as THREE.MeshBasicMaterial;
+      rm.color.set(color);
+      rm.opacity = fade * (foot && !loudStep ? 0.62 : 0.92);
     }
+    noiseDiscPool.finish();
     // Weapon reach around each selected operative while the gun is drawn
     rangeRingPool.reset();
     if (gunDrawn) {
@@ -1354,52 +1712,147 @@ export const createTacticalSceneRenderer = (
         rm.opacity = 0.95;
       }
     }
-    ringPool.finish();
-
     // Destination crosses for selected operatives
     markerPool.reset();
     for (const op of world.operatives) {
       if (!op.alive || op.extracted || !op.selected || op.pathIndex >= op.path.length) continue;
+      for (let index = op.pathIndex; index < op.path.length; index++) {
+        const node = op.path[index]!;
+        if (!node.waypoint || !isEntityShown(node.floor, node.x, node.z)) continue;
+        const ring = ringPool.take();
+        ring.position.set(node.x, surfaceY(node.x, node.z, node.floor) + 0.12, node.z);
+        ring.scale.setScalar(0.39);
+        const material = ring.material as THREE.MeshBasicMaterial;
+        material.color.copy(node.pace === 'run' && op.stance !== 'prone' ? routeRun : routeWalk);
+        material.opacity = 1;
+      }
       const last = op.path[op.path.length - 1]!;
+      if (!isEntityShown(last.floor, last.x, last.z)) continue;
       for (const rot of [Math.PI / 4, -Math.PI / 4]) {
         const m = markerPool.take();
         m.position.set(last.x, surfaceY(last.x, last.z, last.floor) + 0.1, last.z);
         m.scale.set(0.9, 0.03, 0.12);
         m.rotation.set(0, rot, 0);
-        (m.material as THREE.MeshBasicMaterial).color.set(op.moveMode === 'run' ? '#f2d33a' : '#7ee08a');
+        const mark = m.material as THREE.MeshBasicMaterial;
+        mark.color.copy((last.pace ?? op.moveMode) === 'run' && op.stance !== 'prone' ? routeRun : routeWalk);
+        mark.opacity = 0.85;
+      }
+    }
+    if (routePreview && routePreview.nodes.length > 0) {
+      const end = routePreview.nodes[routePreview.nodes.length - 1]!;
+      if (isEntityShown(end.floor, end.x, end.z)) {
+        const color = routePreview.run ? routeRun : routeWalk;
+        const pulse = 1 + Math.sin(time * 7) * 0.08;
+        for (const rot of [Math.PI / 4, -Math.PI / 4]) {
+          const m = markerPool.take();
+          m.position.set(end.x, surfaceY(end.x, end.z, end.floor) + 0.1, end.z);
+          m.scale.set(0.78 * pulse, 0.03, 0.11);
+          m.rotation.set(0, rot, 0);
+          const mark = m.material as THREE.MeshBasicMaterial;
+          mark.color.copy(color);
+          mark.opacity = 0.95;
+        }
       }
     }
     markerPool.finish();
+    ringPool.finish();
   };
 
   const syncPaths = (world: WorldState): void => {
+    routes.count = 0;
     for (const op of world.operatives) {
-      let line = pathLines.get(op.id);
-      const show = op.alive && !op.extracted && op.selected && op.pathIndex < op.path.length;
-      if (!show) {
-        if (line) line.visible = false;
-        continue;
+      if (!op.selected || !op.alive || op.extracted || op.pathIndex >= op.path.length) continue;
+      const visual = operatives.get(op.id);
+      let startX = visual?.pos.x ?? op.pos.x;
+      let startZ = visual?.pos.z ?? op.pos.z;
+      let floor = op.floor;
+      for (let index = op.pathIndex; index < op.path.length; index++) {
+        const node = op.path[index]!;
+        const deltaX = node.x - startX;
+        const deltaZ = node.z - startZ;
+        const length = Math.hypot(deltaX, deltaZ);
+        if (floor === node.floor && length > 0.3) {
+          const color = (node.pace ?? op.moveMode) === 'run' && op.stance !== 'prone' ? routeRun : routeWalk;
+          routeTransform.rotation.set(0, -Math.atan2(deltaZ, deltaX), 0);
+          routeTransform.scale.set(Math.min(length * 0.55, 0.38), 0.035, 0.095);
+          for (let distance = 0.38; distance < length - 0.1; distance += 0.78) {
+            const east = node.x - deltaX * distance / length;
+            const south = node.z - deltaZ * distance / length;
+            if (!isEntityShown(floor, east, south)) continue;
+            if (routes.count === routes.instanceMatrix.count) {
+              const larger = createRoutes(routes.count * 2, routeMaterial);
+              larger.count = routes.count;
+              larger.instanceMatrix.array.set(routes.instanceMatrix.array);
+              larger.setColorAt(0, routeWalk);
+              larger.instanceColor!.array.set(routes.instanceColor!.array);
+              overlayRoot.remove(routes);
+              routes.dispose();
+              routes = larger;
+            }
+            routeTransform.position.set(east, surfaceY(east, south, floor) + 0.12, south);
+            routeTransform.updateMatrix();
+            routes.setMatrixAt(routes.count, routeTransform.matrix);
+            routes.setColorAt(routes.count, color);
+            routes.count++;
+          }
+        }
+        startX = node.x;
+        startZ = node.z;
+        floor = node.floor;
       }
-      const v = operatives.get(op.id);
-      const pts: THREE.Vector3[] = [new THREE.Vector3(v?.pos.x ?? op.pos.x, surfaceY(v?.pos.x ?? op.pos.x, v?.pos.z ?? op.pos.z, op.floor) + 0.14, v?.pos.z ?? op.pos.z)];
-      for (let i = op.pathIndex; i < op.path.length; i++) {
-        const n = op.path[i]!;
-        pts.push(new THREE.Vector3(n.x, surfaceY(n.x, n.z, n.floor) + 0.14, n.z));
+    }
+    routes.visible = routes.count > 0;
+    if (routes.visible) {
+      routes.instanceMatrix.needsUpdate = true;
+      routes.instanceColor!.needsUpdate = true;
+    }
+
+    previewRoutes.count = 0;
+    if (routePreview && routePreview.nodes.length > 0) {
+      const op = world.operatives.find((item) => item.id === routePreview!.operativeId);
+      const visual = op ? operatives.get(op.id) : undefined;
+      let startX = routePreview.from?.x ?? visual?.pos.x ?? op?.pos.x ?? routePreview.nodes[0]!.x;
+      let startZ = routePreview.from?.z ?? visual?.pos.z ?? op?.pos.z ?? routePreview.nodes[0]!.z;
+      let floor = routePreview.from?.floor ?? op?.floor ?? routePreview.nodes[0]!.floor;
+      const color = routePreview.run ? routeRun : routeWalk;
+      const march = (time * 1.15) % 0.78;
+      for (const node of routePreview.nodes) {
+        const deltaX = node.x - startX;
+        const deltaZ = node.z - startZ;
+        const length = Math.hypot(deltaX, deltaZ);
+        if (floor === node.floor && length > 0.3) {
+          routeTransform.rotation.set(0, -Math.atan2(deltaZ, deltaX), 0);
+          routeTransform.scale.set(Math.min(length * 0.55, 0.38), 0.035, 0.095);
+          for (let distance = 0.28 + march; distance < length - 0.08; distance += 0.78) {
+            const east = node.x - deltaX * distance / length;
+            const south = node.z - deltaZ * distance / length;
+            if (!isEntityShown(floor, east, south)) continue;
+            if (previewRoutes.count === previewRoutes.instanceMatrix.count) {
+              const larger = createRoutes(previewRoutes.count * 2, previewMaterial);
+              larger.count = previewRoutes.count;
+              larger.instanceMatrix.array.set(previewRoutes.instanceMatrix.array);
+              larger.setColorAt(0, color);
+              larger.instanceColor!.array.set(previewRoutes.instanceColor!.array);
+              overlayRoot.remove(previewRoutes);
+              previewRoutes.dispose();
+              previewRoutes = larger;
+            }
+            routeTransform.position.set(east, surfaceY(east, south, floor) + 0.13, south);
+            routeTransform.updateMatrix();
+            previewRoutes.setMatrixAt(previewRoutes.count, routeTransform.matrix);
+            previewRoutes.setColorAt(previewRoutes.count, color);
+            previewRoutes.count++;
+          }
+        }
+        startX = node.x;
+        startZ = node.z;
+        floor = node.floor;
       }
-      if (!line) {
-        line = new THREE.Line(
-          new THREE.BufferGeometry(),
-          new THREE.LineDashedMaterial({ color: '#a6f0a8', dashSize: 0.45, gapSize: 0.3, transparent: true, opacity: 0.85, depthWrite: false }),
-        );
-        line.renderOrder = 6;
-        overlayRoot.add(line);
-        pathLines.set(op.id, line);
-      }
-      line.geometry.dispose();
-      line.geometry = new THREE.BufferGeometry().setFromPoints(pts);
-      line.computeLineDistances();
-      (line.material as THREE.LineDashedMaterial).color.set(op.moveMode === 'run' ? '#f2d33a' : '#a6f0a8');
-      line.visible = true;
+    }
+    previewRoutes.visible = previewRoutes.count > 0;
+    if (previewRoutes.visible) {
+      previewRoutes.instanceMatrix.needsUpdate = true;
+      previewRoutes.instanceColor!.needsUpdate = true;
     }
   };
 
@@ -1535,18 +1988,8 @@ export const createTacticalSceneRenderer = (
     syncHazardsAndDevices(world);
     syncWeather(dt);
 
-    if (scene.fog instanceof THREE.Fog) {
-      env.root.traverse((o) => {
-        if (o instanceof THREE.Mesh && o.userData.water) {
-          const u = (o.material as THREE.ShaderMaterial).uniforms;
-          u.uFogColor!.value.copy((scene.fog as THREE.Fog).color);
-          u.uFogNear!.value = (scene.fog as THREE.Fog).near;
-          u.uFogFar!.value = (scene.fog as THREE.Fog).far;
-        }
-      });
-    }
-
     updateCamera(dt);
+    renderer.info.reset();
     setUnitMaskEnabled(pipeline.isActive());
     pipeline.render(renderer, scene, camera);
     renderScreenSprites();
@@ -1632,17 +2075,17 @@ export const createTacticalSceneRenderer = (
       const s = worldToScreen(pos.x, surfaceY(pos.x, pos.z, floor) + lift, pos.z);
       if (!s) return;
       const d = Math.hypot(s.x - clientX, s.y - clientY);
-      const r = radiusM * ppm;
+      const r = Math.max(8, radiusM * ppm);
       if (d <= r) candidates.push({ score: d / r, priority, result: { kind, id, pos: { ...pos }, floor } });
     };
     for (const op of world.operatives) {
-      if (!op.alive || op.extracted) continue;
+      if (!op.alive || op.extracted || ((op.drivingVehicleId || op.aboardBoatId) && op.selected)) continue;
       consider('operative', op.id, op.pos, op.floor, op.stance === 'prone' ? 0.25 : 0.9, 0.85, 0);
     }
     for (const en of world.enemies) {
       if (en.hiddenInId || en.carriedByOperativeId) continue;
       if (isEntityConcealed(world, en.floor, en.pos.x, en.pos.z)) continue;
-      consider('enemy', en.id, en.pos, en.floor, en.bodyState === 'alive' ? 0.9 : 0.2, en.bodyState === 'alive' ? 0.85 : 1.0, en.bodyState === 'alive' ? 1 : 4);
+      consider('enemy', en.id, en.pos, en.floor, en.bodyState === 'alive' ? 0.9 : 0.2, en.bodyState === 'alive' ? 0.85 : 1.0, 1);
     }
     for (const it of world.interactables) {
       if (it.state === 'rescued' || it.state === 'cut') continue;
@@ -1660,17 +2103,29 @@ export const createTacticalSceneRenderer = (
       consider('evidence', ev.id, ev.pos, ev.floor, 0.05, 0.6, 5);
     }
     if (candidates.length > 0) {
-      candidates.sort((a, b) => a.priority - b.priority || a.score - b.score);
+      candidates.sort((left, right) => left.score - right.score + (left.priority - right.priority) * 0.075);
       return candidates[0]!.result;
     }
 
+    const landingPick = (x: number, z: number, floor: FloorId): PickResult | null => {
+      const change = floorChangeAt(world, x, z, floor);
+      if (!change?.allowed || !isEntityShown(floor, x, z)) return null;
+      return {
+        kind: 'ground',
+        pos: { x: change.landing.x, y: floorToY(change.landingFloor), z: change.landing.z },
+        floor: change.landingFloor,
+      };
+    };
+
     if (viewMode !== 0) {
       const p1 = groundAt(clientX, clientY, 1);
-      if (p1 && isFloorOnePickable(world, p1.x, p1.z)) return { kind: 'ground', pos: p1, floor: 1 };
+      if (p1 && isFloorOnePickable(world, p1.x, p1.z)) {
+        return landingPick(p1.x, p1.z, 1) ?? { kind: 'ground', pos: p1, floor: 1 };
+      }
     }
     const p0 = groundAt(clientX, clientY, 0);
     if (!p0) return null;
-    return { kind: 'ground', pos: p0, floor: 0 };
+    return landingPick(p0.x, p0.z, 0) ?? { kind: 'ground', pos: p0, floor: 0 };
   };
 
   const getOperativesInScreenRect = (x1: number, y1: number, x2: number, y2: number, world: WorldState): string[] => {
@@ -1732,8 +2187,20 @@ export const createTacticalSceneRenderer = (
     unitRing.dispose();
     rangeRingGeo.dispose();
     rangeRingMat.dispose();
+    routes.dispose();
+    previewRoutes.dispose();
+    routeMaterial.dispose();
+    previewMaterial.dispose();
     unitBox.dispose();
     unitSphere.dispose();
+    lureGeo.dispose();
+    canisterGeo.dispose();
+    throwShadowGeo.dispose();
+    lureMat.dispose();
+    canisterMat.dispose();
+    lureTex.dispose();
+    canisterTex.dispose();
+    throwShadowMat.dispose();
     pipeline.dispose();
     renderer?.dispose();
     renderer?.domElement.remove();
@@ -1754,6 +2221,10 @@ export const createTacticalSceneRenderer = (
     setHoverTarget: (id) => {
       hoverId = id;
     },
+    setRoutePreview: (preview) => {
+      routePreview = preview;
+    },
+    getRoutePreviewCount: () => routePreview?.nodes.length ?? 0,
     setExaminedEnemy: (id) => {
       examinedId = id;
     },
@@ -1764,21 +2235,34 @@ export const createTacticalSceneRenderer = (
     setPixelArt,
     getPixelScale: () => pipeline.getPixelScale(),
     panCamera: (dx, dz) => {
-      const right = new THREE.Vector3(1, 0, -1).normalize();
-      const forward = new THREE.Vector3(-1, 0, -1).normalize();
-      const scale = frustumHalfHeight / 15;
-      cameraGoal.addScaledVector(right, dx * scale);
-      cameraGoal.addScaledVector(forward, dz * scale);
+      const scale = Math.SQRT1_2 * frustumHalfHeight / 15;
+      cameraGoal.x += (dx - dz) * scale;
+      cameraGoal.z -= (dx + dz) * scale;
       clampCameraGoal();
     },
-    zoomCamera: (delta) => {
+    dragCamera: (dx, dy) => {
+      const scale = Math.SQRT1_2 / pxPerMeter();
+      const depth = dy / Math.sin(ISO_ELEVATION);
+      cameraGoal.x = cameraTarget.x - (dx + depth) * scale;
+      cameraGoal.z = cameraTarget.z + (dx - depth) * scale;
+      clampCameraGoal();
+      cameraTarget.copy(cameraGoal);
+    },
+    zoomCamera: (delta, clientX, clientY) => {
       if (delta === 0) return;
       const limit = overviewFrustumLimit();
-      // Wheel notches are ±1.4. Grow the step with the view so pulling back over a
-      // full mission is a short scroll, while the close tactical range stays fine.
-      const notch = Math.abs(delta) <= 2.5;
-      const step = notch ? Math.max(1.35, targetFrustum * 0.12) : Math.abs(delta);
-      targetFrustum = THREE.MathUtils.clamp(targetFrustum + Math.sign(delta) * step, MIN_FRUSTUM, limit);
+      const previous = targetFrustum;
+      const anchored = clientX !== undefined && clientY !== undefined && container;
+      const next = anchored ? previous * Math.exp(THREE.MathUtils.clamp(delta, -240, 240) * 0.00145) : previous + delta;
+      targetFrustum = THREE.MathUtils.clamp(next, MIN_FRUSTUM, limit);
+      if (anchored) {
+        const rect = anchored.getBoundingClientRect();
+        const scale = Math.SQRT2 * (previous - targetFrustum) / rect.height;
+        const right = clientX - rect.left - rect.width / 2;
+        const depth = (clientY - rect.top - rect.height / 2) / Math.sin(ISO_ELEVATION);
+        cameraGoal.x += (right + depth) * scale;
+        cameraGoal.z += (depth - right) * scale;
+      }
       clampCameraGoal();
     },
     focusCameraOn: (x, z) => {

@@ -375,6 +375,46 @@ const buildSnowdrift = (ctx: PropBuildContext, seed: number): PropVisual => {
   return { object: g };
 };
 
+const buildFieldDesk = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const wood = ctx.lib.standard('planks', { tint: '#8a5a32', roughness: 0.86 });
+  const dark = ctx.lib.color('#3a2416', { roughness: 0.8 });
+  const paper = ctx.lib.color('#e6dcc4', { roughness: 0.95 });
+  placeMesh(g, boxGeo(1.35, 0.08, 0.72), wood, 0, 0.74, 0);
+  placeMesh(g, boxGeo(1.2, 0.26, 0.6), wood, 0, 0.52, 0.02);
+  for (const [x, z] of [[-0.58, -0.28], [0.58, -0.28], [-0.58, 0.28], [0.58, 0.28]] as Array<[number, number]>) {
+    placeMesh(g, boxGeo(0.08, 0.7, 0.08), dark, x, 0.35, z);
+  }
+  placeMesh(g, boxGeo(0.46, 0.02, 0.32), paper, -0.28, 0.79, 0.04, { ry: 0.1 });
+  placeMesh(g, boxGeo(0.28, 0.015, 0.22), paper, 0.18, 0.8, -0.06, { ry: -0.25 });
+  placeMesh(g, cylGeo(0.035, 0.045, 0.2, 8), ctx.lib.color('#c4a36a', { roughness: 0.4, metalness: 0.6 }), 0.46, 0.86, -0.16);
+  placeMesh(
+    g,
+    cylGeo(0.09, 0.07, 0.05, 8),
+    ctx.lib.color('#ffd7a1', { emissive: '#ffaa55', emissiveIntensity: 1.4, roughness: 0.4 }),
+    0.46,
+    0.98,
+    -0.16,
+    { cast: false },
+  );
+  return { object: g };
+};
+
+const buildBunk = (ctx: PropBuildContext): PropVisual => {
+  const g = new THREE.Group();
+  const iron = ctx.lib.color('#4a4038', { roughness: 0.55, metalness: 0.45 });
+  const wool = ctx.lib.color('#5c6a52', { roughness: 0.95 });
+  const pillow = ctx.lib.color('#d9d0c0', { roughness: 0.9 });
+  const blanket = ctx.lib.color('#3e4a3c', { roughness: 1 });
+  for (const [x, z] of [[-0.9, -0.32], [0.9, -0.32], [-0.9, 0.32], [0.9, 0.32]] as Array<[number, number]>) {
+    placeMesh(g, boxGeo(0.06, 0.42, 0.06), iron, x, 0.26, z);
+  }
+  placeMesh(g, boxGeo(1.9, 0.08, 0.76), wool, 0, 0.46, 0);
+  placeMesh(g, boxGeo(0.42, 0.1, 0.28), pillow, -0.66, 0.54, 0);
+  placeMesh(g, boxGeo(0.85, 0.05, 0.7), blanket, 0.4, 0.52, 0);
+  return { object: g };
+};
+
 const buildBollard = (ctx: PropBuildContext): PropVisual => {
   const g = new THREE.Group();
   const iron = ctx.lib.color('#1c1e1f', { roughness: 0.5, metalness: 0.6 });
@@ -657,30 +697,53 @@ const buildSampan = (ctx: PropBuildContext, seed: number): PropVisual => {
   };
 };
 
+const iceChunk = (radius: number, seed: number, squash: number, color: THREE.Color): THREE.BufferGeometry => {
+  const geo = paintVertexColors(blobGeometry(radius, seed, squash, 0.46), color, {
+    minY: -radius * squash,
+    maxY: radius * squash,
+    seed,
+    snow: true,
+    snowThreshold: 0.18,
+  });
+  return geo;
+};
+
 const buildIceRidge = (ctx: PropBuildContext, seed: number): PropVisual => {
   const g = new THREE.Group();
-  const ice = ctx.lib.color('#c2dff2', { roughness: 0.24, metalness: 0.12 });
-  const deep = ctx.lib.color('#72a8c8', { roughness: 0.28, metalness: 0.1 });
-  const g1 = new THREE.DodecahedronGeometry(1.5, 0);
-  const g2 = new THREE.DodecahedronGeometry(1.05, 0);
-  ctx.lib.track(g1);
-  ctx.lib.track(g2);
-  placeMesh(g, g1, ice, 0, 0.45, 0, { receive: true, sx: 1.9, sy: 0.65, sz: 0.85, ry: seed * 0.4, rz: 0.15 });
-  placeMesh(g, g2, deep, 1.15, 0.32, 0.3, { receive: true, sx: 1.3, sy: 0.72, sz: 0.8, ry: seed * 0.9, rz: -0.22 });
+  const rng = createRng(40 + seed);
+  const mat = ctx.lib.standard('snow', { roughness: 0.42, metalness: 0.04, vertexColors: true, grayscale: true });
+  const pale = new THREE.Color('#e4f2fb');
+  const deep = new THREE.Color('#6e9fc0');
+  for (let i = 0; i < 5; i++) {
+    const rise = 0.85 + rng.range(0, 0.7);
+    const geo = iceChunk(0.72, seed + i * 9, 0.7, i % 2 === 0 ? pale : deep);
+    ctx.lib.track(geo);
+    placeMesh(g, geo, mat, (i - 2) * 0.92, rise * 0.28, rng.range(-0.22, 0.22), {
+      receive: true,
+      sx: 1.25,
+      sy: rise,
+      sz: 0.62,
+      ry: rng.range(-0.6, 0.6),
+      rz: rng.range(-0.28, 0.28),
+    });
+  }
   return { object: g };
 };
 
 const buildIceberg = (ctx: PropBuildContext, seed: number): PropVisual => {
   const g = new THREE.Group();
-  const crest = ctx.lib.color('#e2f0fa', { roughness: 0.3, metalness: 0.06 });
-  const flank = ctx.lib.color('#7db4d4', { roughness: 0.25, metalness: 0.1 });
-  const spire = new THREE.ConeGeometry(2.6, 5.4, 6);
-  const shoulder = new THREE.DodecahedronGeometry(2.4, 0);
+  const mat = ctx.lib.standard('snow', { roughness: 0.4, metalness: 0.05, vertexColors: true, grayscale: true });
+  const pale = new THREE.Color('#eef6fc');
+  const flank = new THREE.Color('#7eafcc');
+  const spire = iceChunk(1.55, seed, 1.55, pale);
+  const shoulder = iceChunk(1.35, seed + 4, 0.72, flank);
+  const calf = iceChunk(1.05, seed + 11, 0.66, pale);
   ctx.lib.track(spire);
   ctx.lib.track(shoulder);
-  placeMesh(g, spire, crest, 0, 2.3, 0, { ry: seed * 0.7, sx: 1.25, sz: 0.88, rz: 0.08 });
-  placeMesh(g, shoulder, flank, 1.6, 0.95, 0.7, { ry: seed * 1.3, sx: 1.2, sy: 0.75, sz: 0.95 });
-  placeMesh(g, shoulder, crest, -1.5, 0.75, -0.5, { ry: seed * 0.4, sx: 0.9, sy: 0.6, sz: 1.05 });
+  ctx.lib.track(calf);
+  placeMesh(g, spire, mat, 0, 2.15, 0, { receive: true, ry: seed * 0.15, sx: 1.15, sz: 0.82 });
+  placeMesh(g, shoulder, mat, 1.65, 0.85, 0.5, { receive: true, ry: 0.7, sx: 1.2, sz: 0.9 });
+  placeMesh(g, calf, mat, -1.45, 0.62, -0.35, { receive: true, ry: -0.5, sx: 1.05, sz: 0.85 });
   return { object: g };
 };
 
@@ -1238,6 +1301,12 @@ export const buildPropVisual = (lib: MaterialLibrary, p: PropDef, snowy: boolean
       break;
     case 'transformer_bank':
       visual = buildTransformerBank(ctx);
+      break;
+    case 'field_desk':
+      visual = buildFieldDesk(ctx);
+      break;
+    case 'bunk':
+      visual = buildBunk(ctx);
       break;
   }
   visual.object.position.set(p.x, p.floor * 4, p.z);

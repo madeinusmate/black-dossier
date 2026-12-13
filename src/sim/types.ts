@@ -86,7 +86,8 @@ export type SoundCategory =
   | 'explosion'
   | 'alarm'
   | 'sabotage'
-  | 'impact';
+  | 'impact'
+  | 'engine';
 
 export interface WeaponDef {
   id: string;
@@ -165,6 +166,7 @@ export interface DisguiseState {
 }
 
 export interface ActiveActionState {
+  bodyOrder?: BodyOrder;
   abilityId: string;
   label: string;
   targetEntityId: string | null;
@@ -216,6 +218,8 @@ export interface OperativeState {
   oxygen: number;
   /** Seconds spent submerged after the tank hit empty. */
   hypoxiaSec: number;
+  /** Remaining time on a ladder or stair. The floor changes when this hits zero. */
+  climbTimer: number;
   /** Inflatable boat this operative is sitting in. */
   aboardBoatId: string | null;
   path: PathNode[];
@@ -306,11 +310,15 @@ export interface EnemyState {
   patrolRevealed: boolean;
   uncertainPos: Vec3 | null;
   walkCycle: number;
+  /** Remaining time on a ladder or stair. The floor changes when this hits zero. */
+  climbTimer: number;
   bleedingEvidenceCount: number;
   perceptionOffset: number;
 }
 
 export interface PathNode {
+  waypoint?: boolean;
+  pace?: MoveMode;
   x: number;
   y: number;
   z: number;
@@ -394,7 +402,9 @@ export type PropKind =
   | 'ruined_wall'
   | 'stone_fountain'
   | 'tram_stop'
-  | 'transformer_bank';
+  | 'transformer_bank'
+  | 'field_desk'
+  | 'bunk';
 
 export type PropVisionBlock = 'none' | 'low' | 'full';
 
@@ -657,6 +667,19 @@ export interface SmokeCloud {
   ttl: number;
 }
 
+/** A can in the air. The noise and the smoke start when it lands, not when it leaves the hand. */
+export interface ThrownItem {
+  id: string;
+  kind: 'lure' | 'smoke';
+  from: Vec3;
+  to: Vec3;
+  floor: FloorId;
+  sourceId: string;
+  ttl: number;
+  maxTtl: number;
+  noiseRadius: number;
+}
+
 export interface ProjectileEffect {
   id: string;
   from: Vec3;
@@ -760,6 +783,8 @@ export interface RadioMessage {
   text: string;
   priority: 'info' | 'warning' | 'alert';
 }
+
+export type BodyOrder = Extract<OperativeCommand, { type: 'carry_body' | 'drop_body' | 'hide_body' | 'restrain' | 'loot_body' }>;
 
 export type OperativeCommand =
   | { type: 'move'; pos: Vec3; floor: FloorId; moveMode: MoveMode }
@@ -940,7 +965,6 @@ export interface MissionDefinition {
   briefing: {
     summary: string;
     historicalContext: string;
-    fictionalNotice: string;
     tacticalNotes: string[];
     primarySummary: string[];
     secondarySummary: string[];
@@ -1057,6 +1081,7 @@ export interface WorldState {
   sounds: SoundEvent[];
   remoteDevices: RemoteDevice[];
   smokeClouds: SmokeCloud[];
+  thrown: ThrownItem[];
   projectiles: ProjectileEffect[];
   explosions: ExplosionEffect[];
   objectives: ObjectiveState[];

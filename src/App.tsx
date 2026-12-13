@@ -46,6 +46,20 @@ export const App: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [showCampaignSummary, setShowCampaignSummary] = useState(false);
 
+  useEffect(() => {
+    if (!showManual && !showArchive && !showSettings) return;
+    const closeOverlay = (event: KeyboardEvent): void => {
+      if (event.code !== 'Escape' || event.repeat) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (showSettings) setShowSettings(false);
+      else if (showArchive) setShowArchive(false);
+      else setShowManual(false);
+    };
+    window.addEventListener('keydown', closeOverlay, true);
+    return () => window.removeEventListener('keydown', closeOverlay, true);
+  }, [showManual, showArchive, showSettings]);
+
   const audioRef = useRef<TacticalAudioEngine | null>(null);
   if (!audioRef.current) {
     audioRef.current = createTacticalAudioEngine(save.settings.audio);
@@ -252,6 +266,7 @@ export const App: React.FC = () => {
           key={`${activeMission.id}_${missionInstanceKey}`}
           mission={activeMission}
           squad={deployedSquad}
+          overlayOpen={showManual || showSettings}
           settings={save.settings}
           audio={audioRef.current!}
           restoreCheckpointCounter={restoreCheckpointCounter}

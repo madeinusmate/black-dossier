@@ -105,8 +105,6 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
       'Severny Station perches on an elevated snow plateau between a western basalt cliff ridge and a cracked frozen Barents fjord. A beacon-lit airstrip bisects the camp between the Quonset command hut and the circular open radome pad. Shut the telemetry grid down before the geodesic dome will stay destroyed. Snow hides a crawler and holds footprints for the dogs; fjord ice leaves no tracks but echoes every step. A Soviet polar trawler is frozen into the east ice beside the fuel silos. Extract through the north pine ravine.',
     historicalContext:
       'Through the late 1950s both blocs built Arctic radar and signals posts on the shortest polar flight paths. The DEW Line and the Soviet northern chain were the visible edge of that silent war.',
-    fictionalNotice:
-      'HISTORICAL NOTE: Polar early-warning radar was real. Operation WHITE SIGNAL, Severny Station and every person in it are fictional.',
     tacticalNotes: [
       'Snow keeps boot prints for patrolling dogs. Glacial fjord ice leaves no tracks, but footsteps carry much farther across it.',
       'The airstrip beacons and mast searchlight die with the generator Quonset on the fjord bank.',
@@ -449,6 +447,8 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
     prop('snowdrift', 98, 22, { scale: 1.25 }),
     prop('snowdrift', 38, 76, { scale: 1.1 }),
     // South & North pine ravines + western ridge forest
+    prop('field_desk', 37.6, 25.2, { rotation: 0 }),
+    prop('bunk', 56, 23.8, { rotation: Math.PI / 2 }),
     prop('snow_pine', 7, 108, { scale: 1.25, rotation: 0.4 }),
     prop('snow_pine', 16, 111, { scale: 1.1, rotation: 1.2 }),
     prop('snow_pine', 26, 113, { scale: 1.0, rotation: 2.1 }),

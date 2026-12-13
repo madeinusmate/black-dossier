@@ -4,6 +4,7 @@ import { applyTakedownToEnemy, spawnEvidence } from './evidence';
 import { angleBetweenXZ, angleDiff, clamp, dist2D, floorToY } from './math';
 import type { SeededRng } from './rng';
 import { emitSoundEvent } from './sound';
+import { updateThrownItems } from './thrown';
 import { hasLineOfSight, traceLineOfFire } from './vision';
 import type {
   EnemyState,
@@ -277,8 +278,8 @@ export const fireOperativeWeaponAtPoint = (
         from: muzzle,
         to: { x: victim.pos.x, y: floorToY(victim.floor) + (victim.bodyState === 'alive' ? 1.2 : 0.25), z: victim.pos.z },
         color: tracerColor,
-        ttl: 0.14,
-        maxTtl: 0.14,
+        ttl: 0.28,
+        maxTtl: 0.28,
         hit: true,
       });
       damageEnemy(world, victim, op.weapon.damage, op.pos, op.floor);
@@ -297,8 +298,8 @@ export const fireOperativeWeaponAtPoint = (
     from: muzzle,
     to: { x: impactX, y: impactY, z: impactZ },
     color: tracerColor,
-    ttl: 0.14,
-    maxTtl: 0.14,
+    ttl: 0.28,
+    maxTtl: 0.28,
     hit: false,
     impact: true,
   });
@@ -350,8 +351,8 @@ export const fireOperativeWeaponAtEnemy = (
       z: target.pos.z + (hit ? 0 : rng.range(-0.6, 0.6)),
     },
     color: op.weapon.suppressed ? '#a7f3d0' : '#fbbf24',
-    ttl: 0.14,
-    maxTtl: 0.14,
+    ttl: 0.28,
+    maxTtl: 0.28,
     hit,
   });
 
@@ -429,8 +430,8 @@ export const fireEnemyWeaponAtOperative = (
       z: target.pos.z + (hit ? 0 : rng.range(-0.7, 0.7)),
     },
     color: '#ef4444',
-    ttl: 0.14,
-    maxTtl: 0.14,
+    ttl: 0.28,
+    maxTtl: 0.28,
     hit,
   });
 
@@ -558,6 +559,8 @@ export const updateOverwatchAndCombatTimers = (
   dt: number,
   rng: SeededRng,
 ): void => {
+  // Cans land before the guards listen, so a throw is heard at the impact, not the hand.
+  updateThrownItems(world, dt);
   // Update projectiles and explosions
   for (let i = world.projectiles.length - 1; i >= 0; i--) {
     const p = world.projectiles[i]!;

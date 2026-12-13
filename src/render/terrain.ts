@@ -292,18 +292,19 @@ export const getTerrainField = (mission: MissionDefinition): TerrainField => {
 
   // Carve smooth organic seabed under water and crisp seawall step at shoreline
   if (hasWater) {
+    const contour = blurHeightField(shoreDist, cols, rows, 1, lockMask);
     for (let i = 0; i < n; i++) {
-      const sd = shoreDist[i]!;
+      const sd = shoreDist[i] = shoreDist[i]! * 0.15 + contour[i]! * 0.85;
       if (pierMask[i]) {
         // Piers sit cleanly above the water plane (water shader renders underneath them via depth/pilings)
         height[i] = 0.68;
       } else if (sd < 0) {
-        const depth = Math.min(2.6, 0.25 + (-sd) * 0.32);
+        const depth = Math.min(2.6, (-sd) * 0.32);
         height[i] = -depth;
       } else if (sd < 2.2 && !lockMask[i]) {
         // Gentle sloped rocky/granite seawall transition up from water level
         const t = smoothstep(0, 2.2, sd);
-        height[i] = Math.max(0.08, height[i]! * (0.38 + 0.62 * t));
+        height[i] = Math.max(0.14, height[i]! * (0.38 + 0.62 * t)) * Math.min(1, sd * 1.7);
       }
     }
   }

@@ -35,6 +35,23 @@ export const rotateTowards = (current: number, target: number, maxDelta: number)
   return normalizeAngle(current + Math.sign(diff) * maxDelta);
 };
 
+/**
+ * Radians of walk cycle per metre travelled.
+ * A stride frame is a quarter turn of that cycle, so a 4 m/s walk holds each picture
+ * long enough to read instead of buzzing through them.
+ */
+export const WALK_CYCLE_PER_METRE = 1.45;
+
+/** How long a floor change stays on the ladder or stair before the body arrives. */
+export const CLIMB_HOLD_SEC = 0.65;
+
+/** Full stride when the body faces the waypoint. A wide turn pivots almost in place. */
+export const strideScale = (turn: number): number => {
+  if (turn < 0.4) return 1;
+  if (turn > 1.15) return 0.08;
+  return 0.08 + 0.92 * ((1.15 - turn) / 0.75);
+};
+
 export const pointInRect = (
   px: number,
   pz: number,

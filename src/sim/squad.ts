@@ -1,5 +1,6 @@
 import { ABILITIES, getOperativeProfile } from '../data/roster';
 import { beginAbilityExecution, setOperativeFeedback, validateAbility } from './abilities';
+import { beginBodyAction, bodyOrderProblem, isBodyOrder } from './bodyActions';
 import {
   DIVE_OXYGEN_SEC,
   boardInflatableBoat,
@@ -19,24 +20,142 @@ import {
   getFloorZoneAt,
   isNearLowCover,
   isPointWalkableOnFloor,
+  isSegmentBlockedForMovement,
   recalculateZoneLighting,
   resolveWallPushout,
 } from './collision';
 import { WEAPON_BUSY_REASONS, damageOperative, fireOperativeWeaponAtPoint } from './combat';
 import { cleanEvidence, spawnEvidence } from './evidence';
-import { angleBetweenXZ, dist2D, floorToY, rotateTowards } from './math';
+import { angleBetweenXZ, angleDiff, CLIMB_HOLD_SEC, dist2D, floorToY, getDoorSegment, pointToSegmentDist, raySegmentIntersectionT, rotateTowards, segmentsIntersect, strideScale, WALK_CYCLE_PER_METRE } from './math';
 import { computeGroupDestinationOffsets, findMultiFloorPath } from './navigation';
 import type { SeededRng } from './rng';
-import { emitSoundEvent } from './sound';
+import { emitFootstep, emitSoundEvent } from './sound';
 import { hasLineOfSight } from './vision';
 import type {
+  DoorEntity,
   FloorId,
   MoveMode,
   OperativeCommand,
   OperativeState,
+  PathNode,
   Vec3,
   WorldState,
 } from './types';
+
+const pathTravel = (nodes: PathNode[]): number => {
+  let travelled = 0;
+  for (let i = 1; i < nodes.length; i++) {
+    travelled += dist2D(nodes[i - 1]!.x, nodes[i - 1]!.z, nodes[i]!.x, nodes[i]!.z);
+  }
+  return travelled;
+};
+
+/** A see-through fence crossed by the straight line. Stand on the near side instead of marching around the compound. */
+const standOffFence = (
+  world: WorldState,
+  from: Vec3,
+  goal: Vec3,
+  floor: FloorId,
+  canSwim: boolean,
+): Vec3 | null => {
+  const dx = goal.x - from.x;
+  const dz = goal.z - from.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 5) return null;
+  let nearest = Infinity;
+  let hitX = 0;
+  let hitZ = 0;
+  for (const wall of world.walls) {
+    if (wall.floor !== floor || wall.material !== 'fence' || !wall.blocksMovement || wall.blocksVision) continue;
+    const t = raySegmentIntersectionT(from.x, from.z, dx, dz, wall.x1, wall.z1, wall.x2, wall.z2);
+    if (t === null || t < 0.08 || t > 0.96 || t >= nearest) continue;
+    nearest = t;
+    hitX = from.x + dx * t;
+    hitZ = from.z + dz * t;
+  }
+  if (!Number.isFinite(nearest)) return null;
+  const ux = dx / len;
+  const uz = dz / len;
+  for (let back = 0.8; back <= 2.2; back += 0.35) {
+    const x = hitX - ux * back;
+    const z = hitZ - uz * back;
+    if (isPointWalkableOnFloor(world, x, z, floor, canSwim, 0.35)) {
+      return { x, y: floorToY(floor), z };
+    }
+  }
+  return null;
+};
+
+const firstDoorOnPath = (world: WorldState, path: PathNode[]): DoorEntity | null => {
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!;
+    const b = path[i]!;
+    if (a.floor !== b.floor) continue;
+    for (const door of world.doors) {
+      if (door.floor !== a.floor || door.state === 'locked') continue;
+      const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+      const crosses = segmentsIntersect(a.x, a.z, b.x, b.z, seg.x1, seg.z1, seg.x2, seg.z2);
+      const near = pointToSegmentDist(door.x, door.z, a.x, a.z, b.x, b.z) < 1.5;
+      if (crosses || near) return door;
+    }
+  }
+  return null;
+};
+
+const lockedDoorOnRoute = (
+  world: WorldState,
+  from: Vec3,
+  fromFloor: FloorId,
+  goal: Vec3,
+  goalFloor: FloorId,
+  canSwim: boolean,
+  role: OperativeState['role'],
+): DoorEntity | null => {
+  const path = findMultiFloorPath(world, from, fromFloor, goal, goalFloor, {
+    canSwim,
+    role,
+    canOpenUnlockedDoors: true,
+    allowLockedDoors: true,
+  });
+  if (!path || path.length < 2) return null;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!;
+    const b = path[i]!;
+    if (a.floor !== b.floor) continue;
+    for (const door of world.doors) {
+      if (door.state !== 'locked' || door.floor !== a.floor) continue;
+      const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+      const crosses = segmentsIntersect(a.x, a.z, b.x, b.z, seg.x1, seg.z1, seg.x2, seg.z2);
+      const near = pointToSegmentDist(door.x, door.z, a.x, a.z, b.x, b.z) < 1.6;
+      if (crosses || near) return door;
+    }
+  }
+  return null;
+};
+
+/** The route a ground click would walk, drawn before the order exists. Does not touch the operative. */
+export const previewMovePath = (
+  world: WorldState,
+  op: OperativeState,
+  goal: Vec3,
+  goalFloor: FloorId,
+  moveMode: MoveMode,
+  fromTail = false,
+): PathNode[] | null => {
+  if (!op.alive || op.extracted || op.aboardBoatId) return null;
+  const tail = fromTail && op.pathIndex < op.path.length ? op.path.at(-1) : undefined;
+  const origin = tail ?? op.pos;
+  const floor = tail?.floor ?? op.floor;
+  const path = findMultiFloorPath(world, origin, floor, goal, goalFloor, {
+    canSwim: navCanTraverseWater(op),
+    role: op.role,
+    canOpenUnlockedDoors: true,
+    countRequest: false,
+  });
+  if (!path || path.length === 0) return null;
+  for (const node of path) node.pace = moveMode;
+  return path;
+};
 
 export const selectOperatives = (
   world: WorldState,
@@ -44,6 +163,7 @@ export const selectOperatives = (
   additive = false,
 ): void => {
   const idSet = new Set(ids);
+  if (ids.length && !world.operatives.some((op) => idSet.has(op.id) && op.alive && !op.extracted)) return;
   for (let i = 0; i < world.operatives.length; i++) {
     const op = world.operatives[i];
     if (!op) continue;
@@ -61,13 +181,13 @@ export const selectOperatives = (
   }
 };
 
-export const assignControlGroup = (world: WorldState, groupNum: number): void => {
+export const assignControlGroup = (world: WorldState, groupNum: number): boolean => {
   const selectedIds = world.operatives
     .filter((o) => o.selected && o.alive && !o.extracted)
     .map((o) => o.id);
-  if (selectedIds.length > 0) {
-    world.controlGroups[groupNum] = selectedIds;
-  }
+  if (!selectedIds.length) return false;
+  world.controlGroups[groupNum] = selectedIds;
+  return true;
 };
 
 export const recallControlGroup = (world: WorldState, groupNum: number): boolean => {
@@ -85,12 +205,13 @@ export const recallControlGroup = (world: WorldState, groupNum: number): boolean
 export const toggleStanceForSelected = (world: WorldState): void => {
   const selected = world.operatives.filter((o) => o.selected && o.alive && !o.extracted);
   if (selected.length === 0) return;
-  const anyStanding = selected.some((o) => o.stance === 'standing');
+  const anyStanding = selected.some((op) => op.stance === 'standing' && !op.carryingBodyId && !op.drivingVehicleId && !op.aboardBoatId && !op.activeAction?.bodyOrder);
   const next = anyStanding ? 'prone' : 'standing';
   for (let i = 0; i < selected.length; i++) {
     const op = selected[i]!;
     // A carried body has to be put down before lying flat
-    if (next === 'prone' && op.carryingBodyId) {
+    if (op.activeAction?.bodyOrder || op.drivingVehicleId || op.aboardBoatId) continue;
+    if (op.carryingBodyId) {
       setOperativeFeedback(op, 'Put the body down first');
       continue;
     }
@@ -104,6 +225,7 @@ export const cancelOperativeCommand = (op: OperativeState): void => {
   op.pathIndex = 0;
   op.targetPos = null;
   op.targetFloor = null;
+  op.climbTimer = 0;
   op.pendingCommand = null;
   op.activeAction = null;
   op.overwatch = null;
@@ -116,7 +238,7 @@ const getCommandApproachPosition = (
 ): { pos: Vec3; floor: FloorId; stopDist: number } | null => {
   switch (cmd.type) {
     case 'move':
-      return { pos: cmd.pos, floor: cmd.floor, stopDist: 0.3 };
+      return { pos: cmd.pos, floor: cmd.floor, stopDist: 0.001 };
     case 'fire_at':
       // Shooting never walks: the operative fires from where he stands
       return { pos: op.pos, floor: op.floor, stopDist: Infinity };
@@ -126,10 +248,10 @@ const getCommandApproachPosition = (
     case 'carry_body': {
       const e = world.enemies.find((en) => en.id === cmd.targetEnemyId);
       if (!e) return null;
-      return { pos: e.pos, floor: e.floor, stopDist: 1.6 };
+      return { pos: e.pos, floor: e.floor, stopDist: cmd.type === 'takedown' ? 1.6 : 1.25 };
     }
     case 'drop_body':
-      return { pos: cmd.pos, floor: cmd.floor, stopDist: 0.4 };
+      return { pos: cmd.pos, floor: cmd.floor, stopDist: 1.05 };
     case 'hide_body':
     case 'interact': {
       const inter = world.interactables.find((it) => it.id === cmd.interactableId);
@@ -195,10 +317,40 @@ export const issueOperativeCommand = (
   world: WorldState,
   op: OperativeState,
   cmd: OperativeCommand,
+  mode: 'replace' | 'append' | 'stage' = 'replace',
 ): boolean => {
   if (!op.alive || op.extracted) return false;
 
   let order = cmd;
+  const staged = world.syncPlan?.slots.some((slot) => slot.operativeId === op.id);
+  if (mode === 'append' && (order.type !== 'move' || staged || op.aboardBoatId || op.activeAction || (op.pendingCommand && op.pendingCommand.type !== 'move'))) {
+    setOperativeFeedback(op, 'Queue waypoints on a movement order only');
+    return false;
+  }
+  if (mode === 'stage' && (op.aboardBoatId || (order.type === 'vehicle' && order.action === 'exit'))) {
+    setOperativeFeedback(op, 'Leave sync mode to disembark or steer');
+    return false;
+  }
+  if (op.drivingVehicleId && order.type !== 'move' && !(order.type === 'vehicle' && order.action === 'exit' && order.vehicleId === op.drivingVehicleId)) {
+    setOperativeFeedback(op, 'Exit the vehicle first');
+    return false;
+  }
+  if (order.type === 'interact' && op.carryingBodyId) {
+    const { interactableId } = order;
+    const spot = world.interactables.find((item) => item.id === interactableId);
+    if (spot?.type === 'hiding_spot') order = { type: 'hide_body', interactableId: spot.id };
+  }
+  if (isBodyOrder(order)) {
+    const reason = bodyOrderProblem(world, op, order);
+    if (reason) {
+      setOperativeFeedback(op, reason);
+      return false;
+    }
+  }
+  if (op.carryingBodyId && (order.type === 'extract' || (order.type === 'vehicle' && order.action === 'drive'))) {
+    setOperativeFeedback(op, 'Put the body down first');
+    return false;
+  }
   if (order.type === 'ability' && order.abilityId === 'deploy_boat' && order.targetPos) {
     const open = op.inWater && operativeMayEnterWater(op);
     const spot = resolveBoatLaunch(world, order.targetPos, op.pos, open, true);
@@ -242,16 +394,11 @@ export const issueOperativeCommand = (
     }
   }
 
-  // Cancel previous command (PRD 8.2: one command at a time, replacement supported)
-  cancelOperativeCommand(op);
-
-  if (order.type === 'move') {
-    op.moveMode = order.moveMode;
-  }
-
   // Vehicle exit command
   if (order.type === 'vehicle' && order.action === 'exit') {
     if (op.drivingVehicleId) {
+      if (staged) cancelSyncAction(world);
+      cancelOperativeCommand(op);
       const veh = world.vehicles.find((v) => v.id === op.drivingVehicleId);
       if (veh) {
         veh.driverOperativeId = null;
@@ -272,23 +419,23 @@ export const issueOperativeCommand = (
     return false;
   }
 
-  op.pendingCommand = order;
-
-  const dist = dist2D(op.pos.x, op.pos.z, approach.pos.x, approach.pos.z);
-  const alreadyInRange =
-    op.floor === approach.floor && dist <= approach.stopDist;
-
-  if (alreadyInRange) {
-    op.path = [];
-    op.pathIndex = 0;
-    return true;
+  const tail = mode === 'append' && op.pathIndex < op.path.length ? op.path.at(-1) : undefined;
+  if (tail && op.path.slice(op.pathIndex).filter((node) => node.waypoint).length >= 11) {
+    setOperativeFeedback(op, 'Route full · 12 destinations');
+    return false;
   }
+  const origin = tail ?? op.pos;
+  const floor = tail?.floor ?? op.floor;
+  const straight = dist2D(origin.x, origin.z, approach.pos.x, approach.pos.z);
+  const alreadyInRange = floor === approach.floor && straight <= approach.stopDist &&
+    (!isBodyOrder(order) || !isSegmentBlockedForMovement(world, origin.x, origin.z, approach.pos.x, approach.pos.z, floor));
+  if (tail && alreadyInRange) return true;
 
   const swim = navCanTraverseWater(op);
-  const path = findMultiFloorPath(
+  const path = alreadyInRange ? [] : findMultiFloorPath(
     world,
-    op.pos,
-    op.floor,
+    origin,
+    floor,
     approach.pos,
     approach.floor,
     {
@@ -298,11 +445,19 @@ export const issueOperativeCommand = (
     },
   );
 
-  if (!path || path.length === 0) {
-    op.pendingCommand = null;
+  if (!path || (!alreadyInRange && path.length === 0)) {
+    if (order.type === 'move') {
+      const locked = lockedDoorOnRoute(world, origin, floor, approach.pos, approach.floor, swim, op.role);
+      if (locked) {
+        const reason = `${locked.name} is locked.`;
+        setOperativeFeedback(op, reason);
+        world.events.push({ type: 'feedback', entityId: op.id, text: `${op.codename}: ${reason}` });
+        return false;
+      }
+    }
     let reason = 'Destination unreachable (locked door or blocked path)';
     if (!swim) {
-      const byWater = findMultiFloorPath(world, op.pos, op.floor, approach.pos, approach.floor, {
+      const byWater = findMultiFloorPath(world, origin, floor, approach.pos, approach.floor, {
         canSwim: true,
         role: op.role,
         canOpenUnlockedDoors: true,
@@ -322,10 +477,44 @@ export const issueOperativeCommand = (
     return false;
   }
 
-  op.path = path;
-  op.pathIndex = 0;
-  op.targetPos = { ...approach.pos };
+  let chosen = path;
+  let target = approach.pos;
+  if (order.type === 'move' && floor === approach.floor && straight < 48 && pathTravel(path) > straight * 2.4) {
+    const beside = standOffFence(world, origin, approach.pos, floor, swim);
+    if (beside) {
+      const alongWire = findMultiFloorPath(world, origin, floor, beside, floor, {
+        canSwim: swim,
+        role: op.role,
+        canOpenUnlockedDoors: true,
+      });
+      if (alongWire && alongWire.length > 0 && pathTravel(alongWire) < pathTravel(path) * 0.55) {
+        chosen = alongWire;
+        target = beside;
+        setOperativeFeedback(op, 'The wire is in the way.');
+      }
+    }
+  }
+
+  if (order.type === 'move') {
+    for (const node of chosen) node.pace = order.moveMode;
+  }
+  if (tail) {
+    tail.waypoint = true;
+    op.path = op.path.slice(op.pathIndex).concat(chosen);
+    op.pathIndex = 0;
+  } else {
+    if (staged && mode !== 'stage') cancelSyncAction(world);
+    cancelOperativeCommand(op);
+    op.moveMode = order.type === 'move' ? order.moveMode : 'walk';
+    op.path = chosen;
+  }
+  op.pendingCommand = order;
+  op.targetPos = { ...target };
   op.targetFloor = approach.floor;
+  if (order.type === 'move' && target === approach.pos) {
+    const doorway = firstDoorOnPath(world, chosen);
+    if (doorway) setOperativeFeedback(op, `Through ${doorway.name}.`);
+  }
   return true;
 };
 
@@ -335,6 +524,7 @@ export const issueGroupMoveCommand = (
   pos: Vec3,
   floor: FloorId,
   moveMode: MoveMode,
+  mode: 'replace' | 'append' | 'stage' = 'replace',
 ): boolean => {
   const ops = operativeIds
     .map((id) => world.operatives.find((o) => o.id === id))
@@ -348,7 +538,7 @@ export const issueGroupMoveCommand = (
 
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i]!;
-    if (op.aboardBoatId) {
+    if (op.aboardBoatId && mode === 'replace') {
       if (steeredBoats.has(op.aboardBoatId)) continue;
       steeredBoats.add(op.aboardBoatId);
       if (steerInflatable(world, op, pos, floor)) anySucceeded = true;
@@ -364,7 +554,8 @@ export const issueGroupMoveCommand = (
       ? candidate
       : { x: pos.x, y: floorToY(floor), z: pos.z };
 
-    if (issueOperativeCommand(world, op, { type: 'move', pos: dest, floor, moveMode })) {
+    const command = { type: 'move', pos: dest, floor, moveMode } as const;
+    if (mode === 'stage' ? stageSyncAction(world, op.id, command) : issueOperativeCommand(world, op, command, mode)) {
       anySucceeded = true;
     }
   }
@@ -379,6 +570,9 @@ export const stageSyncAction = (
 ): boolean => {
   const op = world.operatives.find((o) => o.id === operativeId);
   if (!op || !op.alive || op.extracted) return false;
+  if (!issueOperativeCommand(world, op, command, 'stage')) return false;
+  const stagedOrder = op.pendingCommand ?? command;
+  op.pendingCommand = null;
 
   if (!world.syncPlan || world.syncPlan.state === 'cancelled' || world.syncPlan.state === 'failed') {
     world.syncPlan = {
@@ -394,7 +588,7 @@ export const stageSyncAction = (
   const existingIdx = world.syncPlan.slots.findIndex((s) => s.operativeId === operativeId);
   const slot = {
     operativeId,
-    command,
+    command: stagedOrder,
     ready: false,
     statusReason: 'Moving into position',
   };
@@ -405,33 +599,7 @@ export const stageSyncAction = (
   }
   world.syncPlan.state = 'staging';
 
-  // Command operative to move into range WITHOUT executing yet
-  const approach = getCommandApproachPosition(world, op, command);
-  if (!approach) {
-    slot.statusReason = 'Invalid target';
-    return false;
-  }
-
-  const d = dist2D(op.pos.x, op.pos.z, approach.pos.x, approach.pos.z);
-  if (op.floor !== approach.floor || d > approach.stopDist) {
-    const path = findMultiFloorPath(world, op.pos, op.floor, approach.pos, approach.floor, {
-      canSwim: navCanTraverseWater(op),
-      role: op.role,
-      canOpenUnlockedDoors: true,
-    });
-    if (!path) {
-      slot.statusReason = 'Route blocked';
-      world.syncPlan.state = 'failed';
-      world.syncPlan.failReason = `${op.codename} cannot reach synchronized action point`;
-      return false;
-    }
-    op.path = path;
-    op.pathIndex = 0;
-    op.pendingCommand = null;
-  } else {
-    op.path = [];
-    op.pathIndex = 0;
-    op.pendingCommand = null;
+  if (stagedOrder.type === 'move' || !op.path.length) {
     slot.ready = true;
     slot.statusReason = 'Ready';
   }
@@ -440,10 +608,25 @@ export const stageSyncAction = (
   return true;
 };
 
+export const releaseSingleSync = (world: WorldState): boolean => {
+  const slot = world.syncPlan?.slots[0];
+  if (!slot || world.syncPlan?.slots.length !== 1) return false;
+  const op = world.operatives.find((peer) => peer.id === slot.operativeId);
+  if (!op || !op.alive || op.extracted) return false;
+  op.pendingCommand = slot.command;
+  world.syncPlan = null;
+  setOperativeFeedback(op, 'Order released');
+  return true;
+};
+
 export const cancelSyncAction = (world: WorldState, reason = 'Cancelled by commander'): void => {
   if (!world.syncPlan) return;
-  world.syncPlan.state = 'cancelled';
-  world.syncPlan.failReason = reason;
+  for (const slot of world.syncPlan.slots) {
+    const op = world.operatives.find((peer) => peer.id === slot.operativeId);
+    if (!op || !op.alive || op.extracted) continue;
+    cancelOperativeCommand(op);
+    setOperativeFeedback(op, reason);
+  }
   world.syncPlan = null;
 };
 
@@ -460,19 +643,18 @@ export const updateSyncPlan = (world: WorldState, rng: SeededRng): void => {
       plan.state = 'failed';
       plan.failReason = `${op?.codename ?? 'Operative'} incapacitated before sync execution`;
       world.events.push({ type: 'feedback', text: `SYNC ABORTED: ${plan.failReason}` });
-      if (!plan.allowPartial) {
-        world.syncPlan = null;
-        return;
-      }
-      continue;
+      cancelSyncAction(world, plan.failReason);
+      return;
     }
 
+    if (slot.command.type === 'move') continue;
+
     const approach = getCommandApproachPosition(world, op, slot.command);
-    if (!approach) {
+    if (!approach || (isBodyOrder(slot.command) && bodyOrderProblem(world, op, slot.command))) {
       plan.state = 'failed';
       plan.failReason = `Target invalidated for ${op.codename}`;
       world.events.push({ type: 'feedback', text: `SYNC ABORTED: ${plan.failReason}` });
-      world.syncPlan = null;
+      cancelSyncAction(world, plan.failReason);
       return;
     }
 
@@ -490,13 +672,15 @@ export const updateSyncPlan = (world: WorldState, rng: SeededRng): void => {
         plan.state = 'failed';
         plan.failReason = `${op.codename}: ${val.reason}`;
         world.events.push({ type: 'feedback', text: `SYNC ABORTED: ${plan.failReason}` });
-        world.syncPlan = null;
+        cancelSyncAction(world, plan.failReason);
         return;
       }
     }
 
     const dist = dist2D(op.pos.x, op.pos.z, approach.pos.x, approach.pos.z);
-    if (op.floor === approach.floor && dist <= approach.stopDist + 0.4) {
+    const handling = isBodyOrder(slot.command);
+    if (op.floor === approach.floor && dist <= approach.stopDist + (handling ? 0 : 0.35) &&
+        (!handling || !isSegmentBlockedForMovement(world, op.pos.x, op.pos.z, approach.pos.x, approach.pos.z, op.floor))) {
       op.path = [];
       op.pathIndex = 0;
       // An aimed shot waits until the target is in the clear
@@ -516,6 +700,10 @@ export const updateSyncPlan = (world: WorldState, rng: SeededRng): void => {
       slot.ready = true;
       slot.statusReason = 'READY';
     } else {
+      if (op.pathIndex >= op.path.length) {
+        cancelSyncAction(world, `${op.codename}: target moved out of reach`);
+        return;
+      }
       slot.ready = false;
       slot.statusReason = 'Approaching';
       allReady = false;
@@ -529,7 +717,8 @@ export const updateSyncPlan = (world: WorldState, rng: SeededRng): void => {
       const slot = plan.slots[i]!;
       const op = world.operatives.find((o) => o.id === slot.operativeId);
       if (op && op.alive) {
-        executeImmediateCommand(world, op, slot.command, rng);
+        if (slot.command.type === 'move') op.pendingCommand = slot.command;
+        else executeImmediateCommand(world, op, slot.command, rng);
       }
     }
     world.events.push({
@@ -573,86 +762,14 @@ const executeImmediateCommand = (
       break;
     }
 
-    case 'restrain': {
-      const enemy = world.enemies.find((e) => e.id === cmd.targetEnemyId);
-      if (enemy && enemy.bodyState === 'unconscious') {
-        enemy.restrained = true;
-        setOperativeFeedback(op, `Restrained ${enemy.name} (will not recover)`);
-      }
+    case 'restrain':
+    case 'loot_body':
+    case 'carry_body':
+    case 'drop_body':
+    case 'hide_body':
       op.pendingCommand = null;
+      beginBodyAction(world, op, cmd);
       break;
-    }
-
-    case 'loot_body': {
-      const enemy = world.enemies.find((e) => e.id === cmd.targetEnemyId);
-      if (enemy && enemy.bodyState !== 'alive' && !enemy.looted) {
-        enemy.looted = true;
-        op.reserveAmmo += enemy.lootAmmo;
-        let msg = `Collected +${enemy.lootAmmo} ammo`;
-        if (enemy.intelId && !world.stats.intelRecoveredIds.includes(enemy.intelId)) {
-          world.stats.intelRecoveredIds.push(enemy.intelId);
-          msg += ' + Intel dossier!';
-          world.events.push({ type: 'intel', pos: enemy.pos, floor: enemy.floor, text: 'Recovered enemy intelligence!' });
-        }
-        setOperativeFeedback(op, msg);
-      }
-      op.pendingCommand = null;
-      break;
-    }
-
-    case 'carry_body': {
-      const enemy = world.enemies.find((e) => e.id === cmd.targetEnemyId);
-      if (enemy && enemy.bodyState !== 'alive' && !enemy.carriedByOperativeId && !op.carryingBodyId) {
-        op.stance = 'standing';
-        op.carryingBodyId = enemy.id;
-        enemy.carriedByOperativeId = op.id;
-        enemy.hiddenInId = null;
-        setOperativeFeedback(
-          op,
-          op.role === 'green_beret'
-            ? `Carrying ${enemy.name} (fast haul)`
-            : `Carrying ${enemy.name} (reduced speed)`,
-        );
-      }
-      op.pendingCommand = null;
-      break;
-    }
-
-    case 'drop_body': {
-      if (op.carryingBodyId) {
-        const enemy = world.enemies.find((e) => e.id === op.carryingBodyId);
-        if (enemy) {
-          enemy.carriedByOperativeId = null;
-          enemy.pos = { x: op.pos.x, y: floorToY(op.floor), z: op.pos.z };
-          enemy.floor = op.floor;
-        }
-        op.carryingBodyId = null;
-        setOperativeFeedback(op, 'Body placed on ground');
-      }
-      op.pendingCommand = null;
-      break;
-    }
-
-    case 'hide_body': {
-      const spot = world.interactables.find((it) => it.id === cmd.interactableId);
-      if (spot && spot.type === 'hiding_spot' && op.carryingBodyId) {
-        if (spot.hiddenBodyIds.length < spot.capacity) {
-          const enemy = world.enemies.find((e) => e.id === op.carryingBodyId);
-          if (enemy) {
-            enemy.carriedByOperativeId = null;
-            enemy.hiddenInId = spot.id;
-            enemy.pos = { ...spot.pos };
-            spot.hiddenBodyIds.push(enemy.id);
-            op.carryingBodyId = null;
-            setOperativeFeedback(op, `Concealed body in ${spot.name}`);
-          }
-        } else {
-          setOperativeFeedback(op, `${spot.name} is full`);
-        }
-      }
-      op.pendingCommand = null;
-      break;
-    }
 
     case 'door': {
       const door = world.doors.find((d) => d.id === cmd.doorId);
@@ -765,6 +882,10 @@ const executeImmediateCommand = (
         }
         case 'radio_console':
         case 'alarm_panel': {
+          if (inter.state === 'inactive') {
+            setOperativeFeedback(op, `${inter.name} already inactive`);
+            break;
+          }
           inter.state = 'inactive';
           world.radioDisabled = true;
           spawnEvidence(world, 'damaged_infra', inter.pos, inter.floor);
@@ -817,7 +938,9 @@ const executeImmediateCommand = (
           break;
         }
         if (cmd.action === 'sabotage') {
-          if (op.role === 'engineer' || op.role === 'sapper') {
+          if (veh.state === 'sabotaged' || veh.state === 'destroyed') {
+            setOperativeFeedback(op, `${veh.name} already disabled`);
+          } else if (op.role === 'engineer' || op.role === 'sapper') {
             veh.state = 'sabotaged';
             spawnEvidence(world, 'damaged_infra', veh.pos, veh.floor);
             setOperativeFeedback(op, `Sabotaged ${veh.name}`);
@@ -892,13 +1015,8 @@ export const updateOperatives = (
       if (rem > 0) op.abilityCooldowns[abId] = Math.max(0, rem - dt);
     }
 
-    // Active channeled action progress
     if (op.activeAction) {
       op.activeAction.elapsed += dt;
-      if (op.activeAction.elapsed >= op.activeAction.duration) {
-        // Defer completion through abilities helper imported above
-        // (handled inside engine step to avoid circular ref)
-      }
       continue;
     }
 
@@ -914,40 +1032,58 @@ export const updateOperatives = (
     const profile = getOperativeProfile(op.role);
 
     // Follow movement path
-    if (op.pathIndex < op.path.length) {
+    const holdingMove = world.syncPlan?.slots.some((slot) => slot.operativeId === op.id && slot.command.type === 'move');
+    if (!holdingMove && op.pathIndex < op.path.length) {
       const wp = op.path[op.pathIndex]!;
+      if (wp.pace) op.moveMode = wp.pace;
       // Prone operatives always crawl, even when ordered to run
       const running = op.moveMode === 'run' && op.stance !== 'prone';
+      const driving = Boolean(op.drivingVehicleId);
       const speedBase = running ? profile.runSpeed : profile.walkSpeed;
       const stanceMult = op.stance === 'prone' ? 0.42 : 1.0;
       const carryMult = op.carryingBodyId ? profile.carrySpeedMultiplier : 1.0;
       const waterMult = op.inWater ? 0.65 : 1.0;
-      const speed = speedBase * stanceMult * carryMult * waterMult;
+      // A truck keeps rolling, slower than a man on foot.
+      const driveMult = driving ? 0.78 : 1;
+      const speed = speedBase * stanceMult * carryMult * waterMult * driveMult;
 
       // Auto-open unlocked closed doors along path
       const nearbyDoor = findBlockingDoorNear(world, op.pos.x, op.pos.z, op.floor, 1.35);
-      if (nearbyDoor && nearbyDoor.state === 'closed') {
+      const segment = nearbyDoor && nearbyDoor.state === 'closed'
+        ? getDoorSegment(nearbyDoor.x, nearbyDoor.z, nearbyDoor.orientation, nearbyDoor.width) : null;
+      if (nearbyDoor && segment && wp.floor === op.floor && segmentsIntersect(op.pos.x, op.pos.z, wp.x, wp.z, segment.x1, segment.z1, segment.x2, segment.z2)) {
         nearbyDoor.state = 'open';
         world.events.push({ type: 'door', pos: { x: nearbyDoor.x, y: floorToY(nearbyDoor.floor), z: nearbyDoor.z }, floor: nearbyDoor.floor });
       }
 
-      // Floor link jump when reaching a link node
+      // Stay on the ladder or stair for a beat, then arrive on the other floor.
       if (wp.floor !== op.floor) {
-        op.floor = wp.floor;
-        op.pos.x = wp.x;
-        op.pos.y = floorToY(wp.floor);
-        op.pos.z = wp.z;
-        op.pathIndex += 1;
+        if (op.climbTimer <= 0) op.climbTimer = CLIMB_HOLD_SEC;
+        op.climbTimer -= dt;
+        op.facing = rotateTowards(op.facing, angleBetweenXZ(op.pos.x, op.pos.z, wp.x, wp.z), 8 * dt);
+        op.walkCycle += dt * 2.4;
+        if (op.climbTimer <= 0) {
+          op.climbTimer = 0;
+          op.floor = wp.floor;
+          op.pos.x = wp.x;
+          op.pos.y = floorToY(wp.floor);
+          op.pos.z = wp.z;
+          op.pathIndex += 1;
+        }
       } else {
         const dx = wp.x - op.pos.x;
         const dz = wp.z - op.pos.z;
         const dist = Math.hypot(dx, dz);
 
-        if (dist <= 0.28) {
-          op.pathIndex += 1;
-        } else {
-          let vx = (dx / dist) * speed;
-          let vz = (dz / dist) * speed;
+        if (dist > 0.001) {
+          // A wide heading change pivots in place. A truck keeps rolling and yaws more slowly.
+          const heading = angleBetweenXZ(0, 0, dx, dz);
+          const stride = driving
+            ? Math.max(0.7, strideScale(angleDiff(op.facing, heading)))
+            : strideScale(angleDiff(op.facing, heading));
+          const step = Math.min(dist, speed * dt * stride);
+          let mx = (dx / dist) * step;
+          let mz = (dz / dist) * step;
 
           // Local steering / separation from other operatives so groups don't deadlock in doorways (PRD 18.6)
           for (let j = 0; j < world.operatives.length; j++) {
@@ -958,43 +1094,56 @@ export const updateOperatives = (
             const sx = op.pos.x - other.pos.x;
             const sz = op.pos.z - other.pos.z;
             const sDist = Math.hypot(sx, sz);
-            if (sDist > 0.01 && sDist < 0.92) {
-              const push = ((0.92 - sDist) / 0.92) * 2.2;
-              vx += (sx / sDist) * push;
-              vz += (sz / sDist) * push;
+            if (dist > step && sDist > 0.01 && sDist < 0.92) {
+              const push = ((0.92 - sDist) / 0.92) * Math.min(step * 0.74, 2.2 * dt) * Math.min(1, dist);
+              mx += (sx / sDist) * push;
+              mz += (sz / sDist) * push;
             }
           }
 
-          const nextX = op.pos.x + vx * dt;
-          const nextZ = op.pos.z + vz * dt;
-          const resolved = resolveWallPushout(world, nextX, nextZ, op.floor);
+          const prevX = op.pos.x;
+          const prevZ = op.pos.z;
+          const resolved = resolveWallPushout(world, op.pos.x + mx, op.pos.z + mz, op.floor);
           op.pos.x = resolved.x;
           op.pos.z = resolved.z;
           op.pos.y = floorToY(op.floor);
 
-          const targetFacing = angleBetweenXZ(0, 0, dx, dz);
-          op.facing = rotateTowards(op.facing, targetFacing, 9.5 * dt);
-          op.walkCycle += speed * dt * 2.6;
-
-          // Footsteps. A diver under the surface is silent. Packed ice is louder than snow and leaves no track.
-          const zone = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
-          const onIce = zone?.surface === 'ice';
-          const steppingWater = zone?.surface === 'water';
-          if (!steppingWater && running && world.tick % 14 === 0) {
-            emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, onIce ? 13.5 : 9.0, onIce ? 1 : 0.85);
-          } else if (!steppingWater && !running && op.stance === 'standing' && world.tick % 24 === 0) {
-            emitSoundEvent(world, op.id, 'player', 'footstep', op.pos, op.floor, onIce ? 6.5 : 3.8, onIce ? 0.7 : 0.48);
-          }
-
-          // Footprints on snow. Packed ice shows the walker, and a diver leaves bubbles rather than a trail on the bottom.
-          if (zone && zone.surface === 'snow') {
-            op.footprintAccum += speed * dt;
+          const turn = angleDiff(op.facing, heading);
+          const turnRate = driving ? 1.7 : 8 + Math.min(1, turn) * 14;
+          op.facing = rotateTowards(op.facing, heading, turnRate * dt);
+          const prevCycle = op.walkCycle;
+          const moved = Math.hypot(op.pos.x - prevX, op.pos.z - prevZ);
+          op.walkCycle += moved * WALK_CYCLE_PER_METRE;
+          if (dist <= step) op.pathIndex += 1;
+          const zoneNow = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
+          if (zoneNow?.surface === 'snow' && !driving) {
+            op.footprintAccum += moved;
             if (op.footprintAccum >= 1.5) {
-              op.footprintAccum = 0;
+              op.footprintAccum -= 1.5;
               spawnEvidence(world, 'footprint', op.pos, op.floor);
             }
           }
+          const foot = Math.PI / 2;
+          const submerged = zoneNow?.surface === 'water' && op.divingKitEquipped;
+          if (
+            moved > 0.002 &&
+            Math.floor(op.walkCycle / foot) !== Math.floor(prevCycle / foot) &&
+            !submerged &&
+            !driving &&
+            (running || op.stance === 'standing')
+          ) {
+            emitFootstep(world, op.id, 'player', op.pos, op.floor, running);
+          }
+          if (driving && moved > 0.002) {
+            const recent = world.sounds.some(
+              (s) => s.category === 'engine' && s.sourceId === op.id && world.tick - s.tick < 12,
+            );
+            if (!recent) emitSoundEvent(world, op.id, 'player', 'engine', op.pos, op.floor, 24, 0.9, 'engine');
+          }
+        } else {
+          op.pathIndex += 1;
         }
+
       }
     }
 
@@ -1055,9 +1204,10 @@ export const updateOperatives = (
         op.pendingCommand = null;
       } else {
         const dist = dist2D(op.pos.x, op.pos.z, approach.pos.x, approach.pos.z);
-        const reached =
-          (op.floor === approach.floor && dist <= approach.stopDist + 0.35) ||
-          op.pathIndex >= op.path.length;
+        const bodyTask = isBodyOrder(op.pendingCommand);
+        const reached = op.pathIndex >= op.path.length || (op.pendingCommand.type !== 'move' &&
+          op.floor === approach.floor && dist <= approach.stopDist + (bodyTask ? 0 : 0.35) &&
+          (!bodyTask || !isSegmentBlockedForMovement(world, op.pos.x, op.pos.z, approach.pos.x, approach.pos.z, op.floor)));
         if (reached) {
           op.path = [];
           op.pathIndex = 0;

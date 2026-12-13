@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { UiSound } from '../audio/audioEngine';
-import { ABILITIES, GADGET_CATALOG, OPERATIVE_ROSTER } from '../data/roster';
+import { ABILITIES, GADGET_CATALOG, OPERATIVE_ROSTER, fieldKitFor, getOperativeProfile } from '../data/roster';
 import { artUrl, assetUrl, portraitUrl } from '../render/assets';
 import { assignDropZones, nextDropZoneFor } from '../sim/deployment';
 import type { SquadDeploySpec } from '../sim/engine';
 import type { GadgetId, MissionDefinition, OperativeProfile, OperativeRole } from '../sim/types';
 import { ABILITY_ICON, GADGET_ICON, HudRound, PxIcon, PxWeapon, px, type PxIconName } from './hud/pxAssets';
+import './CampaignDesk.css';
 
 interface MissionBriefingProps {
   mission: MissionDefinition;
@@ -15,6 +16,19 @@ interface MissionBriefingProps {
   initialTab?: 'briefing' | 'squad';
 }
 
+const ROLE_TITLES: Record<OperativeRole, string> = {
+  green_beret: 'Green Beret',
+  marine: 'Marine',
+  sniper: 'Sniper',
+  sapper: 'Sapper',
+  spy: 'Spy',
+  engineer: 'Engineer',
+  radio_operator: 'Radio Operator',
+  medic: 'Medic',
+  weapons_specialist: 'Weapons Specialist',
+  recon: 'Recon',
+};
+
 const useTypewriter = (text: string, speed: number, onType?: () => void): [string, boolean, () => void] => {
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -23,7 +37,7 @@ const useTypewriter = (text: string, speed: number, onType?: () => void): [strin
   useEffect(() => {
     if (count >= text.length) return;
     const id = window.setTimeout(() => {
-      setCount((c) => Math.min(text.length, c + 2));
+      setCount((current) => Math.min(text.length, current + 2));
       if (count % 6 === 0) onType?.();
     }, speed);
     return () => window.clearTimeout(id);
@@ -31,7 +45,6 @@ const useTypewriter = (text: string, speed: number, onType?: () => void): [strin
   return [text.slice(0, count), count >= text.length, () => setCount(text.length)];
 };
 
-/** Quartermaster pouch. Larger than the field knapsack, which is a single row of the same icons. */
 const KitPocket: React.FC<{
   icon: PxIconName;
   title: string;
@@ -40,15 +53,22 @@ const KitPocket: React.FC<{
   packed?: boolean;
   empty?: boolean;
   dim?: boolean;
+  pressed?: boolean;
   onClick?: () => void;
   onHover?: (hovering: boolean) => void;
-}> = ({ icon, title, hotkey, count, packed, empty, dim, onClick, onHover }) => (
+}> = ({ icon, title, hotkey, count, packed, empty, dim, pressed, onClick, onHover }) => (
   <button
     type="button"
     title={title}
+    aria-label={title}
+    aria-pressed={pressed}
+    disabled={Boolean(empty)}
+    tabIndex={onClick ? undefined : -1}
     onClick={onClick}
     onMouseEnter={() => onHover?.(true)}
     onMouseLeave={() => onHover?.(false)}
+    onFocus={() => onHover?.(true)}
+    onBlur={() => onHover?.(false)}
     className={`px-pocket${packed ? ' packed' : ''}${empty ? ' empty-slot' : ''}`}
     style={{ width: px(40), height: px(40), flexShrink: 0, cursor: onClick && !empty ? 'pointer' : 'default' }}
   >
@@ -58,20 +78,21 @@ const KitPocket: React.FC<{
   </button>
 );
 
-/** Pack-out in the in-game rucksack style: packed slots on top, the quartermaster's shelf below. */
-const GadgetRucksack: React.FC<{ packed: GadgetId[]; slots: number; onToggle: (g: GadgetId) => void }> = ({ packed, slots, onToggle }) => {
+const GadgetRucksack: React.FC<{ kit: ReturnType<typeof fieldKitFor>; slots: number; onToggle: (gadgetId: GadgetId) => void }> = ({ kit, slots, onToggle }) => {
   const [hovered, setHovered] = useState<GadgetId | null>(null);
-  const all = Object.keys(GADGET_CATALOG) as GadgetId[];
+  const { packed, catalog, countFor } = kit;
   const full = packed.length >= slots;
   const info = hovered ? GADGET_CATALOG[hovered] : null;
-  const hover = (g: GadgetId) => (on: boolean) => setHovered((cur) => (on ? g : cur === g ? null : cur));
+  const hoverGadget = (gadgetId: GadgetId) => (hovering: boolean) =>
+    setHovered((current) => (hovering ? gadgetId : current === gadgetId ? null : current));
+  const freeSlots = slots - packed.length;
   return (
-    <div className="px-ui" style={{ marginTop: 8, display: 'inline-block', maxWidth: '100%' }}>
-      <div className="px-canvas" style={{ position: 'relative', height: 40, margin: `0 ${px(8)} -6px`, zIndex: 1 }}>
-        {[12, 168].map((x) => (
-          <React.Fragment key={x}>
-            <span className="px-strap" style={{ left: px(x), top: px(-2), height: px(20) }} />
-            <span className="px-buckle" style={{ left: px(x - 2), top: px(8) }} />
+    <div className="px-ui desk-rucksack">
+      <div className="px-canvas desk-rucksack-lid" style={{ position: 'relative', height: 40, margin: `0 ${px(8)} -6px`, zIndex: 1 }}>
+        {[12, 168].map((strapOffset) => (
+          <React.Fragment key={strapOffset}>
+            <span className="px-strap" style={{ left: px(strapOffset), top: px(-2), height: px(20) }} />
+            <span className="px-buckle" style={{ left: px(strapOffset - 2), top: px(8) }} />
           </React.Fragment>
         ))}
         <div style={{ position: 'absolute', left: px(28), top: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -84,43 +105,41 @@ const GadgetRucksack: React.FC<{ packed: GadgetId[]; slots: number; onToggle: (g
         </div>
       </div>
       <div className="px-canvas" style={{ position: 'relative', padding: `${px(4)} ${px(3)} ${px(3)}`, display: 'flex', flexDirection: 'column', gap: px(5) }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: px(4) }}>
-          <span className="px-tiny px-ink" style={{ color: '#d6c69a', width: px(34) }}>
-            PACKED
-          </span>
-          {Array.from({ length: slots }, (_, i) => {
-            const g = packed[i];
-            return g ? (
+        <div className="desk-pack-row">
+          <span className="px-tiny px-ink desk-pack-label">PACKED</span>
+          {Array.from({ length: slots }, (_, slotIndex) => {
+            const gadgetId = packed[slotIndex];
+            return gadgetId ? (
               <KitPocket
-                key={g}
-                icon={GADGET_ICON[g] ?? 'gear'}
-                title={`${GADGET_CATALOG[g].name} — click to unpack`}
-                count={GADGET_CATALOG[g].defaultCount}
-                onClick={() => onToggle(g)}
-                onHover={hover(g)}
+                key={gadgetId}
+                icon={GADGET_ICON[gadgetId] ?? 'gear'}
+                title={`${GADGET_CATALOG[gadgetId].name} — click to unpack`}
+                count={countFor(gadgetId)}
+                pressed
+                onClick={() => onToggle(gadgetId)}
+                onHover={hoverGadget(gadgetId)}
               />
             ) : (
-              <KitPocket key={`empty${i}`} icon="gear" title="Empty pouch" empty />
+              <KitPocket key={`empty-${slotIndex}`} icon="gear" title="Empty pouch" empty />
             );
           })}
         </div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: px(4) }}>
-          <span className="px-tiny px-ink" style={{ color: '#d6c69a', width: px(34), paddingTop: px(4), lineHeight: 1.3 }}>
-            STORES
-          </span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: px(3), maxWidth: px(5 * 43) }}>
-            {all.map((g) => {
-              const on = packed.includes(g);
+        <div className="desk-pack-row">
+          <span className="px-tiny px-ink desk-pack-label">STORES</span>
+          <div className="desk-pack-stores">
+            {catalog.map((gadgetId) => {
+              const packedIn = packed.includes(gadgetId);
               return (
                 <KitPocket
-                  key={g}
-                  icon={GADGET_ICON[g] ?? 'gear'}
-                  title={`${GADGET_CATALOG[g].name} — ${GADGET_CATALOG[g].description}`}
-                  count={GADGET_CATALOG[g].defaultCount}
-                  packed={on}
-                  dim={full && !on}
-                  onClick={() => onToggle(g)}
-                  onHover={hover(g)}
+                  key={gadgetId}
+                  icon={GADGET_ICON[gadgetId] ?? 'gear'}
+                  title={`${GADGET_CATALOG[gadgetId].name} — ${GADGET_CATALOG[gadgetId].description}`}
+                  count={countFor(gadgetId)}
+                  packed={packedIn}
+                  pressed={packedIn}
+                  dim={full && !packedIn}
+                  onClick={() => onToggle(gadgetId)}
+                  onHover={hoverGadget(gadgetId)}
                 />
               );
             })}
@@ -129,7 +148,11 @@ const GadgetRucksack: React.FC<{ packed: GadgetId[]; slots: number; onToggle: (g
         <div className="px-paper" style={{ padding: '6px 8px', minHeight: 36, color: '#2a1a0a' }}>
           <div className="px-label">{info ? info.name.toUpperCase() : full ? 'POUCHES FULL' : 'CLICK STORES TO PACK'}</div>
           <div className="px-tiny" style={{ marginTop: px(1.5), lineHeight: 1.3, color: '#5a3e22' }}>
-            {info ? `${info.description} (${info.defaultCount} carried)` : full ? 'PACKING ANOTHER ITEM SWAPS OUT THE OLDEST.' : `${slots - packed.length} POUCH${slots - packed.length === 1 ? '' : 'ES'} FREE.`}
+            {info
+              ? `${info.description} (${countFor(info.id)} per pouch)`
+              : full
+                ? 'PACKING ANOTHER ITEM SWAPS OUT THE OLDEST.'
+                : `${freeSlots} POUCH${freeSlots === 1 ? '' : 'ES'} FREE.`}
           </div>
         </div>
       </div>
@@ -138,21 +161,19 @@ const GadgetRucksack: React.FC<{ packed: GadgetId[]; slots: number; onToggle: (g
 };
 
 const StatBar: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-    <span className="bd-type" style={{ fontSize: 10, width: 54, color: '#5a4630' }}>
-      {label}
+  <div className="desk-stat">
+    <span className="bd-type desk-stat-label">{label}</span>
+    <span className="desk-stat-track" aria-hidden="true">
+      <span className="desk-stat-fill" style={{ width: `${Math.round(value * 100)}%` }} />
     </span>
-    <div style={{ flex: 1, height: 6, background: 'rgba(60,40,20,0.18)' }}>
-      <div style={{ width: `${Math.round(value * 100)}%`, height: '100%', background: '#4a3a28' }} />
-    </div>
   </div>
 );
 
-const statsFor = (p: OperativeProfile): Array<[string, number]> => [
-  ['Health', p.maxHp / 140],
-  ['Speed', p.runSpeed / 6.6],
-  ['Firepower', Math.min(1, (p.weapon.damage / p.weapon.fireInterval) / 170)],
-  ['Stealth', p.weapon.suppressed ? 0.9 : p.role === 'spy' || p.role === 'green_beret' ? 0.85 : 0.55],
+const statsFor = (profile: OperativeProfile): Array<[string, number]> => [
+  ['Health', profile.maxHp / 140],
+  ['Speed', profile.runSpeed / 6.6],
+  ['Firepower', Math.min(1, profile.weapon.damage / profile.weapon.fireInterval / 170)],
+  ['Stealth', profile.weapon.suppressed ? 0.9 : profile.role === 'spy' || profile.role === 'green_beret' ? 0.85 : 0.55],
 ];
 
 export const MissionBriefingAndSquad: React.FC<MissionBriefingProps> = ({ mission, onBack, onDeploy, onUiSound, initialTab = 'briefing' }) => {
@@ -161,38 +182,43 @@ export const MissionBriefingAndSquad: React.FC<MissionBriefingProps> = ({ missio
   const [focus, setFocus] = useState<OperativeRole>(mission.recommendedRoles[0] ?? 'green_beret');
   const [gadgets, setGadgets] = useState<Partial<Record<OperativeRole, GadgetId[]>>>({});
   const [zonePick, setZonePick] = useState<Partial<Record<OperativeRole, string>>>({});
-  const splitDrop = (mission.dropZones?.length ?? 0) > 1;
+  const dropZones = mission.dropZones ?? [];
+  const splitDrop = dropZones.length > 1;
   const assignedZones = assignDropZones(
     mission,
     selected.map((role) => ({ role, dropZoneId: zonePick[role] })),
   );
-  const sound = (k: UiSound): void => onUiSound?.(k);
+  const sound = (kind: UiSound): void => onUiSound?.(kind);
   const [typed, typedDone, skipTyping] = useTypewriter(mission.briefing.summary, 18, () => sound('type'));
 
-  const focusProfile = useMemo(() => OPERATIVE_ROSTER.find((p) => p.role === focus)!, [focus]);
-  const loadout = (role: OperativeRole): GadgetId[] => gadgets[role] ?? OPERATIVE_ROSTER.find((p) => p.role === role)!.defaultGadgets;
+  const focusProfile = useMemo(() => getOperativeProfile(focus), [focus]);
+  const kit = useMemo(() => fieldKitFor(focusProfile, gadgets[focus]), [focusProfile, gadgets, focus]);
+  const [editingKit, setEditingKit] = useState(false);
+  const loadout = (role: OperativeRole): GadgetId[] => gadgets[role] ?? getOperativeProfile(role).defaultGadgets;
+  const teamFull = selected.length >= mission.maxSquadSize;
 
   const toggleRole = (role: OperativeRole): void => {
     setFocus(role);
+    setEditingKit(false);
     sound('paper');
-    setSelected((prev) => {
-      if (prev.includes(role)) return prev.length <= 1 ? prev : prev.filter((r) => r !== role);
-      if (prev.length >= mission.maxSquadSize) return prev;
+    setSelected((previous) => {
+      if (previous.includes(role)) return previous.length <= 1 ? previous : previous.filter((kept) => kept !== role);
+      if (previous.length >= mission.maxSquadSize) return previous;
       sound('stamp');
-      return [...prev, role];
+      return [...previous, role];
     });
   };
 
-  const toggleGadget = (role: OperativeRole, g: GadgetId): void => {
-    const profile = OPERATIVE_ROSTER.find((p) => p.role === role)!;
+  const toggleGadget = (role: OperativeRole, gadgetId: GadgetId): void => {
+    const profile = getOperativeProfile(role);
     const current = loadout(role);
-    const next = current.includes(g)
-      ? current.filter((x) => x !== g)
+    const next = current.includes(gadgetId)
+      ? current.filter((kept) => kept !== gadgetId)
       : current.length < profile.gadgetSlots
-        ? [...current, g]
-        : [...current.slice(1), g];
+        ? [...current, gadgetId]
+        : [...current.slice(1), gadgetId];
     sound('click');
-    setGadgets((prev) => ({ ...prev, [role]: next }));
+    setGadgets((previous) => ({ ...previous, [role]: next }));
   };
 
   const cycleZone = (role: OperativeRole): void => {
@@ -200,320 +226,337 @@ export const MissionBriefingAndSquad: React.FC<MissionBriefingProps> = ({ missio
     if (!current) return;
     const next = nextDropZoneFor(mission, role, current.id);
     sound('paper');
-    setZonePick((prev) => ({ ...prev, [role]: next.id }));
+    setZonePick((previous) => ({ ...previous, [role]: next.id }));
   };
 
   const deploy = (): void => {
     sound('stamp');
-    onDeploy(selected.map((role, i) => ({ role, gadgets: loadout(role), dropZoneId: assignedZones[i]?.id })));
+    onDeploy(selected.map((role, squadIndex) => ({ role, gadgets: loadout(role), dropZoneId: assignedZones[squadIndex]?.id })));
   };
 
+  const onTeam = selected.includes(focusProfile.role);
+  const focusSlot = selected.indexOf(focusProfile.role);
+  const focusZone = focusSlot >= 0 ? assignedZones[focusSlot] : undefined;
+
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#0c0907' }}>
-      <img src={artUrl('menu_desk')} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.4) blur(2px)' }} />
+    <div className="campaign-desk desk-file">
+      <img src={artUrl('menu_desk')} alt="" className="desk-plate desk-plate-brief" />
       <div className="bd-vignette" />
       <div className="bd-grain" />
 
-      {/* Header strip */}
-      <div className="bd-wood bd-rivets" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 70, display: 'flex', alignItems: 'center', padding: '0 24px', gap: 18, zIndex: 20 }}>
+      <header className="bd-wood bd-rivets desk-brief-bar">
         <button type="button" className="bd-btn small" onClick={onBack}>
           ◂ Headquarters
         </button>
-        <div style={{ flex: 1 }}>
-          <div className="bd-stencil bd-embossed" style={{ fontSize: 22 }}>
-            {mission.codeName}
-          </div>
-          <div className="bd-type" style={{ fontSize: 12, color: '#c9b384' }}>
+        <div className="desk-brief-id" title={`${mission.codeName} — ${mission.title}, ${mission.location}`}>
+          <div className="bd-stencil bd-embossed desk-brief-code">{mission.codeName}</div>
+          <div className="bd-type desk-brief-meta">
             {mission.title} · {mission.location}
           </div>
         </div>
-        <button type="button" className={tab === 'briefing' ? 'bd-btn small primary' : 'bd-btn small'} onClick={() => setTab('briefing')}>
-          1 · Briefing
-        </button>
-        <button type="button" className={tab === 'squad' ? 'bd-btn small primary' : 'bd-btn small'} onClick={() => setTab('squad')}>
-          2 · Squad &amp; kit ({selected.length}/{mission.maxSquadSize})
-        </button>
-        <button type="button" className="bd-btn danger" onClick={deploy}>
-          Deploy squad ▸
-        </button>
-      </div>
-
-      {tab === 'briefing' ? (
-        <div style={{ position: 'absolute', top: 92, bottom: 24, left: 0, right: 0, margin: '0 auto', width: 'min(1320px, 96vw)', display: 'flex', zIndex: 10 }} className="bd-fade-up">
-          <div className="bd-paper scroll-thin" style={{ flex: 1.15, padding: '30px 34px', transform: 'rotate(-0.6deg)', boxShadow: 'inset -16px 0 22px rgba(80,60,30,0.2), 0 18px 40px rgba(0,0,0,0.6)' }} onClick={skipTyping}>
-            <div className="bd-photo" style={{ height: 250, transform: 'rotate(-1.6deg)', marginBottom: 20 }}>
-              <span className="bd-clip" />
-              <img src={assetUrl(mission.art.illustration)} alt="" draggable={false} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-              <div>
-                <div className="bd-type" style={{ fontSize: 12, color: '#6a5232', letterSpacing: '0.16em' }}>
-                  OPERATIONAL BRIEFING — {mission.year}
-                </div>
-                <div className="bd-stencil-alt" style={{ fontSize: 30, color: '#1d140b' }}>
-                  {mission.title}
-                </div>
-                <div className="bd-type" style={{ fontSize: 13, color: '#4a3a28' }}>
-                  Opposition: {mission.opposition}
-                </div>
-              </div>
-              <span className="bd-stamp" style={{ fontSize: 22 }}>
-                Top secret
-              </span>
-            </div>
-            <p className="bd-type" style={{ fontSize: 15, lineHeight: 1.75, marginTop: 16, minHeight: 160, color: '#1d140b' }}>
-              {typed}
-              {!typedDone && <span className="bd-blink">▌</span>}
-            </p>
-            <div className="bd-type" style={{ fontSize: 12.5, lineHeight: 1.7, marginTop: 10, color: '#3a2e20' }}>
-              <strong>Background.</strong> {mission.briefing.historicalContext}
-            </div>
-            <div className="bd-type" style={{ fontSize: 11.5, lineHeight: 1.6, marginTop: 14, padding: '10px 12px', border: '2px solid rgba(168,38,28,0.6)', color: '#7a1c12' }}>
-              {mission.briefing.fictionalNotice}
-            </div>
-          </div>
-
-          <div className="bd-paper lined scroll-thin" style={{ flex: 1, padding: '30px 34px', transform: 'rotate(0.5deg)', boxShadow: 'inset 16px 0 22px rgba(80,60,30,0.2), 0 18px 40px rgba(0,0,0,0.6)' }}>
-            <div className="bd-stencil-alt" style={{ fontSize: 20, color: '#8a1c12' }}>
-              Primary objectives
-            </div>
-            {mission.briefing.primarySummary.map((line) => (
-              <div key={line} className="bd-type" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, margin: '8px 0', color: '#1d140b' }}>
-                <span className="bd-check" />
-                {line}
-              </div>
-            ))}
-            <div className="bd-stencil-alt" style={{ fontSize: 18, color: '#6a5232', marginTop: 18 }}>
-              Optional
-            </div>
-            {mission.briefing.secondarySummary.map((line) => (
-              <div key={line} className="bd-type" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, margin: '7px 0', color: '#3a2e20' }}>
-                <span className="bd-check" style={{ width: 15, height: 15 }} />
-                {line}
-              </div>
-            ))}
-            <div className="bd-hand" style={{ fontSize: 26, color: '#1c3f8a', marginTop: 20 }}>
-              Field notes
-            </div>
-            {mission.briefing.tacticalNotes.map((note) => (
-              <div key={note} className="bd-hand" style={{ fontSize: 21, lineHeight: 1.12, color: '#1c3f8a', margin: '6px 0 6px 10px' }}>
-                — {note}
-              </div>
-            ))}
-            <div className="bd-type" style={{ fontSize: 12, color: '#4a3a28', marginTop: 18, lineHeight: 1.7 }}>
-              Area: {mission.mapWidth} × {mission.mapDepth} m, {mission.floors.length} levels · Supply drops are marked on the notebook map
-              {splitDrop && (
-                <>
-                  <br />
-                  Split insertion: {mission.dropZones!.map((z) => `${z.code} ${z.label}`).join(' · ')}. Choose who drops where on the squad sheet.
-                </>
-              )}
-              <br />
-              Par time {Math.round(mission.scoring.parTimeSec / 60)} min · Bronze {mission.scoring.bronzeThreshold} · Silver {mission.scoring.silverThreshold} · Gold {mission.scoring.goldThreshold}
-            </div>
-            <div style={{ marginTop: 22, textAlign: 'right' }}>
-              <button
-                type="button"
-                className="bd-btn primary"
-                onClick={() => {
-                  sound('paper');
-                  setTab('squad');
-                }}
-              >
-                Choose the squad ▸
-              </button>
-            </div>
-          </div>
+        <div className="desk-brief-actions">
+          <button type="button" className={tab === 'briefing' ? 'bd-btn small primary' : 'bd-btn small'} aria-pressed={tab === 'briefing'} onClick={() => setTab('briefing')}>
+            1 · Briefing
+          </button>
+          <button type="button" className={tab === 'squad' ? 'bd-btn small primary' : 'bd-btn small'} aria-pressed={tab === 'squad'} onClick={() => setTab('squad')}>
+            <span>2 · Squad</span>
+            <span className="desk-tab-extra"> & kit</span>
+            <span className={`desk-count${teamFull ? ' is-full' : ''}`} aria-live="polite">
+              {selected.length}/{mission.maxSquadSize}
+            </span>
+          </button>
+          <button type="button" className="bd-btn danger" onClick={deploy}>
+            Deploy squad ▸
+          </button>
         </div>
-      ) : (
-        <div style={{ position: 'absolute', top: 92, bottom: 112, left: 24, right: 24, display: 'flex', gap: 22, zIndex: 10 }} className="bd-fade-up">
-          <div className="scroll-thin" style={{ flex: 1.35, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(236px, 1fr))', gap: 18, alignContent: 'start', padding: '10px 6px' }}>
-            {OPERATIVE_ROSTER.map((p, i) => {
-              const isSel = selected.includes(p.role);
-              const rec = mission.recommendedRoles.includes(p.role);
-              return (
+      </header>
+
+      <div className="desk-file-body">
+        {tab === 'briefing' ? (
+          <div className="desk-spread bd-fade-up">
+            <article className="bd-paper scroll-thin desk-leaf desk-leaf-order" onClick={skipTyping}>
+              <div className="bd-photo desk-brief-photo">
+                <span className="bd-clip" />
+                <img src={assetUrl(mission.art.illustration)} alt="" draggable={false} />
+              </div>
+              <div className="desk-order-head">
+                <div className="desk-order-copy">
+                  <div className="bd-type desk-kicker">OPERATIONAL BRIEFING — {mission.year}</div>
+                  <div className="bd-stencil-alt desk-order-title">{mission.title}</div>
+                  <div className="bd-type desk-opposition">Opposition: {mission.opposition}</div>
+                </div>
+                <div className="desk-order-marks">
+                  <span className="bd-stamp">Top secret</span>
+                  {!typedDone && (
+                    <button
+                      type="button"
+                      className="bd-btn small"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        skipTyping();
+                      }}
+                    >
+                      Show full order
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="bd-type desk-order">
+                {typed}
+                {!typedDone && <span className="bd-blink">▌</span>}
+              </p>
+              <div className="bd-type desk-background">
+                <strong>Historical background.</strong> {mission.briefing.historicalContext}
+              </div>
+            </article>
+
+            <article className="bd-paper lined scroll-thin desk-leaf desk-leaf-notes">
+              <div className="bd-stencil-alt desk-section-title">Primary objectives</div>
+              {mission.briefing.primarySummary.map((line) => (
+                <div key={line} className="bd-type desk-objective">
+                  <span className="bd-check" />
+                  <span className="desk-objective-copy">{line}</span>
+                </div>
+              ))}
+              <div className="bd-stencil-alt desk-section-title quiet">Optional</div>
+              {mission.briefing.secondarySummary.map((line) => (
+                <div key={line} className="bd-type desk-objective optional">
+                  <span className="bd-check" />
+                  <span className="desk-objective-copy">{line}</span>
+                </div>
+              ))}
+              <div className="bd-hand desk-notes-title">Field notes</div>
+              {mission.briefing.tacticalNotes.map((note) => (
+                <div key={note} className="bd-hand desk-ink-note">
+                  — {note}
+                </div>
+              ))}
+              <div className="bd-type desk-meta">
+                Area: {mission.mapWidth} × {mission.mapDepth} m, {mission.floors.length} levels · Supply drops are marked on the notebook map
+                {splitDrop && (
+                  <>
+                    <br />
+                    Split insertion: {dropZones.map((zone) => `${zone.code} ${zone.label}`).join(' · ')}. Choose who drops where on the squad sheet.
+                  </>
+                )}
+                <br />
+                Par time {Math.round(mission.scoring.parTimeSec / 60)} min · Bronze {mission.scoring.bronzeThreshold} · Silver {mission.scoring.silverThreshold} · Gold{' '}
+                {mission.scoring.goldThreshold}
+              </div>
+              <div className="desk-leaf-action">
                 <button
-                  key={p.role}
                   type="button"
-                  className="bd-paper"
-                  onClick={() => toggleRole(p.role)}
-                  onMouseEnter={() => setFocus(p.role)}
-                  style={{
-                    border: 'none',
-                    textAlign: 'left',
-                    padding: '14px 14px 12px',
-                    cursor: 'pointer',
-                    transform: `rotate(${((i * 37) % 5) - 2}deg)`,
-                    outline: focus === p.role ? '3px solid rgba(201,162,74,0.9)' : 'none',
-                    position: 'relative',
+                  className="bd-btn primary"
+                  onClick={() => {
+                    sound('paper');
+                    setTab('squad');
                   }}
                 >
-                  <div style={{ display: 'flex', gap: 12 }}>
-                    <div className="bd-photo" style={{ width: 86, height: 100, padding: '5px 5px 14px', flexShrink: 0 }}>
-                      <img src={portraitUrl(p.role)} alt="" draggable={false} style={{ filter: 'sepia(0.25) contrast(1.05)' }} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="bd-stencil" style={{ fontSize: 18, color: '#1d140b' }}>
-                        {p.codename}
-                      </div>
-                      <div className="bd-type" style={{ fontSize: 11, color: '#4a3a28' }}>
-                        {p.fullName}
-                      </div>
-                      <div className="bd-type" style={{ fontSize: 10.5, color: '#7a5a32', marginBottom: 6 }}>
-                        {p.role.replace(/_/g, ' ').toUpperCase()}
-                      </div>
-                      {statsFor(p).map(([label, v]) => (
-                        <StatBar key={label} label={label} value={v} />
-                      ))}
-                    </div>
-                  </div>
-                  {isSel && (
-                    <span className="bd-stamp green" style={{ position: 'absolute', right: 10, bottom: 10, fontSize: 14 }}>
-                      Assigned
-                    </span>
-                  )}
-                  {!isSel && rec && (
-                    <span className="bd-hand" style={{ position: 'absolute', right: 12, bottom: 6, fontSize: 20, color: '#1c3f8a' }}>
-                      recommended
-                    </span>
-                  )}
+                  Choose the squad ▸
                 </button>
-              );
-            })}
+              </div>
+            </article>
           </div>
-
-          <div className="bd-paper scroll-thin" style={{ flex: 1, padding: '24px 26px', transform: 'rotate(0.4deg)' }}>
-            <div style={{ display: 'flex', gap: 18 }}>
-              <div className="bd-photo" style={{ width: 170, height: 200, flexShrink: 0, transform: 'rotate(-2deg)' }}>
-                <span className="bd-clip" />
-                <img src={portraitUrl(focusProfile.role)} alt="" draggable={false} />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div className="bd-type" style={{ fontSize: 11, color: '#7a5a32', letterSpacing: '0.14em' }}>
-                  PERSONNEL FILE · {focusProfile.nationality.toUpperCase()}
-                </div>
-                <div className="bd-stencil" style={{ fontSize: 30, color: '#1d140b' }}>
-                  {focusProfile.codename}
-                </div>
-                <div className="bd-type" style={{ fontSize: 14, color: '#3a2e20' }}>
-                  {focusProfile.fullName}
-                </div>
-                <div className="bd-type" style={{ fontSize: 12.5, color: '#6a3a18', marginTop: 4 }}>
-                  {focusProfile.specialty}
-                </div>
-                {splitDrop && selected.includes(focusProfile.role) && (
-                  <button
-                    type="button"
-                    className="bd-btn small"
-                    style={{ marginTop: 8 }}
-                    onClick={() => cycleZone(focusProfile.role)}
-                    title={assignedZones[selected.indexOf(focusProfile.role)]?.description}
-                  >
-                    Drop {assignedZones[selected.indexOf(focusProfile.role)]?.code} · {assignedZones[selected.indexOf(focusProfile.role)]?.label}
-                  </button>
-                )}
-                <p className="bd-type" style={{ fontSize: 12.5, lineHeight: 1.6, marginTop: 10, color: '#2a2016' }}>
-                  {focusProfile.bio}
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 16, padding: '10px 12px', background: 'rgba(60,40,20,0.08)', border: '1px dashed rgba(60,40,20,0.35)' }}>
-              <div className="px-ui px-canvas" style={{ display: 'flex', alignItems: 'center', gap: px(4), padding: `${px(1)} ${px(2)}`, flexShrink: 0 }}>
-                <div className="px-pocket" style={{ width: px(72), height: px(30), cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title={focusProfile.weapon.name}>
-                  <PxWeapon weaponId={focusProfile.weapon.id} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: px(2) }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-end', height: px(11) }}>
-                    {Array.from({ length: Math.min(12, focusProfile.weapon.clipSize) }, (_, i) => (
-                      <HudRound key={i} />
-                    ))}
-                  </div>
-                  <span className="px-tiny px-ink" style={{ color: focusProfile.weapon.suppressed ? '#9ef08f' : '#d6c69a' }}>
-                    {focusProfile.weapon.clipSize} RDS{focusProfile.weapon.suppressed ? ' · SILENCED' : ''}
-                  </span>
-                </div>
-              </div>
-              <div className="bd-type" style={{ fontSize: 12, color: '#2a2016', lineHeight: 1.6 }}>
-                <strong>{focusProfile.weapon.name}</strong> (fixed issue)
-                <br />
-                Damage {focusProfile.weapon.damage} · Range {focusProfile.weapon.range} m ·{' '}
-                {focusProfile.weapon.suppressed ? 'suppressed' : `loud (${focusProfile.weapon.noiseRadius} m)`}
-                <br />
-                Kit: {focusProfile.signatureEquipment}
-              </div>
-            </div>
-
-            <div className="bd-stencil-alt" style={{ fontSize: 16, color: '#8a1c12', marginTop: 16 }}>
-              Specialist abilities
-            </div>
-            <div className="px-ui" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 10, userSelect: 'text' }}>
-              {focusProfile.abilityIds.map((id) => {
-                const ab = ABILITIES[id];
-                if (!ab) return null;
+        ) : (
+          <div className="desk-squad bd-fade-up">
+            <div className="scroll-thin desk-roster">
+              {OPERATIVE_ROSTER.map((profile) => {
+                const isSelected = selected.includes(profile.role);
+                const recommended = mission.recommendedRoles.includes(profile.role);
+                const cardTitle = isSelected
+                  ? selected.length <= 1
+                    ? `${profile.codename} stays on the team. At least one operative is required.`
+                    : `Remove ${profile.codename} from the team`
+                  : teamFull
+                    ? `${profile.codename} is available. The team is full — remove someone first.`
+                    : `Add ${profile.codename} to the team`;
                 return (
-                  <div key={id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                    <KitPocket icon={ABILITY_ICON[id] ?? 'gear'} title={`${ab.name} [${ab.hotkey}]`} hotkey={ab.hotkey} count={ab.defaultCharges} />
-                    <div className="bd-type" style={{ fontSize: 11, lineHeight: 1.4, color: '#2a2016' }}>
-                      <strong>{ab.name}</strong>
-                      <br />
-                      {ab.description}
+                  <button
+                    key={profile.role}
+                    type="button"
+                    className={`bd-paper desk-operative${isSelected ? ' is-assigned' : ''}${focus === profile.role ? ' is-inspected' : ''}${teamFull && !isSelected ? ' is-waiting' : ''}`}
+                    aria-pressed={isSelected}
+                    title={cardTitle}
+                    onClick={() => toggleRole(profile.role)}
+                    onMouseEnter={() => { if (!editingKit) setFocus(profile.role); }}
+                    onFocus={() => { setFocus(profile.role); setEditingKit(false); }}
+                  >
+                    <div className="desk-operative-row">
+                      <div className="bd-photo desk-operative-photo">
+                        <img src={portraitUrl(profile.role)} alt="" draggable={false} />
+                      </div>
+                      <div className="desk-operative-copy">
+                        <div className="bd-stencil desk-codename">{profile.codename}</div>
+                        <div className="bd-type desk-legal-name">{profile.fullName}</div>
+                        <div className="bd-type desk-role">{ROLE_TITLES[profile.role]}</div>
+                        {statsFor(profile).map(([label, value]) => (
+                          <StatBar key={label} label={label} value={value} />
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                    <div className="desk-operative-status">
+                      {isSelected ? (
+                        <span className="bd-stamp green desk-stamp-clear">Assigned</span>
+                      ) : recommended && teamFull ? (
+                        <span className="bd-hand desk-recommended">Recommended · team full</span>
+                      ) : recommended ? (
+                        <span className="bd-hand desk-recommended">Recommended</span>
+                      ) : teamFull ? (
+                        <span className="bd-type desk-waiting">Team full</span>
+                      ) : (
+                        <span className="bd-type desk-waiting">Available</span>
+                      )}
+                    </div>
+                  </button>
                 );
               })}
             </div>
 
-            <div className="bd-stencil-alt" style={{ fontSize: 16, color: '#8a1c12', marginTop: 18 }}>
-              Gadget pouches
-            </div>
-            <GadgetRucksack
-              packed={loadout(focusProfile.role)}
-              slots={focusProfile.gadgetSlots}
-              onToggle={(g) => toggleGadget(focusProfile.role, g)}
-            />
+            <section key={`${focus}-${editingKit}`} className="bd-paper scroll-thin desk-sheet" aria-label={`Personnel file, ${focusProfile.codename}`}>
+              <div className="desk-file-control">
+                <span className="bd-stencil-alt">{focusProfile.codename} · {editingKit ? 'Stores' : 'Personnel'}</span>
+                <button type="button" className="bd-btn small" onClick={() => { setEditingKit(!editingKit); sound('paper'); }}>
+                  {editingKit ? 'Back to file' : `Edit kit · ${kit.packed.length}/${focusProfile.gadgetSlots}`}
+                </button>
+              </div>
+              {editingKit ? (
+                <GadgetRucksack kit={kit} slots={focusProfile.gadgetSlots} onToggle={(gadgetId) => toggleGadget(focus, gadgetId)} />
+              ) : <>
+              <div className="desk-identity">
+                <div className="bd-photo desk-portrait">
+                  <span className="bd-clip" />
+                  <img src={portraitUrl(focusProfile.role)} alt="" draggable={false} />
+                </div>
+                <div className="desk-identity-copy">
+                  <div className="bd-type desk-file-kicker">PERSONNEL FILE · {focusProfile.nationality.toUpperCase()}</div>
+                  <div className="bd-stencil desk-file-name">{focusProfile.codename}</div>
+                  <div className="bd-type desk-file-legal">{focusProfile.fullName}</div>
+                  <div className="bd-type desk-role">{ROLE_TITLES[focusProfile.role]}</div>
+                  <div className="bd-type desk-specialty">{focusProfile.specialty}</div>
+                  <div className={`bd-type desk-deploy-state${onTeam ? ' is-on' : ''}`}>
+                    {onTeam ? `On the insertion team · slot ${focusSlot + 1}` : teamFull ? 'Not assigned · the team is full' : 'Not assigned'}
+                  </div>
+                  {splitDrop && onTeam && focusZone && (
+                    <>
+                      <button type="button" className="bd-btn small desk-drop" onClick={() => cycleZone(focusProfile.role)} title={focusZone.description}>
+                        Drop {focusZone.code} · {focusZone.label}
+                      </button>
+                      <div className="bd-type desk-drop-note">{focusZone.description}</div>
+                    </>
+                  )}
+                  <p className="bd-type desk-bio">{focusProfile.bio}</p>
+                </div>
+              </div>
+
+              <div className="desk-issue">
+                <div className="px-ui px-canvas" style={{ display: 'flex', alignItems: 'center', gap: px(4), padding: `${px(1)} ${px(2)}`, flexShrink: 0 }}>
+                  <div className="px-pocket" style={{ width: px(72), height: px(30), cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title={focusProfile.weapon.name}>
+                    <PxWeapon weaponId={focusProfile.weapon.id} />
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: px(2) }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', height: px(11) }}>
+                      {Array.from({ length: Math.min(12, focusProfile.weapon.clipSize) }, (_, roundIndex) => (
+                        <HudRound key={roundIndex} />
+                      ))}
+                    </div>
+                    <span className="px-tiny px-ink" style={{ color: focusProfile.weapon.suppressed ? '#9ef08f' : '#d6c69a' }}>
+                      {focusProfile.weapon.clipSize} RDS{focusProfile.weapon.suppressed ? ' · SILENCED' : ''}
+                    </span>
+                  </div>
+                </div>
+                <div className="bd-type desk-issue-copy">
+                  <strong>{focusProfile.weapon.name}</strong> (fixed issue)
+                  <br />
+                  Damage {focusProfile.weapon.damage} · Range {focusProfile.weapon.range} m ·{' '}
+                  {focusProfile.weapon.suppressed ? 'suppressed' : `loud (${focusProfile.weapon.noiseRadius} m)`}
+                  <br />
+                  Kit: {focusProfile.signatureEquipment}
+                </div>
+              </div>
+
+              </>}
+              <div className="bd-stencil-alt desk-section-title">Field actions</div>
+              <div className="px-ui desk-abilities">
+                {kit.abilityIds.map((abilityId) => {
+                  const ability = ABILITIES[abilityId];
+                  if (!ability) return null;
+                  const charges = kit.abilityCharges[abilityId];
+                  return (
+                    <div key={abilityId} className="desk-ability">
+                      <KitPocket icon={ABILITY_ICON[abilityId] ?? 'gear'} title={`${ability.name} [${ability.hotkey}]`} hotkey={ability.hotkey} count={charges} dim={charges === 0} />
+                      <div className="bd-type desk-ability-copy">
+                        <strong>{ability.name}</strong>
+                        <br />
+                        {charges === 0 ? 'Not packed · Starts empty until resupplied.' : ability.description}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+            </section>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {tab === 'squad' && (
-        <div className="bd-wood bd-rivets" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 96, display: 'flex', alignItems: 'center', gap: 14, padding: '0 24px', zIndex: 20 }}>
-          <span className="bd-stencil bd-embossed" style={{ fontSize: 15 }}>
-            Insertion team
+        <footer className="bd-wood bd-rivets desk-insert">
+          <span className="bd-stencil bd-embossed desk-insert-label">Insertion team</span>
+          <span className="bd-type desk-insert-count">
+            {selected.length} of {mission.maxSquadSize}
           </span>
-          {Array.from({ length: mission.maxSquadSize }).map((_, i) => {
-            const role = selected[i];
-            return (
-              <div
-                key={i}
-                className="bd-brass-frame"
-                style={{ position: 'relative', width: 62, height: 62, background: 'rgba(0,0,0,0.5)', overflow: 'hidden', cursor: role ? 'pointer' : 'default' }}
-                onClick={() => role && toggleRole(role)}
-                title={role ? 'Remove from squad' : 'Empty slot'}
-              >
-                {role ? <img src={portraitUrl(role)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
-                {role && splitDrop && (
-                  <button
-                    type="button"
-                    className="bd-btn small"
-                    title={`${assignedZones[i]?.label} — ${assignedZones[i]?.description}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      cycleZone(role);
-                    }}
-                    style={{ position: 'absolute', right: 2, bottom: 2, padding: '1px 5px', fontSize: 12 }}
-                  >
-                    {assignedZones[i]?.code}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <div style={{ flex: 1 }} />
-          <button type="button" className="bd-btn danger" onClick={deploy} style={{ fontSize: 18, padding: '12px 28px' }}>
+          <div className="desk-slots" role="list" aria-label="Insertion team">
+            {Array.from({ length: mission.maxSquadSize }, (_, slotIndex) => {
+              const role = selected[slotIndex];
+              const profile = role ? getOperativeProfile(role) : null;
+              const zone = role ? assignedZones[slotIndex] : undefined;
+              return (
+                <div key={slotIndex} className="desk-slot" role="listitem">
+                  {profile && role ? (
+                    <button
+                      type="button"
+                      className="desk-slot-face desk-slot-btn"
+                      title={`Edit ${profile.codename}’s kit`}
+                      onClick={() => { setFocus(role); setEditingKit(true); sound('paper'); }}
+                      aria-label={`Edit ${profile.codename} kit, slot ${slotIndex + 1}`}
+                      aria-pressed={focus === role && editingKit}
+                    >
+                      <span className="bd-brass-frame desk-slot-frame">
+                        <img src={portraitUrl(role)} alt="" draggable={false} />
+                      </span>
+                      <span className="desk-slot-name">
+                        <span className="desk-slot-index">{slotIndex + 1}</span>
+                        {profile.codename}
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="desk-slot-face">
+                      <span className="bd-brass-frame desk-slot-frame is-empty" />
+                      <span className="desk-slot-name">
+                        <span className="desk-slot-index">{slotIndex + 1}</span>
+                        Open
+                      </span>
+                    </div>
+                  )}
+                  {role && splitDrop && zone && (
+                    <button
+                      type="button"
+                      className="bd-btn small desk-zone"
+                      title={`${zone.label} — ${zone.description}`}
+                      aria-label={`Drop ${zone.code}, ${zone.label}. ${zone.description} Activate to choose another drop.`}
+                      onClick={() => cycleZone(role)}
+                    >
+                      Drop {zone.code}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <button type="button" className="bd-btn danger desk-insert-deploy" onClick={deploy}>
             Deploy squad ▸
           </button>
-        </div>
+        </footer>
       )}
     </div>
   );

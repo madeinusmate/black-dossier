@@ -1,3 +1,4 @@
+import { getFloorZoneAt } from './collision';
 import { clamp, dist2D, floorToY, getDoorSegment, segmentsIntersect } from './math';
 import { wallsNear } from './spatial';
 import type { SeededRng } from './rng';
@@ -6,6 +7,7 @@ import type {
   FloorId,
   SoundCategory,
   SoundEvent,
+  SurfaceType,
   Vec3,
   WorldState,
 } from './types';
@@ -26,6 +28,7 @@ export const emitSoundEvent = (
   floor: FloorId,
   maxRadius: number,
   intensity = 1.0,
+  note?: string,
 ): SoundEvent => {
   const id = `snd_${world.nextEntitySeq++}`;
   const event: SoundEvent = {
@@ -47,8 +50,46 @@ export const emitSoundEvent = (
     floor,
     category,
     entityId: sourceId,
+    text: note,
   });
   return event;
+};
+
+/** How far a footfall carries. Ice, metal and stone travel; snow and grass stay close. */
+export const footstepHearing = (surface: SurfaceType, running: boolean): { radius: number; intensity: number } => {
+  if (surface === 'ice') return running ? { radius: 13.5, intensity: 1 } : { radius: 6.5, intensity: 0.72 };
+  if (surface === 'metal') return running ? { radius: 14, intensity: 1 } : { radius: 7.2, intensity: 0.78 };
+  if (surface === 'concrete' || surface === 'asphalt' || surface === 'cobble' || surface === 'roof') {
+    return running ? { radius: 11, intensity: 0.92 } : { radius: 5.4, intensity: 0.64 };
+  }
+  if (surface === 'wood' || surface === 'interior') return running ? { radius: 9.5, intensity: 0.84 } : { radius: 4.4, intensity: 0.58 };
+  if (surface === 'water') return running ? { radius: 12, intensity: 0.95 } : { radius: 7, intensity: 0.7 };
+  if (surface === 'snow') return running ? { radius: 7.2, intensity: 0.7 } : { radius: 2.6, intensity: 0.4 };
+  if (surface === 'dirt') return running ? { radius: 8.2, intensity: 0.78 } : { radius: 3.4, intensity: 0.46 };
+  return running ? { radius: 9, intensity: 0.85 } : { radius: 3.8, intensity: 0.48 };
+};
+
+export const emitFootstep = (
+  world: WorldState,
+  sourceId: string,
+  sourceSide: 'player' | 'enemy',
+  pos: Vec3,
+  floor: FloorId,
+  running: boolean,
+): SoundEvent => {
+  const surface = getFloorZoneAt(world, pos.x, pos.z, floor)?.surface ?? 'grass';
+  const hear = footstepHearing(surface, running);
+  return emitSoundEvent(
+    world,
+    sourceId,
+    sourceSide,
+    'footstep',
+    pos,
+    floor,
+    hear.radius,
+    hear.intensity,
+    running ? `${surface}:run` : surface,
+  );
 };
 
 export const evaluateSoundAtListener = (
@@ -152,9 +193,11 @@ export const getBestSoundForEnemy = (
           ? 2.4
           : ev.category === 'distraction'
             ? 1.5
-            : ev.category === 'sabotage' || ev.category === 'gunshot_suppressed' || ev.category === 'impact'
-              ? 1.35
-              : 1.0;
+            : ev.category === 'engine'
+              ? 1.8
+              : ev.category === 'sabotage' || ev.category === 'gunshot_suppressed' || ev.category === 'impact'
+                ? 1.35
+                : 1.0;
 
     const score = perceived.perceivedStrength * priorityWeight;
     if (score > bestScore) {

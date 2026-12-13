@@ -75,7 +75,7 @@ void main() {
   vec3 c = texture2D(tColor, vUv).rgb;
   vec3 n = texture2D(tColor, vUv + dx).rgb + texture2D(tColor, vUv - dx).rgb
          + texture2D(tColor, vUv + dy).rgb + texture2D(tColor, vUv - dy).rgb;
-  c = max(c + (c - n * 0.25) * uSharpen, 0.0);
+  c += clamp((c - n * 0.25) * uSharpen, -c * 0.32, vec3(0.1));
 
   vec3 col = toSrgb(clamp(ACESFilmicToneMapping(c), 0.0, 1.0));
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
@@ -109,7 +109,7 @@ void main() {
 `;
 
 const MODE_TARGET_ROWS: Record<Exclude<PixelArtMode, 'off'>, number> = {
-  classic: 470,
+  classic: 840,
   chunky: 330,
 };
 
@@ -152,11 +152,11 @@ export const createPixelPipeline = (): PixelPipeline => {
       uNear: { value: 1 },
       uFar: { value: 260 },
       uOutline: { value: 0 },
-      uUnitOutline: { value: 0.92 },
+      uUnitOutline: { value: 0.9 },
       uLevels: { value: 26 },
       uSaturation: { value: 1.12 },
       uContrast: { value: 1.06 },
-      uSharpen: { value: 0.35 },
+      uSharpen: { value: 0.22 },
       uShadowTint: { value: new THREE.Vector3(-0.012, -0.004, 0.018) },
       uHighlightTint: { value: new THREE.Vector3(0.02, 0.012, -0.012) },
       uExposure: { value: 1 },
@@ -188,13 +188,13 @@ export const createPixelPipeline = (): PixelPipeline => {
       pixelScale = 1;
       return;
     }
-    pixelScale = Math.max(2, Math.round(cssHeight / MODE_TARGET_ROWS[mode]));
+    pixelScale = Math.max(mode === 'classic' ? 1 : 2, Math.round(cssHeight / MODE_TARGET_ROWS[mode]));
     vw = Math.max(2, Math.round(cssWidth / pixelScale));
     vh = Math.max(2, Math.round(cssHeight / pixelScale));
     rtScene.setSize(vw, vh);
     rtPost.setSize(vw, vh);
     (postMat.uniforms.uTexel!.value as THREE.Vector2).set(1 / vw, 1 / vh);
-    postMat.uniforms.uLevels!.value = mode === 'chunky' ? 28 : 44;
+    postMat.uniforms.uLevels!.value = mode === 'chunky' ? 28 : 64;
   };
 
   const render = (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.OrthographicCamera): void => {
@@ -208,6 +208,11 @@ export const createPixelPipeline = (): PixelPipeline => {
     postMat.uniforms.uExposure!.value = renderer.toneMappingExposure;
     renderer.setRenderTarget(rtScene);
     renderer.render(scene, camera);
+    if (pixelScale === 1 && renderer.getPixelRatio() === 1) {
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, quadCam);
+      return;
+    }
     renderer.setRenderTarget(rtPost);
     renderer.render(postScene, quadCam);
     renderer.setRenderTarget(null);

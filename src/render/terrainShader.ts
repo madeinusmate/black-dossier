@@ -34,6 +34,9 @@ export const createTerrainMaterial = (
   const tSplat1 = makeMapTex(maps.splat1);
   const tSplat2 = makeMapTex(maps.splat2);
   const tAo = makeMapTex(maps.aoMap);
+  const details = lib.track(new THREE.CanvasTexture(maps.details));
+  details.colorSpace = THREE.SRGBColorSpace;
+  details.anisotropy = Math.min(4, anisotropy);
 
   const snowy = weather === 'arctic_snow';
   const harbour = weather === 'harbour_mist';
@@ -60,6 +63,8 @@ export const createTerrainMaterial = (
     shader.uniforms.tSplat1 = { value: tSplat1 };
     shader.uniforms.tSplat2 = { value: tSplat2 };
     shader.uniforms.tAo = { value: tAo };
+    shader.uniforms.tDetails = { value: details };
+    shader.uniforms.uPlayable = { value: new THREE.Vector2(maps.playableWidth, maps.playableDepth) };
     shader.uniforms.tBase = { value: tBase };
     shader.uniforms.tStone = { value: tStone };
     shader.uniforms.tCobble = { value: tCobble };
@@ -92,6 +97,8 @@ vBdWorldNorm = normalize(mat3(modelMatrix) * objectNormal);`,
 uniform sampler2D tSplat1;
 uniform sampler2D tSplat2;
 uniform sampler2D tAo;
+uniform sampler2D tDetails;
+uniform vec2 uPlayable;
 uniform sampler2D tBase;
 uniform sampler2D tStone;
 uniform sampler2D tCobble;
@@ -170,9 +177,14 @@ float bdVoronoiEdge(vec2 p) {
   return md;
 }
 
-// 3-tap simplex-triangle stochastic tiling (Heitz & Neyret): completely eliminates square grid repetition!
+// 3-tap simplex-triangle stochastic tiling. The skew lattice is domain-warped first:
+// a straight floor(st) grid is a diamond checker once weights sharpen.
 vec3 bdSampleHex(sampler2D tex, vec2 uv, float rotateAmt) {
-  vec2 st = mat2(1.0, 0.0, -0.57735027, 1.15470054) * uv;
+  vec2 q = mat2(0.80, 0.60, -0.60, 0.80) * uv;
+  vec2 bend = vec2(bdNoise(q * 0.62 + vec2(3.7, 8.2)), bdNoise(q * 0.62 + vec2(12.9, 1.4))) - 0.5;
+  vec2 q2 = mat2(0.54, -0.84, 0.84, 0.54) * uv;
+  bend += (vec2(bdNoise(q2 * 1.21 + vec2(5.1, 2.6)), bdNoise(q2 * 1.21 + vec2(1.7, 9.4))) - 0.5) * 0.62;
+  vec2 st = mat2(1.0, 0.0, -0.57735027, 1.15470054) * uv + bend * 1.25;
   vec2 i = floor(st);
   vec2 f = fract(st);
   vec2 v1, v2, v3;
@@ -205,8 +217,8 @@ vec3 bdSampleHex(sampler2D tex, vec2 uv, float rotateAmt) {
   vec3 c2 = textureGrad(tex, r2 * uv + o2, r2 * ddx, r2 * ddy).rgb;
   vec3 c3 = textureGrad(tex, r3 * uv + o3, r3 * ddx, r3 * ddy).rgb;
 
-  // Contrast-preserving blend weight sharpening
-  vec3 sw = pow(max(w, vec3(0.0001)), vec3(2.8));
+  // Mild sharpen only. A high exponent inks the triangle borders into a lattice.
+  vec3 sw = pow(max(w, vec3(0.0001)), vec3(1.65));
   sw /= (sw.x + sw.y + sw.z);
   return c1 * sw.x + c2 * sw.y + c3 * sw.z;
 }
@@ -228,7 +240,8 @@ float bdBumpScale = 0.22;`,
   // Three.js CanvasTexture flips Y by default (flipY = true), so invert V to match top-down canvas coords
   mapUv.y = 1.0 - mapUv.y;
 
-  vec3 sp1 = texture2D(tSplat1, mapUv).rgb;
+  vec2 grit = vec2(bdNoise(wp * 1.2), bdNoise(wp * 1.2 + 53.3)) - 0.5;
+  vec3 sp1 = texture2D(tSplat1, mapUv + grit * 0.68 / uSize).rgb;
   vec3 sp2 = texture2D(tSplat2, mapUv).rgb;
   vec3 aoData = texture2D(tAo, mapUv).rgb;
 
@@ -268,24 +281,36 @@ float bdBumpScale = 0.22;`,
       vec2 windUv = mat2(0.86, 0.5, -0.5, 0.86) * wp;
       float sastrugi = bdFbm(vec2(windUv.x * 0.14, windUv.y * 0.42) + warp * 0.6);
       float fineDrift = bdNoise(vec2(windUv.x * 0.6, windUv.y * 1.6));
-      vec3 snowSample = bdSampleHex(tBase, wp * 0.09, 1.0);
+      // Two incommensurate taps. One hex lattice on a near-white field reads as diamonds in the iso view.
+      vec3 snowA = bdSampleHex(tBase, wp * 0.061, 0.35);
+      vec3 snowB = bdSampleHex(tBase, wp * 0.157 + vec2(11.3, 4.8), 0.28);
+      vec3 snowSample = mix(snowA, snowB, 0.5);
       vec3 snowShadow = vec3(0.62, 0.72, 0.84);
       vec3 snowSun = vec3(0.95, 0.97, 1.0);
       cBase = mix(snowShadow, snowSun, smoothstep(0.24, 0.82, sastrugi * 0.75 + macroA * 0.25));
-      cBase *= (0.9 + 0.16 * bdLuma(snowSample));
-      hBase = 0.35 + sastrugi * 0.5 + fineDrift * 0.15;
+      float ripple = bdNoise(vec2(wp.x * 0.6, wp.y * 4.7 + wp.x * 1.5) + warp * 3.0);
+      cBase *= 0.9 + 0.08 * bdLuma(snowSample) + 0.12 * ripple;
+      cBase = mix(cBase, vec3(0.36, 0.49, 0.66), (1.0 - smoothstep(0.2, 0.58, macroB)) * 0.4);
+      hBase = 0.35 + sastrugi * 0.5 + fineDrift * 0.15 + ripple * 0.06;
       rBase = 0.62 - fineDrift * 0.12;
-      bBase = 0.26;
+      // Strong enough that the 1.2 m mesh facets do not read through the snow.
+      bBase = 0.4;
     } else {
       // LUSH EUROPEAN / SUBTROPICAL HILLSIDE GRASS & MOSS
-      vec3 grassSample = bdSampleHex(tBase, wp * 0.15, 1.0);
-      vec3 lush = uBiome > 0.5 ? vec3(0.22, 0.38, 0.16) : vec3(0.24, 0.33, 0.15);
-      vec3 dryOchre = uBiome > 0.5 ? vec3(0.42, 0.44, 0.2) : vec3(0.36, 0.34, 0.18);
-      vec3 mossDark = vec3(0.14, 0.22, 0.11);
+      // Two incommensurate taps so a single tile lattice cannot survive on the meadow.
+      vec3 grassA = bdSampleHex(tBase, wp * 0.15, 0.55);
+      vec3 grassB = bdSampleHex(tBase, wp * 0.243 + vec2(4.7, 9.1), 0.55);
+      vec3 grassSample = mix(grassA, grassB, 0.42);
+      vec3 lush = uBiome > 0.5 ? vec3(0.11, 0.26, 0.105) : vec3(0.14, 0.23, 0.105);
+      vec3 dryOchre = uBiome > 0.5 ? vec3(0.38, 0.39, 0.18) : vec3(0.32, 0.27, 0.125);
+      vec3 mossDark = vec3(0.064, 0.125, 0.075);
       vec3 tint = mix(mossDark, mix(lush, dryOchre, smoothstep(0.35, 0.78, macroA)), smoothstep(0.2, 0.75, macroB));
       cBase = mix(grassSample * 1.12, tint * (0.65 + 0.75 * bdLuma(grassSample)), 0.52);
-      cBase *= (0.86 + 0.26 * micro);
-      hBase = 0.3 + bdLuma(grassSample) * 0.45 + micro * 0.2;
+      float straw = smoothstep(0.48, 0.68, micro + (macroB - 0.52) * 0.46);
+      cBase = mix(cBase, dryOchre, straw * 0.4) * (0.67 + 0.59 * micro);
+      cBase *= 0.82 + 0.32 * bdNoise(wp * 6.4 + warp);
+      // Relief follows continuous meadow noise. Hex luma would relight the tile borders.
+      hBase = 0.28 + micro * 0.42 + bdLuma(grassSample) * 0.14;
       rBase = 0.94;
       bBase = 0.24;
     }
@@ -298,18 +323,24 @@ float bdBumpScale = 0.22;`,
     float ridge1 = 1.0 - abs(bdFbm(wp * 0.34 + warp * 1.1) * 2.0 - 1.0);
     float hairline = pow(clamp(ridge1, 0.0, 1.0), 10.0);
     // Fine weathered mineral mottling + subtle masonry course grain
-    vec3 warmGranite = uBiome > 0.5 ? vec3(0.54, 0.49, 0.41) : (uBiome > 1.5 ? vec3(0.45, 0.49, 0.54) : vec3(0.47, 0.45, 0.42));
+    vec3 warmGranite = uBiome > 1.5 ? vec3(0.45, 0.49, 0.54) : (uBiome > 0.5 ? vec3(0.43, 0.39, 0.33) : vec3(0.4, 0.38, 0.35));
     vec3 coolSlab = uBiome > 0.5 ? vec3(0.39, 0.4, 0.38) : vec3(0.34, 0.36, 0.39);
     vec3 mineral = mix(coolSlab, warmGranite, smoothstep(0.24, 0.78, macroA * 0.6 + macroB * 0.4));
     cStone = mix(st, mineral * (0.72 + 0.56 * bdLuma(st)), 0.62);
-    cStone *= (0.86 + 0.24 * micro);
+    vec2 paving = (wp + grit * 0.046) / vec2(3.6, 2.7);
+    paving.x += 0.5 * mod(floor(paving.y), 2.0);
+    vec2 jointDist = (0.5 - abs(fract(paving) - 0.5)) * vec2(3.6, 2.7);
+    float joint = 1.0 - smoothstep(0.012, 0.065 + length(fwidth(wp)) * 0.3, min(jointDist.x, jointDist.y));
+    joint *= (1.0 - smoothstep(0.14, 0.55, length(fwidth(wp)))) * (0.35 + 0.65 * micro);
+    joint *= smoothstep(0.4, 0.82, wStone);
+    cStone *= (0.76 + 0.34 * micro) * (0.87 + 0.2 * bdHash1(floor(paving))) * (1.0 - joint * 0.46);
     // Delicate weathered hairline cracks & humid moss pockets
     cStone = mix(cStone, cStone * 0.58, hairline * 0.48);
     if (uBiome < 1.5) {
       float mossPatch = smoothstep(0.64, 0.86, macroB) * smoothstep(0.45, 0.78, micro);
       cStone = mix(cStone, vec3(0.21, 0.29, 0.14), mossPatch * 0.35);
     }
-    hStone = 0.52 + bdLuma(st) * 0.26 + micro * 0.14 - hairline * 0.18;
+    hStone = 0.52 + bdLuma(st) * 0.26 + micro * 0.14 - hairline * 0.18 - joint * 0.13;
     rStone = 0.84;
     bStone = 0.26;
   }
@@ -331,7 +362,7 @@ float bdBumpScale = 0.22;`,
       // ARCTIC PACKED SNOW & FROST-GRAVEL TRAIL (icy blue-slate compacted snow, never muddy brown!)
       vec3 dt = bdSampleHex(tDirt, wp * 0.18, 1.0);
       cDirt = mix(vec3(0.46, 0.53, 0.62), vec3(0.72, 0.78, 0.86), macroB * 0.65 + bdLuma(dt) * 0.35);
-      cDirt *= (0.88 + 0.22 * micro);
+      cDirt *= (0.74 + 0.42 * micro);
       hDirt = 0.34 + bdLuma(dt) * 0.3 + micro * 0.16;
       rDirt = 0.76;
       bDirt = 0.22;
@@ -341,7 +372,7 @@ float bdBumpScale = 0.22;`,
       vec3 umber = vec3(0.32, 0.23, 0.15);
       vec3 ochre = vec3(0.48, 0.38, 0.25);
       cDirt = mix(dt, mix(umber, ochre, macroB) * (0.7 + 0.6 * bdLuma(dt)), 0.48);
-      cDirt *= (0.88 + 0.24 * micro);
+      cDirt *= (0.72 + 0.49 * micro) * (0.76 + 0.42 * bdNoise(wp * 5.1));
       hDirt = 0.25 + bdLuma(dt) * 0.4 + micro * 0.18;
       rDirt = 0.94;
       bDirt = 0.24;
@@ -408,7 +439,7 @@ float bdBumpScale = 0.22;`,
   }
 
   // Height-weighted blend (crisp natural material transitions instead of blurry linear smudges!)
-  float depth = 0.22;
+  float depth = 0.42;
   float bB = wBase > 0.01 ? wBase + hBase * 0.5 : -1.0;
   float bS = wStone > 0.01 ? wStone + hStone * 0.5 : -1.0;
   float bC = wCobble > 0.01 ? wCobble + hCobble * 0.5 : -1.0;
@@ -465,14 +496,20 @@ float bdBumpScale = 0.22;`,
   }
 
   // Causal Shoreline & Puddle Wetness (aoMap.G + height near water level y=0)
-  float wet = max(aoData.g, smoothstep(0.42, -0.05, vBdWorldPos.y) * (1.0 - smoothstep(0.2, 0.6, wPlanks)));
+  float wet = max(aoData.g, (1.0 - smoothstep(-0.05, 0.18, vBdWorldPos.y)) * (1.0 - smoothstep(0.2, 0.6, wPlanks)));
   if (wet > 0.01) {
     col *= mix(1.0, 0.54, wet);
     roughAcc = mix(roughAcc, 0.16, wet);
   }
 
   // Baked soft contact Ambient Occlusion (aoMap.R) + subtle macro elevation bounce
-  float bakedAo = mix(0.42, 1.0, aoData.r);
+  vec2 localUv = wp / uPlayable;
+  vec4 fleck = texture2D(tDetails, vec2(localUv.x, 1.0 - localUv.y));
+  vec2 inset = min(wp, uPlayable - wp);
+  float mask = fleck.a * smoothstep(0.0, 1.8, min(inset.x, inset.y));
+  col = mix(col, fleck.rgb, mask);
+  totalH += mask * (bdLuma(fleck.rgb) - 0.18) * 0.25;
+  float bakedAo = mix(0.24, 1.0, aoData.r);
   float elevLift = clamp(0.92 + vBdWorldPos.y * 0.03, 0.82, 1.12);
   col *= bakedAo * elevLift;
 
