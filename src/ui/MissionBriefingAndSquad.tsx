@@ -54,9 +54,10 @@ const KitPocket: React.FC<{
   empty?: boolean;
   dim?: boolean;
   pressed?: boolean;
+  size?: number;
   onClick?: () => void;
   onHover?: (hovering: boolean) => void;
-}> = ({ icon, title, hotkey, count, packed, empty, dim, pressed, onClick, onHover }) => (
+}> = ({ icon, title, hotkey, count, packed, empty, dim, pressed, size = 40, onClick, onHover }) => (
   <button
     type="button"
     title={title}
@@ -70,7 +71,7 @@ const KitPocket: React.FC<{
     onFocus={() => onHover?.(true)}
     onBlur={() => onHover?.(false)}
     className={`px-pocket${packed ? ' packed' : ''}${empty ? ' empty-slot' : ''}`}
-    style={{ width: px(40), height: px(40), flexShrink: 0, cursor: onClick && !empty ? 'pointer' : 'default' }}
+    style={{ width: px(size), height: px(size), flexShrink: 0, cursor: onClick && !empty ? 'pointer' : 'default' }}
   >
     {!empty && <PxIcon name={icon} style={{ opacity: dim ? 0.55 : 1, filter: dim ? 'grayscale(0.7)' : 'none' }} />}
     {hotkey && <span className="hud-hotkey">{hotkey}</span>}
@@ -419,81 +420,91 @@ export const MissionBriefingAndSquad: React.FC<MissionBriefingProps> = ({ missio
                   {editingKit ? 'Back to file' : `Edit kit · ${kit.packed.length}/${focusProfile.gadgetSlots}`}
                 </button>
               </div>
-              {editingKit ? (
-                <GadgetRucksack kit={kit} slots={focusProfile.gadgetSlots} onToggle={(gadgetId) => toggleGadget(focus, gadgetId)} />
-              ) : <>
-              <div className="desk-identity">
-                <div className="bd-photo desk-portrait">
-                  <span className="bd-clip" />
-                  <img src={portraitUrl(focusProfile.role)} alt="" draggable={false} />
+              <div className="desk-dossier-body">
+                <div className="desk-dossier-top">
+                <div className="desk-identity">
+                  <div className="bd-photo desk-portrait">
+                    <span className="bd-clip" />
+                    <img src={portraitUrl(focusProfile.role)} alt="" draggable={false} />
+                  </div>
+                  <div className="desk-identity-copy">
+                    <div className="bd-type desk-file-kicker">PERSONNEL FILE · {focusProfile.nationality.toUpperCase()}</div>
+                    <div className="bd-stencil desk-file-name">{focusProfile.codename}</div>
+                    <div className="bd-type desk-file-legal">{focusProfile.fullName}</div>
+                    <div className="desk-identity-tags">
+                      <div className="bd-type desk-role">{ROLE_TITLES[focusProfile.role]}</div>
+                      <div className={`bd-type desk-deploy-state${onTeam ? ' is-on' : ''}`}>
+                        {onTeam ? `On the insertion team · slot ${focusSlot + 1}` : teamFull ? 'Not assigned · the team is full' : 'Not assigned'}
+                      </div>
+                    </div>
+                    <div className="bd-type desk-specialty">{focusProfile.specialty}</div>
+                    {!editingKit && <p className="bd-type desk-bio">{focusProfile.bio}</p>}
+                  </div>
                 </div>
-                <div className="desk-identity-copy">
-                  <div className="bd-type desk-file-kicker">PERSONNEL FILE · {focusProfile.nationality.toUpperCase()}</div>
-                  <div className="bd-stencil desk-file-name">{focusProfile.codename}</div>
-                  <div className="bd-type desk-file-legal">{focusProfile.fullName}</div>
-                  <div className="bd-type desk-role">{ROLE_TITLES[focusProfile.role]}</div>
-                  <div className="bd-type desk-specialty">{focusProfile.specialty}</div>
-                  <div className={`bd-type desk-deploy-state${onTeam ? ' is-on' : ''}`}>
-                    {onTeam ? `On the insertion team · slot ${focusSlot + 1}` : teamFull ? 'Not assigned · the team is full' : 'Not assigned'}
+
+                {!editingKit && (
+                <div className="desk-file-side">
+                  <div className="desk-issue">
+                    <div className="px-ui px-canvas desk-issue-gun" style={{ display: 'flex', alignItems: 'center', gap: px(4), padding: `${px(1)} ${px(2)}`, flexShrink: 0 }}>
+                      <div className="px-pocket" style={{ width: px(72), height: px(30), cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title={focusProfile.weapon.name}>
+                        <PxWeapon weaponId={focusProfile.weapon.id} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: px(2) }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-end', height: px(11) }}>
+                          {Array.from({ length: Math.min(12, focusProfile.weapon.clipSize) }, (_, roundIndex) => (
+                            <HudRound key={roundIndex} />
+                          ))}
+                        </div>
+                        <span className="px-tiny px-ink" style={{ color: focusProfile.weapon.suppressed ? '#9ef08f' : '#d6c69a' }}>
+                          {focusProfile.weapon.clipSize} RDS{focusProfile.weapon.suppressed ? ' · SILENCED' : ''}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="bd-type desk-issue-copy">
+                      <strong>{focusProfile.weapon.name}</strong>
+                      <span className="desk-issue-fixed"> · fixed issue</span>
+                      <br />
+                      Damage {focusProfile.weapon.damage} · Range {focusProfile.weapon.range} m ·{' '}
+                      {focusProfile.weapon.suppressed ? 'suppressed' : `loud (${focusProfile.weapon.noiseRadius} m)`}
+                      <br />
+                      Kit: {focusProfile.signatureEquipment}
+                    </div>
                   </div>
                   {splitDrop && onTeam && focusZone && (
-                    <>
+                    <div className="desk-drop-row">
                       <button type="button" className="bd-btn small desk-drop" onClick={() => cycleZone(focusProfile.role)} title={focusZone.description}>
                         Drop {focusZone.code} · {focusZone.label}
                       </button>
                       <div className="bd-type desk-drop-note">{focusZone.description}</div>
-                    </>
+                    </div>
                   )}
-                  <p className="bd-type desk-bio">{focusProfile.bio}</p>
                 </div>
-              </div>
+                )}
+                </div>
+                {editingKit && (
+                  <GadgetRucksack kit={kit} slots={focusProfile.gadgetSlots} onToggle={(gadgetId) => toggleGadget(focus, gadgetId)} />
+                )}
 
-              <div className="desk-issue">
-                <div className="px-ui px-canvas" style={{ display: 'flex', alignItems: 'center', gap: px(4), padding: `${px(1)} ${px(2)}`, flexShrink: 0 }}>
-                  <div className="px-pocket" style={{ width: px(72), height: px(30), cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title={focusProfile.weapon.name}>
-                    <PxWeapon weaponId={focusProfile.weapon.id} />
+                <div className="desk-actions-block">
+                  <div className="bd-stencil-alt desk-section-title">Field actions</div>
+                  <div className="px-ui desk-abilities">
+                    {kit.abilityIds.map((abilityId) => {
+                      const ability = ABILITIES[abilityId];
+                      if (!ability) return null;
+                      const charges = kit.abilityCharges[abilityId];
+                      return (
+                        <div key={abilityId} className="desk-ability">
+                          <KitPocket icon={ABILITY_ICON[abilityId] ?? 'gear'} title={`${ability.name} [${ability.hotkey}]`} hotkey={ability.hotkey} count={charges} dim={charges === 0} size={28} />
+                          <div className="bd-type desk-ability-copy">
+                            <strong>{ability.name}</strong>
+                            <span>{charges === 0 ? 'Not packed · Starts empty until resupplied.' : ability.description}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: px(2) }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-end', height: px(11) }}>
-                      {Array.from({ length: Math.min(12, focusProfile.weapon.clipSize) }, (_, roundIndex) => (
-                        <HudRound key={roundIndex} />
-                      ))}
-                    </div>
-                    <span className="px-tiny px-ink" style={{ color: focusProfile.weapon.suppressed ? '#9ef08f' : '#d6c69a' }}>
-                      {focusProfile.weapon.clipSize} RDS{focusProfile.weapon.suppressed ? ' · SILENCED' : ''}
-                    </span>
-                  </div>
-                </div>
-                <div className="bd-type desk-issue-copy">
-                  <strong>{focusProfile.weapon.name}</strong> (fixed issue)
-                  <br />
-                  Damage {focusProfile.weapon.damage} · Range {focusProfile.weapon.range} m ·{' '}
-                  {focusProfile.weapon.suppressed ? 'suppressed' : `loud (${focusProfile.weapon.noiseRadius} m)`}
-                  <br />
-                  Kit: {focusProfile.signatureEquipment}
                 </div>
               </div>
-
-              </>}
-              <div className="bd-stencil-alt desk-section-title">Field actions</div>
-              <div className="px-ui desk-abilities">
-                {kit.abilityIds.map((abilityId) => {
-                  const ability = ABILITIES[abilityId];
-                  if (!ability) return null;
-                  const charges = kit.abilityCharges[abilityId];
-                  return (
-                    <div key={abilityId} className="desk-ability">
-                      <KitPocket icon={ABILITY_ICON[abilityId] ?? 'gear'} title={`${ability.name} [${ability.hotkey}]`} hotkey={ability.hotkey} count={charges} dim={charges === 0} />
-                      <div className="bd-type desk-ability-copy">
-                        <strong>{ability.name}</strong>
-                        <br />
-                        {charges === 0 ? 'Not packed · Starts empty until resupplied.' : ability.description}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
             </section>
           </div>
         )}
