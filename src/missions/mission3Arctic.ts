@@ -82,10 +82,12 @@ const OPEN_LEAD_POLY: Array<[number, number]> = [
 export const MISSION_3_ARCTIC: MissionDefinition = {
   schemaVersion: 1,
   id: 'm3_arctic_1959',
-  index: 3,
+  index: 8,
   codeName: 'OPERATION WHITE SIGNAL',
   title: 'Arctic Listening Station — 1959',
   year: '1959',
+  chapterId: 'ch_closure',
+  chapterTitle: 'III · The Closure',
   location: 'Severny Polar Station, Barents Fjord',
   opposition: 'Soviet polar garrison',
   weather: 'arctic_snow',

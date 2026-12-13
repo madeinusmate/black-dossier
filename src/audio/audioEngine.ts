@@ -307,6 +307,25 @@ export const createTacticalAudioEngine = (initial: AudioSettings): TacticalAudio
         const t = c.currentTime;
         noise(t, 2.4, 0.16, bus, { type: 'bandpass', freq: 380, endFreq: 900, q: 1.4 });
       });
+    } else if (weather === 'lagoon_night') {
+      loopNoise(0.2, 'lowpass', 280, 0.14, 140);
+      every(2200, 0.6, () => {
+        const t = c.currentTime;
+        noise(t, 1.6, 0.2, bus, { type: 'bandpass', freq: 180, endFreq: 90, q: 0.6 });
+      });
+    } else if (weather === 'overcast_day') {
+      loopNoise(0.06, 'bandpass', 740, 0.08, 180);
+      every(1600, 0.4, () => {
+        const t = c.currentTime;
+        const pan = panner(Math.random() * 1.2 - 0.6, bus);
+        tone(220, t, 0.4, 'triangle', 0.02, pan, { filter: 900 });
+      });
+    } else if (weather === 'desert_night') {
+      loopNoise(0.12, 'bandpass', 360, 0.05, 90);
+      every(5000, 0.45, () => {
+        const t = c.currentTime;
+        noise(t, 3.2, 0.12, bus, { type: 'highpass', freq: 600, endFreq: 1400, q: 0.4 });
+      });
     } else if (weather === 'harbour_mist') {
       loopNoise(0.16, 'lowpass', 420, 0.11, 220);
       every(2600, 0.45, () => {

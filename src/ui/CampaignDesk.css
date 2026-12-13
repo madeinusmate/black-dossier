@@ -258,7 +258,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: safe center;
+  justify-content: flex-start;
   gap: clamp(10px, 2.6vh, 36px);
   padding: clamp(16px, 3vh, 36px) clamp(14px, 2vw, 32px) clamp(48px, 7vh, 76px);
   overflow: auto;
@@ -283,19 +283,33 @@
   margin-top: 6px;
 }
 
+.desk-chapter {
+  width: min(1180px, 100%);
+  margin-top: 28px;
+}
+
+.desk-chapter-title {
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e9cf8a;
+  text-shadow: 0 1px 0 #1a120a;
+}
+
 .desk-ops-row {
   display: flex;
+  flex-wrap: wrap;
   gap: clamp(12px, 2vw, 28px);
   width: min(1180px, 100%);
-  justify-content: center;
+  justify-content: flex-start;
   align-items: stretch;
-  padding-top: 32px;
+  padding-top: 18px;
 }
 
 .desk-dossier {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 380px;
+  flex: 1 1 240px;
+  min-width: 220px;
+  max-width: 320px;
   display: flex;
   flex-direction: column;
   padding: 18px 16px 14px;

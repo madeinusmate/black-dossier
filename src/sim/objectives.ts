@@ -130,6 +130,8 @@ const evaluateObjectiveCondition = (world: WorldState, obj: ObjectiveState): boo
           (o.floor === ex.floor && dist2D(o.pos.x, o.pos.z, ex.pos.x, ex.pos.z) <= ex.radius),
       );
     }
+    case 'clock_reached':
+      return world.firedBeatIds.includes(cond.beatId);
   }
 };
 
@@ -245,8 +247,139 @@ const fireTriggerActions = (world: WorldState, triggerIdx: number): void => {
         }
         break;
       }
+      case 'fail_mission': {
+        world.status = 'failed';
+        world.failureReason = act.reason;
+        break;
+      }
     }
   }
+};
+
+const failMission = (world: WorldState, reason: string): void => {
+  world.status = 'failed';
+  world.failureReason = reason;
+};
+
+/** Historical fail states. A shot, a body on the chalk, a ruined pump, a dead civilian. */
+const applyFailLaws = (world: WorldState): boolean => {
+  const law = world.missionDef.failLaw;
+  if (!law) return false;
+
+  if (law.shot && world.events.some((event) => event.type === 'shot')) {
+    failMission(world, law.shot.reason);
+    return true;
+  }
+
+  if (law.bodyInRect) {
+    for (const rect of law.bodyInRect) {
+      const left = world.enemies.some((enemy) => {
+        if (enemy.hiddenInId) return false;
+        if (enemy.floor !== rect.floor) return false;
+        const dead = rect.includeDead && enemy.bodyState === 'dead';
+        const out = rect.includeUnconscious && enemy.bodyState === 'unconscious';
+        if (!dead && !out) return false;
+        return pointInRect(enemy.pos.x, enemy.pos.z, rect.x, rect.z, rect.w, rect.d);
+      });
+      if (left) {
+        failMission(world, rect.reason);
+        return true;
+      }
+    }
+  }
+
+  if (law.ruinedIds) {
+    for (const ruined of law.ruinedIds) {
+      const it = world.interactables.find((item) => item.id === ruined.id);
+      if (it?.state === 'destroyed') {
+        failMission(world, ruined.reason);
+        return true;
+      }
+    }
+  }
+
+  if (law.civilianDeath) {
+    const killed = world.enemies.some(
+      (enemy) => (enemy.faction === 'civilian' || enemy.archetype === 'civilian') && enemy.bodyState === 'dead',
+    );
+    if (killed) {
+      failMission(world, law.civilianDeath.reason);
+      return true;
+    }
+  }
+
+  return false;
+};
+
+/** The day's clock. Doors, flood, dawn, the barrier. Each beat fires once. */
+const applyMissionClock = (world: WorldState): boolean => {
+  const clock = world.missionDef.clock;
+  if (!clock) return false;
+
+  for (const beat of clock.beats) {
+    if (world.firedBeatIds.includes(beat.id)) continue;
+    if (world.simTimeSec < beat.atSec) continue;
+    world.firedBeatIds.push(beat.id);
+
+    if (beat.radio) {
+      world.radioLog.push({
+        id: `rad_${world.nextEntitySeq++}`,
+        tick: world.tick,
+        sender: beat.radio.sender,
+        text: beat.radio.text,
+        priority: beat.radio.priority,
+      });
+      world.events.push({ type: 'radio', text: `${beat.radio.sender}: ${beat.radio.text}` });
+    }
+
+    if (beat.doors) {
+      for (const change of beat.doors) {
+        const door = world.doors.find((item) => item.id === change.id);
+        if (!door || door.state === change.state) continue;
+        door.state = change.state;
+        world.events.push({ type: 'door', pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
+      }
+    }
+
+    if (beat.zoneSurface && beat.zoneSurface.length > 0) {
+      let changed = false;
+      for (const change of beat.zoneSurface) {
+        const zone = world.floorZones.find((item) => item.id === change.zoneId);
+        if (!zone || zone.surface === change.surface) continue;
+        zone.surface = change.surface;
+        changed = true;
+      }
+      if (changed) world.navEpoch += 1;
+    }
+
+    if (beat.failIfOccupied) {
+      for (const rect of beat.failIfOccupied) {
+        const occupied = world.operatives.some(
+          (op) =>
+            op.alive &&
+            !op.extracted &&
+            op.floor === rect.floor &&
+            pointInRect(op.pos.x, op.pos.z, rect.x, rect.z, rect.w, rect.d),
+        );
+        if (occupied) {
+          failMission(world, rect.reason);
+          return true;
+        }
+      }
+    }
+
+    if (beat.failIfOpen) {
+      for (const open of beat.failIfOpen) {
+        const obj = world.objectives.find((item) => item.id === open.objectiveId);
+        if (obj && obj.status !== 'completed') {
+          failMission(world, open.reason);
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
 };
 
 export const updateMissionObjectivesAndTriggers = (
@@ -262,6 +395,9 @@ export const updateMissionObjectivesAndTriggers = (
     world.failureReason = 'All deployed operatives have been killed in action.';
     return;
   }
+
+  if (applyFailLaws(world)) return;
+  if (applyMissionClock(world)) return;
 
   // Cascade dependency unlocks and completion evaluation until fixed point
   let progressed = true;
@@ -364,6 +500,7 @@ export const updateMissionObjectivesAndTriggers = (
 
     if (shouldFire) {
       fireTriggerActions(world, i);
+      if (world.status !== 'active') return;
     }
   }
 };

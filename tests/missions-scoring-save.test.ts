@@ -3,6 +3,7 @@ import { CAMPAIGN_MISSIONS, validateAllCampaignMissions } from '../src/missions'
 import {
   applyMissionResultToSave,
   createDefaultSaveData,
+  UNLOCKED_MISSION_INDEX,
   validateAndMigrateSaveData,
 } from '../src/persistence/saveStore';
 import {
@@ -16,9 +17,26 @@ import { computeMissionResult } from '../src/sim/scoring';
 import { issueOperativeCommand } from '../src/sim/squad';
 import { SIM_FIXED_DT } from '../src/sim/types';
 
+describe('campaign chronology', () => {
+  it('keeps the shipped operations in the gaps and leaves every file on the desk unlocked', () => {
+    const berlin = CAMPAIGN_MISSIONS.find((mission) => mission.id === 'm1_berlin_1952');
+    const hongKong = CAMPAIGN_MISSIONS.find((mission) => mission.id === 'm2_hong_kong_1956');
+    const arctic = CAMPAIGN_MISSIONS.find((mission) => mission.id === 'm3_arctic_1959');
+    expect(berlin?.index).toBe(1);
+    expect(berlin?.chapterId).toBe('ch_open');
+    expect(hongKong?.index).toBe(4);
+    expect(hongKong?.chapterId).toBe('ch_listening');
+    expect(arctic?.index).toBe(8);
+    expect(arctic?.chapterId).toBe('ch_closure');
+    expect(Math.max(...CAMPAIGN_MISSIONS.map((mission) => mission.index))).toBeLessThanOrEqual(UNLOCKED_MISSION_INDEX);
+  });
+});
+
 describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 18.14–20.5)', () => {
-  it('All 3 handcrafted campaign missions pass strict schema validation', () => {
-    expect(CAMPAIGN_MISSIONS).toHaveLength(3);
+  it('Every operation on file passes strict schema validation', () => {
+    expect(CAMPAIGN_MISSIONS.length).toBeGreaterThanOrEqual(3);
+    expect(CAMPAIGN_MISSIONS[0]?.id).toBe('m1_berlin_1952');
+    expect(new Set(CAMPAIGN_MISSIONS.map((mission) => mission.index)).size).toBe(CAMPAIGN_MISSIONS.length);
     const errors = validateAllCampaignMissions();
     expect(errors).toEqual([]);
   });
@@ -79,6 +97,21 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
             it.state = obj.condition.requiredState;
           }
         }
+        if (obj.condition.kind === 'vehicle_state') {
+          for (const id of obj.condition.entityIds) {
+            const vehicle = world.vehicles.find((item) => item.id === id)!;
+            vehicle.state = obj.condition.requiredState;
+          }
+        }
+        if (obj.condition.kind === 'enemy_neutralized') {
+          for (const id of obj.condition.enemyIds) {
+            const enemy = world.enemies.find((item) => item.id === id);
+            if (enemy) enemy.bodyState = obj.condition.allowNonLethal ? 'unconscious' : 'dead';
+          }
+        }
+        if (obj.condition.kind === 'clock_reached' && !world.firedBeatIds.includes(obj.condition.beatId)) {
+          world.firedBeatIds.push(obj.condition.beatId);
+        }
       }
       stepWorld(world, SIM_FIXED_DT);
       expect(areAllNonExtractPrimaryObjectivesComplete(world)).toBe(true);
@@ -103,7 +136,7 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
     // Corrupted save data does not crash
     const corrupted = validateAndMigrateSaveData('not-valid-object');
     expect(corrupted.recovered).toBe(true);
-    expect(corrupted.data.unlockedMissionIndex).toBe(3);
+    expect(corrupted.data.unlockedMissionIndex).toBe(UNLOCKED_MISSION_INDEX);
 
     // Legacy v0 migration
     const migrated = validateAndMigrateSaveData({
@@ -113,7 +146,7 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
       unlockedArchiveIds: ['arch_berlin_1952'],
     });
     expect(migrated.migratedFrom).toBe(0);
-    expect(migrated.data.unlockedMissionIndex).toBe(3);
+    expect(migrated.data.unlockedMissionIndex).toBe(UNLOCKED_MISSION_INDEX);
 
     // Personal best vs recent attempt preservation
     let save = createDefaultSaveData('high');
@@ -125,7 +158,7 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
     });
     const highResult = computeMissionResult(worldHigh);
     save = applyMissionResultToSave(save, 1, highResult, m1.unlocksArchiveIds);
-    expect(save.unlockedMissionIndex).toBe(3);
+    expect(save.unlockedMissionIndex).toBe(UNLOCKED_MISSION_INDEX);
     expect(save.missionRecords[m1.id]!.bestScore).toBe(highResult.totalScore);
 
     // Replay with worse score (alarms + detections) does NOT overwrite best record!

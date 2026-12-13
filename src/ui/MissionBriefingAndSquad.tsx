@@ -282,6 +282,7 @@ export const MissionBriefingAndSquad: React.FC<MissionBriefingProps> = ({ missio
               <div className="desk-order-head">
                 <div className="desk-order-copy">
                   <div className="bd-type desk-kicker">OPERATIONAL BRIEFING — {mission.year}</div>
+                  {mission.clock?.openingLabel && <div className="bd-type desk-kicker">{mission.clock.openingLabel}</div>}
                   <div className="bd-stencil-alt desk-order-title">{mission.title}</div>
                   <div className="bd-type desk-opposition">Opposition: {mission.opposition}</div>
                 </div>

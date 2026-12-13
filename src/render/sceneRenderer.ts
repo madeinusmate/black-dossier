@@ -172,6 +172,45 @@ const PRESETS: Record<string, WeatherPreset> = {
     pointScale: 40,
     grade: { saturation: 0.92, contrast: 1.04, shadowTint: [0.004, 0.016, 0.043], highlightTint: [0.036, 0.025, 0.018] },
   },
+  lagoon_night: {
+    background: '#141c22',
+    fog: '#2a3a42',
+    hemiSky: '#8aa0ad',
+    hemiGround: '#3d4638',
+    hemi: 1.15,
+    sun: '#9eb4c4',
+    sunIntensity: 0.72,
+    sunDir: [-0.4, 0.28, 0.15],
+    exposure: 0.82,
+    pointScale: 28,
+    grade: { saturation: 0.78, contrast: 1.08, shadowTint: [0.0, 0.02, 0.04], highlightTint: [0.01, 0.02, 0.03] },
+  },
+  overcast_day: {
+    background: '#8b9298',
+    fog: '#b7bcc0',
+    hemiSky: '#e7eaee',
+    hemiGround: '#8a8174',
+    hemi: 2.15,
+    sun: '#f4f1ea',
+    sunIntensity: 2.4,
+    sunDir: [-0.35, 0.92, 0.2],
+    exposure: 1.12,
+    pointScale: 18,
+    grade: { saturation: 0.72, contrast: 1.02, shadowTint: [0.01, 0.012, 0.016], highlightTint: [0.02, 0.018, 0.01] },
+  },
+  desert_night: {
+    background: '#1a1612',
+    fog: '#4a3b2e',
+    hemiSky: '#c4a27a',
+    hemiGround: '#6a4a32',
+    hemi: 1.35,
+    sun: '#ffc48a',
+    sunIntensity: 0.9,
+    sunDir: [-0.7, 0.35, 0.25],
+    exposure: 0.94,
+    pointScale: 48,
+    grade: { saturation: 0.9, contrast: 1.06, shadowTint: [0.03, 0.012, 0.0], highlightTint: [0.05, 0.02, -0.02] },
+  },
 };
 
 // Sprite-era animation: poses advance at a fixed frame rate and facings snap to eight headings
@@ -995,19 +1034,24 @@ export const createTacticalSceneRenderer = (
       snowPoints.frustumCulled = false;
       weatherRoot.add(snowPoints);
     }
-    const mistCount = m.weather === 'harbour_mist' ? 8 : m.weather === 'clear_night' ? 5 : 0;
+    const mistCount =
+      m.weather === 'lagoon_night' ? 16 : m.weather === 'harbour_mist' ? 8 : m.weather === 'overcast_day' ? 10 : m.weather === 'desert_night' ? 7 : m.weather === 'clear_night' ? 5 : 0;
+    const mistColor =
+      m.weather === 'lagoon_night' ? '#6a7c86' : m.weather === 'desert_night' ? '#c4a070' : m.weather === 'overcast_day' ? '#d7dbe0' : m.weather === 'clear_night' ? '#9fb3c8' : '#d5e4e2';
+    const mistOpacity = m.weather === 'lagoon_night' ? 0.22 : m.weather === 'desert_night' ? 0.08 : m.weather === 'overcast_day' ? 0.16 : m.weather === 'harbour_mist' ? 0.14 : 0.1;
+    const mistLift = m.weather === 'lagoon_night' ? 2.2 : m.weather === 'desert_night' ? 4 : 9;
     for (let i = 0; i < mistCount; i++) {
       const mat = new THREE.SpriteMaterial({
         map: mistTex,
         transparent: true,
         depthWrite: false,
-        opacity: m.weather === 'harbour_mist' ? 0.14 : 0.1,
-        color: m.weather === 'clear_night' ? '#9fb3c8' : '#d5e4e2',
+        opacity: mistOpacity,
+        color: mistColor,
       });
       const s = new THREE.Sprite(mat);
       const size = 11 + Math.random() * 8;
-      s.scale.set(size, size * 0.28, 1);
-      s.position.set(Math.random() * mapWidth, 9 + Math.random() * 6, Math.random() * mapDepth);
+      s.scale.set(size, size * (m.weather === 'lagoon_night' ? 0.45 : 0.28), 1);
+      s.position.set(Math.random() * mapWidth, mistLift + Math.random() * 6, Math.random() * mapDepth);
       s.renderOrder = 15;
       weatherRoot.add(s);
       mistSprites.push({ sprite: s, speed: 0.3 + Math.random() * 0.5, baseOpacity: mat.opacity });
