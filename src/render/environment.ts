@@ -2132,15 +2132,25 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   const terrainField = getTerrainField(m);
   if (terrainField.hasWater) {
     const harbour = m.weather === 'harbour_mist';
+    const lagoon = m.weather === 'lagoon_night';
+    const desert = m.weather === 'desert_night';
     const worldW = m.mapWidth + WORLD_MARGIN * 2;
     const worldD = m.mapDepth + WORLD_MARGIN * 2;
     const waterMap = bakeUnifiedWaterMap(lib, m);
-    const sunVec = harbour ? new THREE.Vector3(-0.8, 0.9, 0.35) : snowy ? new THREE.Vector3(-0.55, 0.42, 0.22) : new THREE.Vector3(-0.85, 0.62, 0.3);
+    const sunVec = harbour
+      ? new THREE.Vector3(-0.8, 0.9, 0.35)
+      : lagoon
+        ? new THREE.Vector3(-0.4, 0.28, 0.15)
+        : desert
+          ? new THREE.Vector3(-0.7, 0.35, 0.25)
+          : snowy
+            ? new THREE.Vector3(-0.55, 0.42, 0.22)
+            : new THREE.Vector3(-0.85, 0.62, 0.3);
     const waterMat = createOpticalWaterMaterial(
       lib,
-      harbour ? '#061c26' : snowy ? '#0a1826' : '#0e191e',
-      harbour ? '#1b6d66' : snowy ? '#22465e' : '#24423b',
-      harbour ? '#c6dedc' : snowy ? '#a6c2de' : '#748aa6',
+      lagoon ? '#031018' : desert ? '#1a120c' : harbour ? '#061c26' : snowy ? '#0a1826' : '#0e191e',
+      lagoon ? '#0c3038' : desert ? '#5a3e22' : harbour ? '#1b6d66' : snowy ? '#22465e' : '#24423b',
+      lagoon ? '#7e98a4' : desert ? '#e4c49a' : harbour ? '#c6dedc' : snowy ? '#a6c2de' : '#748aa6',
       sunVec,
       waterMap,
       -WORLD_MARGIN,
@@ -2328,6 +2338,28 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       const sz = northBand ? -42 + scenicRng.next() * 36 : -10 + scenicRng.next() * 48;
       const kind: PropDef['kind'] = i % 3 === 0 ? 'palm_tree' : i % 2 === 0 ? 'banyan_tree' : 'bush';
       addScenicProp(kind, sx, sz, 0.95 + scenicRng.next() * 0.45, scenicRng.next() * Math.PI * 2);
+    }
+  } else if (m.weather === 'lagoon_night') {
+    for (let i = 0; i < 16; i++) {
+      const sx = -30 + scenicRng.next() * (m.mapWidth + 60);
+      const sz = m.mapDepth + 4 + scenicRng.next() * 28;
+      const kind: PropDef['kind'] = i % 3 === 0 ? 'sampan' : i % 2 === 0 ? 'palm_tree' : 'bush';
+      addScenicProp(kind, sx, sz, 0.9 + scenicRng.next() * 0.4, scenicRng.next() * Math.PI * 2);
+    }
+  } else if (m.weather === 'desert_night') {
+    for (let i = 0; i < 22; i++) {
+      const side = i % 4;
+      const sx = side < 2 ? -36 + scenicRng.next() * 28 : m.mapWidth + 6 + scenicRng.next() * 30;
+      const sz = -16 + scenicRng.next() * (m.mapDepth + 32);
+      const kind: PropDef['kind'] = i % 4 === 0 ? 'dead_tree' : i % 3 === 0 ? 'boulder' : 'rock';
+      addScenicProp(kind, sx, sz, 0.85 + scenicRng.next() * 0.5, scenicRng.next() * Math.PI * 2);
+    }
+  } else if (m.weather === 'overcast_day') {
+    for (let i = 0; i < 18; i++) {
+      const sx = -18 + scenicRng.next() * (m.mapWidth + 36);
+      const sz = -24 + scenicRng.next() * 18;
+      const kind: PropDef['kind'] = i % 3 === 0 ? 'flag' : i % 2 === 0 ? 'lamp_post' : 'oak';
+      addScenicProp(kind, sx, sz, 0.9 + scenicRng.next() * 0.25, scenicRng.next() * Math.PI * 2);
     }
   } else if (m.weather === 'arctic_snow') {
     // Towering blue-white glacial icebergs & pressure ridges across the endless eastern Barents fjord

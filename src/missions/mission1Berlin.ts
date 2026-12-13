@@ -40,6 +40,8 @@ export const MISSION_1_BERLIN: MissionDefinition = {
   codeName: 'OPERATION IRON VEIL',
   title: 'East Berlin — 1952',
   year: '1952',
+  chapterId: 'ch_open',
+  chapterTitle: 'I · The Open City',
   location: 'Lichtenberg Sector & Stasi Compound, East Berlin',
   opposition: 'Warsaw Pact Garrison & East German Security Personnel',
   weather: 'clear_night',

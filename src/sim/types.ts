@@ -355,7 +355,8 @@ export type SurfaceType =
   | 'metal'
   | 'roof'
   | 'cobble'
-  | 'dirt';
+  | 'dirt'
+  | 'wade';
 
 export type PropKind =
   | 'oak'
@@ -718,7 +719,9 @@ export type ObjectiveCondition =
   | { kind: 'vehicle_state'; entityIds: string[]; requiredState: VehicleState; requireAll?: boolean }
   | { kind: 'enemy_neutralized'; enemyIds: string[]; allowNonLethal: boolean }
   | { kind: 'no_alarms_triggered' }
-  | { kind: 'extract_all_alive' };
+  | { kind: 'extract_all_alive' }
+  /** True once the named clock beat has fired. */
+  | { kind: 'clock_reached'; beatId: string };
 
 export interface ObjectiveState {
   id: string;
@@ -742,7 +745,9 @@ export type TriggerAction =
   | { kind: 'radio_message'; sender: string; text: string; priority: 'info' | 'warning' | 'alert' }
   | { kind: 'spawn_reinforcements'; groupId: string }
   /** Lockdown: gates slam shut (or open) when the trigger fires. */
-  | { kind: 'set_door_state'; doorIds: string[]; state: DoorState };
+  | { kind: 'set_door_state'; doorIds: string[]; state: DoorState }
+  /** The historical fail. The raid stops. */
+  | { kind: 'fail_mission'; reason: string };
 
 export interface MissionTrigger {
   id: string;
@@ -880,7 +885,70 @@ export interface MissionResult {
   };
 }
 
-export type WeatherType = 'clear_night' | 'harbour_mist' | 'arctic_snow';
+export type WeatherType =
+  | 'clear_night'
+  | 'harbour_mist'
+  | 'arctic_snow'
+  | 'lagoon_night'
+  | 'overcast_day'
+  | 'desert_night';
+
+/** A dated hour inside the mission. Times are seconds from insertion. */
+export interface MissionClockBeat {
+  id: string;
+  atSec: number;
+  radio?: { sender: string; text: string; priority: 'info' | 'warning' | 'alert' };
+  doors?: Array<{ id: string; state: DoorState }>;
+  /** Floor zones change surface when the hour arrives. `wade` is shallow flood. `water` is the rio. */
+  zoneSurface?: Array<{ zoneId: string; surface: SurfaceType }>;
+  /** Anyone still standing here when the beat fires ends the mission. */
+  failIfOccupied?: Array<{ x: number; z: number; w: number; d: number; floor: FloorId; reason: string }>;
+  /** A primary still open at this hour ends the mission. Do not point this at the beat's own clock objective. */
+  failIfOpen?: Array<{ objectiveId: string; reason: string }>;
+}
+
+/** A moving noise that swallows sound. A parade column, a truck loop. */
+export interface MissionSoundMask {
+  id: string;
+  fromSec: number;
+  untilSec: number;
+  /** Repeats the window. The open length is `untilSec - fromSec`. */
+  periodSec?: number;
+  floor: FloorId;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  categories: SoundCategory[];
+}
+
+export interface MissionClock {
+  /** Shown in the briefing as the historical hour the player inserts into. */
+  openingLabel: string;
+  beats: MissionClockBeat[];
+  soundMasks?: MissionSoundMask[];
+}
+
+/** Fail states that belong to the day, not to a firefight the player chose to start. */
+export interface MissionFailLaw {
+  /** A shot fired by the squad ends the mission. Suppressed rounds count. */
+  shot?: { reason: string };
+  /** A body left in the rect ends the mission. A hidden body does not. */
+  bodyInRect?: Array<{
+    x: number;
+    z: number;
+    w: number;
+    d: number;
+    floor: FloorId;
+    includeDead: boolean;
+    includeUnconscious: boolean;
+    reason: string;
+  }>;
+  /** These objects reaching `destroyed` ends the mission. The historical blast is not yours. */
+  ruinedIds?: Array<{ id: string; reason: string }>;
+  /** A dead civilian ends the mission. */
+  civilianDeath?: { reason: string };
+}
 
 export interface LightSourceDef {
   id: string;
@@ -990,6 +1058,13 @@ export interface MissionDefinition {
   scoring: MissionScoringWeights;
   disguiseFactions: FactionId[];
   unlocksArchiveIds: string[];
+  /** Campaign chapter. The menu groups on this. */
+  chapterId?: string;
+  chapterTitle?: string;
+  /** The day's clock. Omitted on missions that are not timed by a historical hour. */
+  clock?: MissionClock;
+  /** Fail states taken from the historical day. */
+  failLaw?: MissionFailLaw;
   props: PropDef[];
   groundPaint: GroundPaintStroke[];
   art: {
@@ -1058,6 +1133,10 @@ export interface WorldState {
   missionDef: MissionDefinition;
   tick: number;
   simTimeSec: number;
+  /** Clock beats that have already fired. */
+  firedBeatIds: string[];
+  /** Bumped when a beat changes walkable surfaces, so navigation rebuilds. */
+  navEpoch: number;
   rngState: number;
   status: 'active' | 'victory' | 'failed';
   failureReason: string | null;

@@ -132,7 +132,13 @@ export const bakeGroundDetails = (world: WorldState, quality: GraphicsQuality): 
       ctx.restore();
     }
   }
-  if (mission.weather === 'harbour_mist') {
+  if (mission.weather === 'lagoon_night') {
+    for (let i = 0; i < 8; i++) stamp('puddle_asphalt', rng.range(8, mapWidth - 8), rng.range(8, mapDepth - 8), rng.range(2.2, 4.4), rng.range(0.5, 0.9));
+  } else if (mission.weather === 'desert_night') {
+    scatter(mapWidth * 0.5, mapDepth * 0.45, Math.min(mapWidth, mapDepth) * 0.35, 16, GRIT, 0.85);
+  } else if (mission.weather === 'overcast_day') {
+    scatter(mapWidth * 0.5, 16, 24, 8, VERGE, 0.7);
+  } else if (mission.weather === 'harbour_mist') {
     ctx.save();
     ctx.translate(20, 104);
     ctx.strokeStyle = '#edd596ac';

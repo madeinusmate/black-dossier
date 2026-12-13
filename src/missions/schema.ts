@@ -85,5 +85,21 @@ export const validateMissionDefinition = (mission: unknown): MissionValidationRe
     errors.push('Mission groundPaint must be an array');
   }
 
+  if (m.clock) {
+    const beatIds = new Set<string>();
+    for (const beat of m.clock.beats) {
+      if (beatIds.has(beat.id)) errors.push(`Duplicate clock beat ${beat.id}`);
+      beatIds.add(beat.id);
+      if (!(beat.atSec >= 0)) errors.push(`Clock beat ${beat.id} has a negative time`);
+    }
+    if (Array.isArray(m.objectives)) {
+      for (const obj of m.objectives) {
+        if (obj.condition.kind === 'clock_reached' && !beatIds.has(obj.condition.beatId)) {
+          errors.push(`Objective ${obj.id} waits for missing clock beat ${obj.condition.beatId}`);
+        }
+      }
+    }
+  }
+
   return { valid: errors.length === 0, errors };
 };

@@ -9,7 +9,8 @@ describe('Campaign geometry', () => {
     const world = createWorldFromMission(mission, [{ role: 'spy' }]);
     const bad: string[] = [];
     for (const zone of mission.dropZones ?? []) {
-      if (!isPointWalkableOnFloor(world, zone.pos.x, zone.pos.z, zone.floor, zone.code === 'A' && mission.index === 2)) {
+      const marinePool = zone.allowedRoles?.length === 1 && zone.allowedRoles[0] === 'marine';
+      if (!isPointWalkableOnFloor(world, zone.pos.x, zone.pos.z, zone.floor, marinePool)) {
         bad.push(`drop ${zone.code} (${zone.pos.x},${zone.pos.z})`);
       }
     }

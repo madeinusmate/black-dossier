@@ -309,6 +309,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="tb-clock">
         <PxLamp state={lamp.state} blink={world.facilityAlarm} scale={0.55} />
         <div className="tb-clock-readout">
+          {world.missionDef.clock?.openingLabel && (
+            <span className="tb-date" title={world.missionDef.clock.openingLabel}>
+              {world.missionDef.clock.openingLabel}
+            </span>
+          )}
           <span className="tb-time">{formatClock(world.simTimeSec)}</span>
           <span className="tb-alert" style={{ color: lamp.color }} title={alarmLabel}>
             {alarmLabel}
