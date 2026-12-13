@@ -54,6 +54,8 @@ const PROP_RULES: Record<PropKind, PropRule> = {
   stone_fountain: { collision: 1.55, vision: 'low', visionRadius: 1.55 },
   tram_stop: { collision: 0.85, vision: 'low', visionRadius: 0.9 },
   transformer_bank: { collision: 1.15, vision: 'full', visionRadius: 1.1 },
+  field_desk: { collision: 0.72, vision: 'low', visionRadius: 0.7 },
+  bunk: { collision: 0.85, vision: 'low', visionRadius: 0.55 },
 };
 
 interface PropOptions {

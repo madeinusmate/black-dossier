@@ -345,22 +345,84 @@ export const createTacticalAudioEngine = (initial: AudioSettings): TacticalAudio
     return { pan: Math.max(-0.9, Math.min(0.9, (dx - dz) / 26)), atten: Math.max(0.12, 1 - dist / 48) };
   };
 
+  const playFootstep = (t: number, note: string, atten: number, out: AudioNode): void => {
+    const running = note.endsWith(':run');
+    const surface = running ? note.slice(0, -4) : note;
+    const vol = (running ? 0.15 : 0.1) * atten;
+    if (surface === 'snow') {
+      noise(t, 0.04, vol * 0.85, out, { type: 'highpass', freq: 1500, q: 0.55 });
+      noise(t, 0.055, vol * 0.4, out, { type: 'bandpass', freq: 280, q: 0.7 });
+      return;
+    }
+    if (surface === 'ice') {
+      noise(t, 0.012, vol * 1.35, out, { type: 'highpass', freq: 2400, q: 0.7 });
+      tone(1040, t, 0.04, 'triangle', vol * 0.32, out, { endFreq: 380, filter: 2600 });
+      return;
+    }
+    if (surface === 'water') {
+      noise(t, 0.1, vol * 1.2, out, { type: 'lowpass', freq: 860, endFreq: 240 });
+      noise(t + 0.02, 0.06, vol * 0.45, out, { type: 'bandpass', freq: 1500, q: 0.5 });
+      return;
+    }
+    if (surface === 'wood' || surface === 'interior') {
+      tone(172, t, 0.07, 'triangle', vol * 0.6, out, { endFreq: 86, filter: 720 });
+      noise(t, 0.028, vol * 0.45, out, { type: 'bandpass', freq: 220, q: 1.5 });
+      return;
+    }
+    if (surface === 'metal' || surface === 'roof') {
+      tone(1520, t, 0.05, 'sine', vol * 0.3, out, { endFreq: 620, filter: 3400 });
+      noise(t, 0.012, vol * 0.75, out, { type: 'highpass', freq: 2600 });
+      return;
+    }
+    if (surface === 'concrete' || surface === 'asphalt' || surface === 'cobble') {
+      noise(t, 0.018, vol * 1.2, out, { type: 'bandpass', freq: 1180, q: 1.15 });
+      tone(98, t, 0.028, 'sine', vol * 0.32, out, { endFreq: 48 });
+      return;
+    }
+    if (surface === 'dirt') {
+      noise(t, 0.04, vol * 0.9, out, { type: 'lowpass', freq: 460 });
+      tone(66, t, 0.04, 'sine', vol * 0.28, out, { endFreq: 38 });
+      return;
+    }
+    noise(t, 0.045, vol * 0.7, out, { type: 'lowpass', freq: 340 });
+    tone(56, t, 0.04, 'sine', vol * 0.26, out, { endFreq: 34 });
+  };
+
   const processSimEvents = (events: SimEvent[], listener: Vec3): void => {
     if (!ctx || !sfxBus || !reverbSend || settings.muted || events.length === 0) return;
     const t = ctx.currentTime;
+    let closestFoot: SimEvent | null = null;
+    let closestFootDist = Infinity;
+    for (const ev of events) {
+      if (ev.type !== 'sound' || ev.category !== 'footstep' || !ev.pos) continue;
+      const dist = Math.hypot(ev.pos.x - listener.x, ev.pos.z - listener.z);
+      if (dist < closestFootDist) {
+        closestFootDist = dist;
+        closestFoot = ev;
+      }
+    }
     for (const ev of events) {
       const { pan, atten } = spatial(ev.pos, listener);
       const out = panner(pan, sfxBus);
       switch (ev.type) {
         case 'shot':
           if (ev.category === 'gunshot_suppressed') {
-            noise(t, 0.07, 0.22 * atten, out, { type: 'bandpass', freq: 1400, q: 1.2 });
-            tone(260, t, 0.06, 'triangle', 0.1 * atten, out, { endFreq: 120 });
+            // A mechanical click and a short muffled puff, with almost no outdoor tail
+            noise(t, 0.012, 0.32 * atten, out, { type: 'highpass', freq: 2800, q: 0.7 });
+            noise(t, 0.055, 0.14 * atten, out, { type: 'bandpass', freq: 880, q: 1.1 });
+            tone(180, t, 0.04, 'triangle', 0.05 * atten, out, { endFreq: 90 });
           } else {
-            noise(t, 0.28, 0.6 * atten, out, { type: 'lowpass', freq: 3200, endFreq: 500 });
-            noise(t, 0.5, 0.25 * atten, reverbSend, { type: 'lowpass', freq: 1800, endFreq: 300 });
-            tone(140, t, 0.2, 'sine', 0.4 * atten, out, { endFreq: 45 });
+            // Crack, body, then a short slap off the nearest wall
+            noise(t, 0.016, 0.9 * atten, out, { type: 'highpass', freq: 1600, q: 0.55 });
+            noise(t, 0.08, 0.42 * atten, out, { type: 'bandpass', freq: 380, q: 0.65, endFreq: 160 });
+            tone(92, t, 0.11, 'sine', 0.28 * atten, out, { endFreq: 38, attack: 0.003 });
+            noise(t + 0.085, 0.14, 0.16 * atten, reverbSend, { type: 'bandpass', freq: 640, q: 0.7 });
+            noise(t + 0.1, 0.18, 0.1 * atten, out, { type: 'lowpass', freq: 820, endFreq: 220 });
           }
+          break;
+        case 'hit':
+          noise(t, 0.035, 0.26 * atten, out, { type: 'lowpass', freq: 480 });
+          tone(130, t, 0.06, 'sine', 0.14 * atten, out, { endFreq: 55 });
           break;
         case 'explosion':
           noise(t, 1.4, 0.9 * atten, out, { type: 'lowpass', freq: 1400, endFreq: 90 });
@@ -380,23 +442,59 @@ export const createTacticalAudioEngine = (initial: AudioSettings): TacticalAudio
         case 'death':
           tone(90, t, 0.3, 'sine', 0.2 * atten, out, { endFreq: 40 });
           break;
-        case 'door':
-          tone(180, t, 0.5, 'sawtooth', 0.04 * atten, out, { endFreq: 260, filter: 900, attack: 0.05 });
-          noise(t + 0.4, 0.1, 0.18 * atten, out, { type: 'lowpass', freq: 500 });
+        case 'door': {
+          // Latch click, then a short wooden motion. Text is the only open/close cue; without it, one creak.
+          const cue = (ev.text ?? '').toLowerCase();
+          const closing = cue.includes('clos');
+          const opening = !closing && cue.includes('open');
+          noise(t, 0.009, 0.26 * atten, out, { type: 'highpass', freq: 3000, q: 0.55 });
+          if (closing) {
+            noise(t + 0.01, 0.05, 0.24 * atten, out, { type: 'lowpass', freq: 210 });
+            tone(68, t + 0.008, 0.055, 'sine', 0.1 * atten, out, { endFreq: 34, attack: 0.002 });
+          } else if (opening) {
+            noise(t + 0.012, 0.16, 0.15 * atten, out, { type: 'bandpass', freq: 190, q: 1.15, endFreq: 680 });
+            tone(56, t + 0.014, 0.15, 'triangle', 0.065 * atten, out, { endFreq: 148, filter: 500, attack: 0.01 });
+          } else {
+            noise(t + 0.012, 0.14, 0.17 * atten, out, { type: 'bandpass', freq: 560, q: 1.7, endFreq: 200 });
+            tone(96, t + 0.018, 0.11, 'triangle', 0.05 * atten, out, { endFreq: 54, filter: 340, attack: 0.005 });
+          }
+          break;
+        }
+        case 'feedback':
+          if ((ev.text ?? '').toLowerCase().includes('locked')) {
+            // Dull metal knock. Dry and quiet — no reverb send.
+            noise(t, 0.014, 0.055 * atten, out, { type: 'bandpass', freq: 680, q: 1.6 });
+            tone(210, t, 0.028, 'triangle', 0.022 * atten, out, { endFreq: 90, filter: 520, attack: 0.001 });
+          }
           break;
         case 'switch':
           noise(t, 0.03, 0.25 * atten, out, { type: 'highpass', freq: 2500 });
           tone(90, t + 0.02, 0.2, 'sine', 0.12 * atten, out, { endFreq: 60 });
           break;
         case 'sound':
-          if (ev.category === 'footstep' && t - lastFootstep > 0.12) {
-            lastFootstep = t;
-            noise(t, 0.05, 0.05 * atten, out, { type: 'bandpass', freq: 900 + Math.random() * 500, q: 1.5 });
+          if (ev.category === 'footstep') {
+            if (ev === closestFoot && t - lastFootstep > 0.12) {
+              lastFootstep = t;
+              playFootstep(t, ev.text ?? 'grass', atten, out);
+            }
           } else if (ev.category === 'distraction') {
-            tone(1500, t, 0.05, 'square', 0.05 * atten, out, { filter: 3000 });
-            tone(1100, t + 0.09, 0.05, 'square', 0.035 * atten, out, { filter: 3000 });
+            if (ev.text === 'lure') {
+              noise(t, 0.045, 0.16 * atten, out, { type: 'highpass', freq: 1400 });
+              tone(920, t, 0.07, 'square', 0.035 * atten, out, { endFreq: 180, filter: 2200 });
+              tone(480, t + 0.06, 0.08, 'triangle', 0.028 * atten, out, { endFreq: 120 });
+              noise(t + 0.09, 0.04, 0.07 * atten, out, { type: 'bandpass', freq: 1600, q: 2 });
+            } else if (ev.text === 'smoke') {
+              noise(t, 0.16, 0.1 * atten, out, { type: 'bandpass', freq: 500, endFreq: 160, q: 0.8 });
+              noise(t + 0.04, 0.45, 0.05 * atten, out, { type: 'lowpass', freq: 800, endFreq: 240 });
+            } else {
+              tone(1500, t, 0.05, 'square', 0.05 * atten, out, { filter: 3000 });
+              tone(1100, t + 0.09, 0.05, 'square', 0.035 * atten, out, { filter: 3000 });
+            }
           } else if (ev.category === 'sabotage') {
             noise(t, 0.3, 0.12 * atten, out, { type: 'bandpass', freq: 3000, q: 3 });
+          } else if (ev.category === 'engine') {
+            noise(t, 0.2, 0.18 * atten, out, { type: 'lowpass', freq: 160, endFreq: 70 });
+            tone(58, t, 0.18, 'sawtooth', 0.035 * atten, out, { endFreq: 42, filter: 220 });
           } else if (ev.category === 'impact') {
             noise(t, 0.04, 0.2 * atten, out, { type: 'highpass', freq: 1800 });
             tone(2600, t + 0.01, 0.16, 'sine', 0.045 * atten, out, { endFreq: 900 });

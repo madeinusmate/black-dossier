@@ -59,8 +59,6 @@ export const MISSION_1_BERLIN: MissionDefinition = {
       'Courier KESTREL is held in the upper detention wing of a Lichtenberg security compound, and the Warsaw Pact cipher ledger sits in the command office across the same hall. Three teams insert separately around the sector: the rolling parkland woods on the west, the raised tramway boulevard on the north, and the sunken drainage ditch on the east. Free Kestrel, take the ledger, and extract along the north-west track. A gunshot, or a second call on the radio, seals the gates and brings the garrison out.',
     historicalContext:
       'By 1952, Berlin stood as the most active intelligence crossroads in Europe. Before the construction of the Berlin Wall in 1961, Allied and Soviet-bloc agencies waged a silent war of abductions, dead drops, and wiretaps across ruined quarters and sector checkpoints.',
-    fictionalNotice:
-      'HISTORICAL NOTE: While the Cold War division of Berlin and early 1950s intelligence rivalry are documented history, Operation IRON VEIL, the Lichtenberg compound layout, and all named operatives are fictional.',
     tacticalNotes: [
       'The three teams insert out of sight of one another: A in the west woods, B along the north tramway embankment, C down in the east drainage ditch.',
       'The rounded perimeter wall has more than one weakness: wire on the west, the checkpoint gate on the north, and a watched breach from the eastern ditch.',
@@ -441,6 +439,14 @@ export const MISSION_1_BERLIN: MissionDefinition = {
     prop('hedgehog', 24, 66, { rotation: 0.4 }),
     prop('hedgehog', 24, 92, { rotation: 1.1 }),
     prop('hedgehog', 41, 18, { rotation: 0.7 }),
+    prop('field_desk', 63.4, 93.2, { rotation: Math.PI }),
+    prop('bunk', 71.4, 89.2, { rotation: Math.PI / 2 }),
+    prop('bunk', 126, 68.2, { rotation: 0 }),
+    prop('bunk', 132, 68.2, { rotation: 0 }),
+    prop('bunk', 126, 74.4, { rotation: Math.PI }),
+    prop('field_desk', 134.2, 75.2, { rotation: -Math.PI / 2 }),
+    prop('field_desk', 78, 40, { rotation: 0 }),
+    prop('field_desk', 108, 40.5, { rotation: Math.PI }),
     prop('wire_coil', 154, 46, { rotation: 0.2 }),
     prop('wire_coil', 154, 56, { rotation: 0.35 }),
     ...scatter(['oak', 'pine', 'bush'], { x: 30, z: 110, w: 110, d: 8 }, 10, 1952, [0.85, 1.2], 8),

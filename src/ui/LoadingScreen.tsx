@@ -1,5 +1,6 @@
 import React from 'react';
 import { artUrl } from '../render/assets';
+import './CampaignDesk.css';
 
 interface LoadingScreenProps {
   title: string;
@@ -21,57 +22,29 @@ const LOG_LINES = [
 export const LoadingScreen: React.FC<LoadingScreenProps> = ({ title, subtitle, progress, error, illustration, tip }) => {
   const fraction = progress ? Math.min(1, progress.loaded / Math.max(1, progress.total)) : 0;
   const linesShown = Math.max(1, Math.ceil(fraction * LOG_LINES.length));
+  const progressLabel = progress?.label?.toUpperCase().replace(/[:_]/g, ' ') ?? '';
+  const percent = Math.round(fraction * 100);
   return (
-    <div style={{ position: 'fixed', inset: 0, background: '#0c0907', overflow: 'hidden' }}>
-      <img
-        src={illustration ?? artUrl('menu_desk')}
-        alt=""
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          opacity: 0.38,
-          filter: 'sepia(0.4) brightness(0.8)',
-          animation: 'bd-kenburns 18s ease-in-out infinite alternate',
-        }}
-      />
+    <div className="campaign-desk desk-loading">
+      <img src={illustration ?? artUrl('menu_desk')} alt="" className="desk-plate desk-plate-load" />
       <div className="bd-vignette" />
       <div className="bd-grain" />
-      <div
-        style={{
-          position: 'absolute',
-          left: '50%',
-          top: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: 'min(720px, 90vw)',
-          zIndex: 10,
-        }}
-      >
-        <div className="bd-paper" style={{ padding: '34px 40px 30px', transform: 'rotate(-0.6deg)' }}>
+      <div className="desk-loading-stage">
+        <div className="bd-paper desk-loading-sheet">
           <div className="bd-tape" style={{ top: -12, left: 40, transform: 'rotate(-4deg)' }} />
           <div className="bd-tape" style={{ top: -10, right: 50, transform: 'rotate(5deg)' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <div className="bd-type" style={{ fontSize: 13, color: '#6a5232', letterSpacing: '0.2em' }}>
-                DIRECTORATE OF SPECIAL OPERATIONS
-              </div>
-              <h1 className="bd-stencil" style={{ fontSize: 54, lineHeight: 1, color: '#1d140b', marginTop: 6 }}>
-                {title}
-              </h1>
-              <div className="bd-type" style={{ fontSize: 18, color: '#4a3a28', marginTop: 4 }}>
-                {subtitle}
-              </div>
+          <div className="desk-loading-head">
+            <div className="desk-loading-titles">
+              <div className="bd-type desk-loading-kicker">DIRECTORATE OF SPECIAL OPERATIONS</div>
+              <h1 className="bd-stencil desk-loading-title">{title}</h1>
+              <div className="bd-type desk-loading-sub">{subtitle}</div>
             </div>
-            <span className="bd-stamp" style={{ fontSize: 20, marginTop: 8 }}>
-              Top Secret
-            </span>
+            <span className="bd-stamp desk-stamp-clear desk-loading-seal">Top Secret</span>
           </div>
 
-          <div className="bd-type" style={{ marginTop: 22, fontSize: 14, lineHeight: 1.8, color: '#2a1f14', minHeight: 130 }}>
+          <div className="bd-type desk-loading-log" aria-live="polite">
             {error ? (
-              <div style={{ color: '#8a1c12' }}>
+              <div className="desk-loading-error">
                 &gt; TRANSMISSION FAILED
                 <br />
                 &gt; {error}
@@ -79,54 +52,34 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ title, subtitle, p
                 &gt; Check your connection and reload the page.
               </div>
             ) : (
-              LOG_LINES.slice(0, linesShown).map((line, i) => (
+              LOG_LINES.slice(0, linesShown).map((line, lineIndex) => (
                 <div key={line}>
                   &gt; {line}
-                  {i === linesShown - 1 && fraction < 1 ? <span className="bd-blink"> _</span> : ' ... OK'}
+                  {lineIndex === linesShown - 1 && fraction < 1 ? <span className="bd-blink"> _</span> : ' ... OK'}
                 </div>
               ))
             )}
           </div>
 
           {!error && (
-            <div style={{ marginTop: 14 }}>
+            <div>
               <div
-                style={{
-                  height: 26,
-                  background: '#1b140d',
-                  border: '2px solid #1b140d',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  backgroundImage:
-                    'repeating-linear-gradient(90deg, transparent 0 10px, rgba(233,220,184,0.85) 10px 16px)',
-                  backgroundSize: '100% 5px',
-                  backgroundRepeat: 'repeat-x',
-                  backgroundPosition: 'top',
-                }}
+                className="desk-meter"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                aria-valuetext={progressLabel || `${percent} percent`}
               >
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 6,
-                    bottom: 6,
-                    width: `${fraction * 100}%`,
-                    background: 'linear-gradient(90deg, #8a6a2a, #e8c878)',
-                    transition: 'width 200ms ease',
-                  }}
-                />
+                <div className="desk-meter-fill" style={{ width: `${percent}%` }} />
               </div>
-              <div className="bd-type" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginTop: 6, color: '#5a4630' }}>
-                <span>{progress?.label?.toUpperCase().replace(/[:_]/g, ' ')}</span>
-                <span>{Math.round(fraction * 100)}%</span>
+              <div className="bd-type desk-meter-readout">
+                <span className="desk-meter-name">{progressLabel}</span>
+                <span>{percent}%</span>
               </div>
             </div>
           )}
-          {tip && (
-            <div className="bd-hand" style={{ marginTop: 16, fontSize: 24, color: '#1d3f8a', transform: 'rotate(-1deg)' }}>
-              {tip}
-            </div>
-          )}
+          {tip && <div className="bd-hand desk-loading-tip">{tip}</div>}
         </div>
       </div>
     </div>

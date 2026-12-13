@@ -17,12 +17,13 @@ import {
   type WallSegment,
   type WorldState,
 } from '../sim/types';
-import type { TextureKey } from './assets';
+import type { PropSpriteName, TextureKey } from './assets';
 import { type MaterialLibrary, worldUvBox } from './materials';
 import { markUnitPixels } from './characters';
 import { convertToShadowCaster, createPaintedSpriteFactory, spriteForProp } from './paintedSprites';
 import { createRng } from '../sim/rng';
 import { buildPropVisual, buildWireBetween, type PropVisual } from './props';
+import { ISO_VIEW_QUATERNION } from './isoCamera';
 import { getTerrainField, sampleShoreDistance, sampleTerrainHeight, shoreDressing, WORLD_MARGIN } from './terrain';
 
 export type BuildingViewState = 'exterior' | 'upper' | 'ground';
@@ -47,7 +48,7 @@ interface DoorVisual {
   leaves: Array<{ pivot: THREE.Group; sign: number }>;
   woodMat: THREE.Material;
   steelMat: THREE.Material;
-  lockLamp: THREE.Mesh;
+  lockLamp: THREE.Object3D;
   openAmount: number;
 }
 
@@ -682,11 +683,65 @@ const buildPerimeterWall = (lib: MaterialLibrary, w: WallSegment): THREE.Group =
   return g;
 };
 
-const buildDoorVisual = (lib: MaterialLibrary, door: DoorEntity, wallHeight: number): { object: THREE.Group; visual: DoorVisual } => {
+const padlockBadgeMaterial = (lib: MaterialLibrary): THREE.MeshBasicMaterial => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = '#140e0c';
+  ctx.fillRect(8, 6, 48, 52);
+  ctx.strokeStyle = '#f2d48a';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(32, 28, 12, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#ff2a22';
+  ctx.fillRect(14, 26, 36, 28);
+  ctx.strokeStyle = '#1a100c';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(14, 26, 36, 28);
+  ctx.fillStyle = '#f2d48a';
+  ctx.beginPath();
+  ctx.arc(32, 38, 4, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  lib.track(tex);
+  return lib.track(
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }),
+  );
+};
+
+const buildDoorVisual = (
+  lib: MaterialLibrary,
+  door: DoorEntity,
+  wallHeight: number,
+  outside: { x: number; z: number } | null,
+): { object: THREE.Group; visual: DoorVisual } => {
   const g = new THREE.Group();
   const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
   const yBase = door.floor * FLOOR_HEIGHT;
-  const woodMat = lib.standard('planks', { tint: '#8c6a46', roughness: 0.85 });
+  const alongX = seg.x2 - seg.x1;
+  const alongZ = seg.z2 - seg.z1;
+  const along = Math.hypot(alongX, alongZ) || 1;
+  let outX = -alongZ / along;
+  let outZ = alongX / along;
+  if (outside) {
+    const dot = (door.x - outside.x) * outX + (door.z - outside.z) * outZ;
+    if (dot < 0) {
+      outX = -outX;
+      outZ = -outZ;
+    }
+  }
+  // The camera sits in the +X +Z quadrant. A lock on the far side of a closed leaf never reads.
+  if (outX + outZ < 0) {
+    outX = -outX;
+    outZ = -outZ;
+  }
+  const woodMat = lib.standard('planks', { tint: '#c4a36a', roughness: 0.78 });
   const steelMat = lib.color('#4b5257', { roughness: 0.45, metalness: 0.65 });
   const leafH = 2.45;
   const leafW = door.width / 2 - 0.04;
@@ -699,14 +754,16 @@ const buildDoorVisual = (lib: MaterialLibrary, door: DoorEntity, wallHeight: num
     const pivot = new THREE.Group();
     pivot.position.set(hx, yBase, hz);
     pivot.rotation.y = -ang + (sign < 0 ? Math.PI : 0);
-    const leaf = new THREE.Mesh(worldUvBox(leafW, leafH, 0.09, 1.2), woodMat);
+    const ry = pivot.rotation.y;
+    const faceZ = (-Math.sin(ry) * outX + Math.cos(ry) * outZ) >= 0 ? 0.2 : -0.2;
+    const leaf = new THREE.Mesh(worldUvBox(leafW, leafH, 0.1, 1.2), woodMat);
     lib.track(leaf.geometry);
-    leaf.position.set(leafW / 2 + 0.02, leafH / 2, 0);
+    leaf.position.set(leafW / 2 + 0.02, leafH / 2, faceZ);
     leaf.castShadow = true;
     pivot.add(leaf);
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.14), lib.color('#c9a227', { roughness: 0.3, metalness: 0.8 }));
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.16), lib.color('#e6c15a', { roughness: 0.28, metalness: 0.75 }));
     lib.track(handle.geometry);
-    handle.position.set(leafW - 0.12, 1.05, 0);
+    handle.position.set(leafW - 0.16, 1.05, faceZ);
     pivot.add(handle);
     g.add(pivot);
     leaves.push({ pivot, sign });
@@ -724,11 +781,40 @@ const buildDoorVisual = (lib: MaterialLibrary, door: DoorEntity, wallHeight: num
     lintel.castShadow = true;
     g.add(lintel);
   }
-  const lampMat = new THREE.MeshStandardMaterial({ color: '#ff3b2a', emissive: '#ff2a18', emissiveIntensity: 2 });
-  lib.track(lampMat);
-  const lockLamp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), lampMat);
-  lib.track(lockLamp.geometry);
-  lockLamp.position.set(door.x, yBase + leafH + 0.2, door.z);
+  const lockLamp = new THREE.Group();
+  const plate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.62, 0.08),
+    lib.color('#1a1410', { roughness: 0.4, metalness: 0.62 }),
+  );
+  lib.track(plate.geometry);
+  const glowMat = new THREE.MeshStandardMaterial({ color: '#ff6a4a', emissive: '#ff2410', emissiveIntensity: 2.4 });
+  lib.track(glowMat);
+  const brass = lib.color('#e6c15a', { roughness: 0.28, metalness: 0.75 });
+  // Hardware stays on the leaf. The camera-facing badge above it is what reads at tactical range.
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.06), glowMat);
+  lib.track(bar.geometry);
+  const padlock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.1), glowMat);
+  lib.track(padlock.geometry);
+  const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 6, 10, Math.PI), brass);
+  lib.track(shackle.geometry);
+  shackle.rotation.x = Math.PI / 2;
+  const localOut = Math.sin(ang) * outX + Math.cos(ang) * outZ >= 0 ? 0.95 : -0.95;
+  const proud = Math.sign(localOut) * 0.08;
+  plate.position.set(0, 0, localOut);
+  bar.position.set(0, 0.08, localOut + proud);
+  padlock.position.set(0, -0.34, localOut + proud);
+  shackle.position.set(0, -0.08, localOut + proud);
+  lockLamp.add(plate, bar, padlock, shackle);
+  // Camera-facing mark, so a locked door still reads when the leaf is edge-on.
+  const badge = new THREE.Mesh(lib.track(new THREE.PlaneGeometry(0.92, 0.92)), padlockBadgeMaterial(lib));
+  badge.quaternion.copy(ISO_VIEW_QUATERNION);
+  badge.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang));
+  badge.position.set(0, 1.2, localOut + proud);
+  badge.renderOrder = 12;
+  lockLamp.add(badge);
+  lockLamp.position.set(door.x + Math.SQRT1_2 * 0.28, yBase + 1.55, door.z + Math.SQRT1_2 * 0.28);
+  lockLamp.rotation.y = -ang;
+  lockLamp.visible = door.state === 'locked';
   g.add(lockLamp);
   return {
     object: g,
@@ -747,15 +833,27 @@ const buildFloorLinkVisual = (lib: MaterialLibrary, link: FloorLink): THREE.Grou
     top.set(link.fromPos.x, link.fromFloor * FLOOR_HEIGHT, link.fromPos.z);
   }
   if (link.type === 'stairs') {
-    const steps: THREE.BufferGeometry[] = [];
-    const n = 12;
-    const run = 3.2;
-    for (let i = 0; i < n; i++) {
-      const y = ((i + 1) / n) * (top.y - bottom.y);
-      steps.push(placeGeo(worldUvBox(run / n + 0.02, 0.18, 1.3, 1.2), bottom.x - run + (i + 0.5) * (run / n), bottom.y + y - 0.09, bottom.z, 0));
+    const rise = Math.max(1.6, top.y - bottom.y);
+    const count = 9;
+    const going = 0.58;
+    const width = 1.85;
+    const thick = 0.16;
+    const treads: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < count; i++) {
+      const along = (i + 0.5) * going;
+      const y = bottom.y + ((i + 1) / count) * rise;
+      treads.push(placeGeo(worldUvBox(going + 0.1, thick, width, 1.5), bottom.x - along, y - thick * 0.5, bottom.z, 0));
     }
-    steps.push(placeGeo(new THREE.BoxGeometry(run, 0.12, 0.08), bottom.x - run / 2, bottom.y + (top.y - bottom.y) / 2, bottom.z + 0.69, 0).rotateZ(0));
-    mergeInto(g, steps, wood, lib);
+    const run = count * going;
+    const slope = Math.hypot(run, rise);
+    const tilt = Math.atan2(rise, run);
+    for (const side of [-1, 1]) {
+      const board = worldUvBox(slope, 0.24, 0.09, 1.2);
+      // The flight climbs toward -X, so the stringer rises that way.
+      board.rotateZ(-tilt);
+      treads.push(placeGeo(board, bottom.x - run / 2, bottom.y + rise / 2, bottom.z + side * (width / 2 + 0.04), 0));
+    }
+    mergeInto(g, treads, wood, lib);
     return g;
   }
   if (link.type === 'ladder' || link.type === 'climb_wall') {
@@ -958,12 +1056,10 @@ const createOpticalWaterMaterial = (
     },
     vertexShader: `
       varying vec2 vWorld;
-      varying vec3 vWorldPos;
       varying float vViewDepth;
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorld = wp.xz;
-        vWorldPos = wp.xyz;
         vec4 mv = viewMatrix * wp;
         vViewDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
@@ -984,7 +1080,6 @@ const createOpticalWaterMaterial = (
       uniform float uFogNear;
       uniform float uFogFar;
       varying vec2 vWorld;
-      varying vec3 vWorldPos;
       varying float vViewDepth;
 
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -1007,7 +1102,7 @@ const createOpticalWaterMaterial = (
         vec2 d1 = normalize(vec2(0.82, 0.57));
         float k1 = 0.55;
         float ph1 = k1 * dot(d1, p) - 1.15 * t;
-        float a1 = 0.11 * (1.0 - smoothstep(0.15, 1.4, footprint * k1));
+        float a1 = 0.28 * (1.0 - smoothstep(0.15, 1.4, footprint * k1));
         grad += d1 * (k1 * a1 * cos(ph1));
         crest += max(0.0, sin(ph1)) * 0.35;
 
@@ -1015,7 +1110,7 @@ const createOpticalWaterMaterial = (
         vec2 d2 = normalize(vec2(-0.45, 0.89));
         float k2 = 1.05;
         float ph2 = k2 * dot(d2, p) - 1.65 * t;
-        float a2 = 0.065 * (1.0 - smoothstep(0.12, 1.1, footprint * k2));
+        float a2 = 0.09 * (1.0 - smoothstep(0.12, 1.1, footprint * k2));
         grad += d2 * (k2 * a2 * cos(ph2));
         crest += max(0.0, sin(ph2)) * 0.3;
 
@@ -1054,7 +1149,7 @@ const createOpticalWaterMaterial = (
         evalWaves(vWorld, uTime, footprint, N, crest);
 
         // Fixed isometric orthographic view direction
-        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 V = vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z);
         float NoV = clamp(dot(N, V), 0.0, 1.0);
         // Side-aware Schlick Fresnel (water IOR 1.333 -> F0 = 0.02)
         float fresnel = 0.02 + 0.98 * pow(1.0 - NoV, 4.2);
@@ -1070,20 +1165,33 @@ const createOpticalWaterMaterial = (
         vec3 R = reflect(-V, N);
         vec3 skyRefl = mix(uSky * 0.65, uSky * 1.18, clamp(R.y * 1.4, 0.0, 1.0));
         vec3 H = normalize(uSunDir + V);
-        float spec = pow(max(dot(N, H), 0.0), 72.0);
-        vec3 col = mix(bodyCol, skyRefl, clamp(fresnel * 0.72 + 0.08, 0.0, 0.78));
-        col += uSunColor * spec * 0.62;
+        float spec = pow(max(dot(N, H), 0.0), 36.0);
+        vec3 col = mix(bodyCol, skyRefl, clamp(fresnel * 0.68 + 0.035, 0.0, 0.78));
+        col += uSunColor * spec * 0.48;
 
-        // Subtle wind-wave crest sheen (soft painterly highlights, NEVER pixelated white static!)
-        float swellSheen = smoothstep(0.68, 0.96, crest) * (0.5 + 0.5 * noise(vWorld * 0.55 + uTime * 0.18));
-        col = mix(col, mix(uSky, uFoam, 0.5), swellSheen * 0.18);
+        vec2 wind = vec2(vWorld.x - vWorld.y, vWorld.x + vWorld.y) * 0.7071;
+        float swell = noise(wind * vec2(0.18, 0.35) + vec2(0.0, uTime * 0.07));
+        float detail = 1.0 - smoothstep(0.09, 0.4, footprint);
+        float fine = 1.0 - smoothstep(0.035, 0.16, footprint);
+        wind.y += 0.55 * swell + 0.28 * N.x + 0.16 * N.z;
+        float ripple = noise(wind * vec2(0.86, 3.6) + vec2(0.1, -0.48) * uTime);
+        float fleck = noise(wind * vec2(2.4, 8.3) + vec2(-0.14, 0.56) * uTime);
+        float chop = (ripple - 0.5) * detail + (fleck - 0.5) * fine * 0.6;
+        float slope = clamp((1.0 - NoV) + 0.45 * chop, 0.0, 1.0);
+        col = mix(col, uDeep, 0.15 + 0.24 * swell);
+        col *= 0.85 + 0.19 * swell + 0.34 * chop;
+        float glint = smoothstep(0.54, 0.9, slope) * (0.08 + 0.33 * crest);
+        float streak = smoothstep(0.35, 0.56, chop) * (0.08 + 0.24 * crest);
+        col = mix(col, uSky, glint + streak);
 
-        // Smooth animated contour ripples lapping gently against the curved coastline
-        float waveLap = sin(shoreDist * 4.2 - uTime * 2.1 + noise(vWorld * 0.65) * 3.0);
-        float rippleLine = smoothstep(0.62, 0.95, waveLap) * (1.0 - smoothstep(0.15, 2.3, shoreDist));
-        float shoreEdge = 1.0 - smoothstep(0.0, 0.48, shoreDist);
-        float foam = clamp(shoreEdge * 0.72 + rippleLine * 0.42, 0.0, 0.82);
-        col = mix(col, uFoam, foam * (0.72 + 0.28 * noise(vWorld * 1.9 + uTime * 0.25)));
+        // A thin lace of foam on the stones, not a crust around the whole shore
+        float surf = noise(vWorld * 1.15 + uTime * 0.12) * 0.72 + swell * 0.28;
+        float wet = shoreDist + 0.36 * (surf - 0.5) + 0.33 * chop;
+        float waveLap = sin(wet * 4.2 + uTime * 1.1 + swell * 2.2);
+        float rippleLine = smoothstep(0.84, 0.99, waveLap) * (1.0 - smoothstep(0.2, 2.4, wet));
+        float shoreEdge = 1.0 - smoothstep(0.15, 0.66, wet);
+        float foam = clamp((shoreEdge + rippleLine * 0.65) * (surf + chop) * (0.36 + crest), 0.0, 0.62);
+        col = mix(col, uFoam, foam * 0.78);
 
         // Rich dark shadow directly beneath pier overhang
         col *= 1.0 - smoothstep(0.05, 0.55, pierCover) * 0.52;
@@ -1094,6 +1202,8 @@ const createOpticalWaterMaterial = (
         // Soft shoreline alpha feather so water meets curved stone/sand cleanly with zero jaggy step
         float alpha = mix(0.76, 0.96, smoothstep(0.0, 1.4, depth + shoreDist * 0.5));
         gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -1105,18 +1215,17 @@ const createBeamMaterial = (lib: MaterialLibrary, color: string): THREE.ShaderMa
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
-    uniforms: { uColor: { value: new THREE.Color(color) }, uIntensity: { value: 0.35 } },
+    uniforms: { uColor: { value: new THREE.Color(color) }, uIntensity: { value: 0.72 } },
     vertexShader: `
       varying float vAlong;
-      varying vec3 vNormalV;
-      varying vec3 vViewDir;
+      varying float vFacing;
       void main() {
-        vAlong = uv.y;
+        // Local -Y runs from the lamp (y = 0) to the ground pool (y = -1).
+        vAlong = clamp(-position.y, 0.0, 1.0);
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vNormalV = normalize(normalMatrix * normal);
-        vViewDir = normalize(-mv.xyz);
+        vec3 n = normalize(normalMatrix * normal);
+        vFacing = abs(n.z);
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -1124,12 +1233,15 @@ const createBeamMaterial = (lib: MaterialLibrary, color: string): THREE.ShaderMa
       uniform vec3 uColor;
       uniform float uIntensity;
       varying float vAlong;
-      varying vec3 vNormalV;
-      varying vec3 vViewDir;
+      varying float vFacing;
       void main() {
-        float edge = pow(abs(dot(normalize(vNormalV), vec3(0.0, 0.0, 1.0))), 1.6);
-        float fade = mix(0.25, 1.0, vAlong);
-        gl_FragColor = vec4(uColor * uIntensity * edge * fade, 1.0);
+        // A hollow cone: bright down the middle, a soft rim, and the snow still visible through it.
+        float core = pow(vFacing, 1.4);
+        float rim = pow(1.0 - vFacing, 1.8);
+        float along = smoothstep(0.0, 0.12, vAlong);
+        float alpha = (0.035 + core * 0.1 + rim * 0.14) * along * uIntensity;
+        vec3 col = uColor * (0.8 + core);
+        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.28));
       }
     `,
   });
@@ -1158,6 +1270,7 @@ const buildInteractableVisual = (
   lib: MaterialLibrary,
   inter: InteractableEntity,
   snowy: boolean,
+  sprites: ReturnType<typeof createPaintedSpriteFactory>,
 ): InteractableVisual => {
   const g = new THREE.Group();
   g.position.set(inter.pos.x, inter.floor * FLOOR_HEIGHT, inter.pos.z);
@@ -1221,8 +1334,15 @@ const buildInteractableVisual = (
       break;
     }
     case 'supply_crate': {
-      addB(new THREE.BoxGeometry(1.3, 0.75, 0.85), lib.color('#4f5a34', { roughness: 0.8 }), 0, 0.38, 0);
-      addB(new THREE.BoxGeometry(1.34, 0.1, 0.89), darkMetal, 0, 0.78, 0);
+      const boards = lib.standard('planks', { tint: '#abb374', grayscale: true });
+      const brass = lib.color('#dab464', { roughness: 0.52, metalness: 0.18 });
+      addB(worldUvBox(1.42, 0.73, 0.98, 1.5), boards, 0, 0.365, 0);
+      addB(worldUvBox(1.51, 0.15, 1.06, 1.5), boards, 0, 0.81, 0);
+      for (const side of [-1, 1]) {
+        addB(new THREE.BoxGeometry(0.115, 0.91, 1.08), olive, 0.5 * side, 0.46, 0);
+        addB(new THREE.BoxGeometry(0.15, 0.19, 0.065), brass, 0.5 * side, 0.68, 0.55);
+        addB(new THREE.BoxGeometry(0.08, 0.11, 0.48), brass, 0.73 * side, 0.47, 0);
+      }
       const star = new THREE.Shape();
       for (let i = 0; i < 10; i++) {
         const r = i % 2 === 0 ? 0.22 : 0.09;
@@ -1230,7 +1350,7 @@ const buildInteractableVisual = (
         if (i === 0) star.moveTo(Math.cos(a) * r, Math.sin(a) * r);
         else star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
       }
-      const starMesh = addB(new THREE.ShapeGeometry(star), lib.color('#e8e2cf', { roughness: 0.7 }), 0, 0.84, 0);
+      const starMesh = addB(new THREE.ShapeGeometry(star), lib.color('#fff3bd', { roughness: 0.7 }), 0, 0.895, 0);
       starMesh.rotation.x = -Math.PI / 2;
       break;
     }
@@ -1294,6 +1414,15 @@ const buildInteractableVisual = (
     }
     case 'hiding_spot': {
       const name = inter.name.toLowerCase();
+      const art: PropSpriteName = name.includes('drift') ? 'snow_pile_shovel'
+        : name.includes('hollow') || name.includes('hedge') ? 'bush'
+        : name.includes('drum') ? 'fuel_drums' : name.includes('culvert') ? 'rocks'
+        : snowy ? 'crate_stack_snow' : 'crate_stack';
+      const card = !name.includes('locker') && sprites.create(art, 0, 0, 0, 1, 0);
+      if (card) {
+        body.add(card);
+        break;
+      }
       if (name.includes('hedge') || name.includes('shrub')) {
         // Vegetation hiding spots are dressed by bush props; keep a low leaf mound
         addB(new THREE.SphereGeometry(1.0, 10, 8), lib.standard('grass', { tint: snowy ? '#c9d2c4' : '#7fa34e', grayscale: true }), 0, 0.45, 0).scale.set(1.3, 0.6, 1.1);
@@ -1548,6 +1677,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   const root = new THREE.Group();
   const m = world.missionDef;
   const snowy = m.weather === 'arctic_snow';
+  let waterMaterial: THREE.ShaderMaterial | null = null;
   const buildings: BuildingVisual[] = [];
   const looseWalls = new Map<string, THREE.Object3D>();
   const doorVisuals: DoorVisual[] = [];
@@ -1727,6 +1857,23 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       }
       mergeInto(group, ext, exteriorMat, lib);
       mergeInto(group, int, interiorMat, lib);
+      // Waist-high copy shown when the player is inside, so the room opens instead of squashing.
+      const SILL_H = 1.05;
+      const tile = wallMatKey === 'brick' ? 2.4 : 3.0;
+      const sillExt: THREE.BufferGeometry[] = [];
+      const sillInt: THREE.BufferGeometry[] = [];
+      for (const w of fw) {
+        if ((w.material === 'wood' && w.height < 3) || w.height <= SILL_H + 0.2) continue;
+        const inset = isExteriorWall(w, b) && w.material !== 'fence' ? Math.min(0.62, w.height * 0.16) : 0;
+        const geo = wallBoxGeo(w, SILL_H, 0, tile, inset);
+        (isExteriorWall(w, b) ? sillExt : sillInt).push(geo);
+      }
+      const sill = new THREE.Group();
+      sill.visible = false;
+      sill.userData.sill = true;
+      mergeInto(sill, sillExt, exteriorMat, lib);
+      mergeInto(sill, sillInt, interiorMat, lib);
+      if (sill.children.length > 0) group.add(sill);
       if (floor === 0 && ext.length > 0) {
         const isCasemate = b.style === 'coastal_casemate';
         const r = isCasemate ? Math.min(2.1, b.w * 0.18, b.d * 0.18) : Math.min(0.68, b.w * 0.12, b.d * 0.12);
@@ -1947,7 +2094,9 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   // Doors
   for (const door of world.doors) {
     const hostWall = world.walls.find((w) => w.buildingId === door.buildingId && w.floor === door.floor);
-    const { object, visual } = buildDoorVisual(lib, door, hostWall?.height ?? 3.6);
+    const hostBuilding = m.buildings.find((b) => b.id === door.buildingId);
+    const outside = hostBuilding ? { x: hostBuilding.x + hostBuilding.w / 2, z: hostBuilding.z + hostBuilding.d / 2 } : null;
+    const { object, visual } = buildDoorVisual(lib, door, hostWall?.height ?? 3.6, outside);
     const host = door.buildingId ? buildingById.get(door.buildingId)?.floorGroups.get(door.floor) : undefined;
     if (host) {
       object.position.y -= door.floor * FLOOR_HEIGHT;
@@ -1970,8 +2119,13 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
         link.fromPos.z < b.def.z + b.def.d,
     );
     const host = containing?.floorGroups.get(0);
-    if (host && link.type === 'stairs') host.add(obj);
-    else root.add(obj);
+    if (host && link.type === 'stairs') {
+      // Opening the floor hides tall walls. The flight has to stay, or the way up vanishes with the roof.
+      obj.traverse((child) => {
+        child.userData.floorLink = true;
+      });
+      host.add(obj);
+    } else root.add(obj);
   }
 
   // Unified continuous optical water plane covering the entire extended world (ZERO seams or pinches!)
@@ -1994,6 +2148,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       worldW,
       worldD,
     );
+    waterMaterial = waterMat;
     const wGeo = new THREE.PlaneGeometry(worldW, worldD, 1, 1);
     lib.track(wGeo);
     const waterPlane = new THREE.Mesh(wGeo, waterMat);
@@ -2057,6 +2212,11 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   const lamps: EnvironmentVisual['lamps'] = [];
   const propVisualsById = new Map<string, PropVisual>();
   const sprites = createPaintedSpriteFactory(lib, Math.min(8, lib.anisotropy));
+  const dress = (name: PropSpriteName, east: number, south: number, scale: number) => {
+    const card = sprites.create(name, east, sampleTerrainHeight(m, east, south, 'actor'), south, scale, Math.round(east * 17));
+    if (card) root.add(card);
+  };
+  const undergrowth = createRng(817 + m.index);
   for (const p of m.props) {
     const v = buildPropVisual(lib, p, snowy);
     root.add(v.object);
@@ -2070,10 +2230,46 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       root.add(card);
     }
     propVisualsById.set(p.id, v);
+    if (p.floor === 0 && ['pine', 'oak', 'snow_pine', 'dead_tree', 'banyan_tree'].includes(p.kind)) {
+      for (let index = 0; index < 4; index++) {
+        const angle = undergrowth.range(0, Math.PI * 2);
+        const spread = undergrowth.range(0.75, 2.35) * p.scale;
+        const name = snowy ? (index ? 'snow_pile_dirty' : 'rocks_snow') : (index ? 'tall_grass' : 'rocks');
+        dress(name, p.x + Math.cos(angle) * spread, p.z + Math.sin(angle) * spread, undergrowth.range(0.37, 0.71));
+      }
+    }
     if (v.lampBulb) {
       const near = world.lights.find((l) => !l.isSearchlight && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 1.5);
       lamps.push({ bulb: v.lampBulb, lightId: near?.id ?? null });
     }
+  }
+
+  if (snowy) {
+    dress('sled', 21.4, 105.5, 1.05);
+    dress('firewood_snow', 22.1, 102.5, 0.9);
+    dress('signpost_snow', 33.7, 99.3, 1.18);
+    dress('rocks_snow', 34.6, 99.4, 0.7);
+    dress('bush_snow', 26.4, 111.5, 0.67);
+    dress('snow_pile_shovel', 42.8, 108.2, 0.85);
+    dress('firewood_snow', 10.4, 35.6, 1.1);
+    dress('ice_block', 155.6, 29.9, 0.69);
+  } else if (m.weather === 'harbour_mist') {
+    dress('pallet', 13.6, 106.9, 0.95);
+    dress('tyres', 11.4, 106.9, 0.94);
+    dress('crate', 27.4, 102.3, 1.05);
+    dress('barrel', 26.3, 100.8, 0.92);
+    dress('pallet', 24, 106.7, 1.25);
+    dress('tyres', 30.4, 106.5, 0.92);
+    dress('crate', 161.4, 20.7, 0.85);
+  } else {
+    dress('cart_wheel', 7.4, 110.6, 0.88);
+    dress('tall_grass', 8.2, 111.1, 0.85);
+    dress('rocks', 18.7, 91.6, 0.79);
+    dress('tall_grass', 17.1, 90.1, 0.93);
+    dress('tall_grass', 18.2, 91.3, 0.7);
+    dress('pallet', 32.1, 94.2, 1.3);
+    dress('tyres', 52.6, 35.4, 0.98);
+    dress('pallet', 158.8, 42.7, 0.84);
   }
 
   // Seamless Scenic Surround Dressing in the WORLD_MARGIN border so scrolling anywhere feels boundless!
@@ -2213,7 +2409,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   // Interactables & vehicles
   const interactables = new Map<string, InteractableVisual>();
   for (const it of world.interactables) {
-    const v = buildInteractableVisual(lib, it, snowy);
+    const v = buildInteractableVisual(lib, it, snowy, sprites);
     root.add(v.object);
     interactables.set(it.id, v);
   }
@@ -2232,7 +2428,8 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     spot.position.set(light.pos.x, light.pos.y, light.pos.z);
     root.add(spot);
     root.add(spot.target);
-    const coneGeo = new THREE.CylinderGeometry(1, 0.02, 1, 24, 1, true);
+    // Narrow at the lamp, wide on the ground. The old wide-at-the-lamp cone read as a solid white wedge.
+    const coneGeo = new THREE.CylinderGeometry(0.06, 1, 1, 28, 1, true);
     coneGeo.translate(0, -0.5, 0);
     lib.track(coneGeo);
     const beamMat = createBeamMaterial(lib, light.color);
@@ -2320,7 +2517,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       const on = l.active;
       const startLift = sampleTerrainHeight(m, l.pos.x, l.pos.z, 'actor');
       const endY = sampleTerrainHeight(m, fp.x, fp.z, 'actor') + 0.08;
-      s.spot.intensity = on ? (snowy ? 380 : 900) : 0;
+      s.spot.intensity = on ? (snowy ? 48 : 120) : 0;
       s.spot.position.set(l.pos.x, l.pos.y + startLift, l.pos.z);
       s.spot.target.position.set(fp.x, endY, fp.z);
       s.spot.target.updateMatrixWorld();
@@ -2343,11 +2540,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       }
     }
 
-    root.traverse((o) => {
-      if (o instanceof THREE.Mesh && o.userData.water) {
-        (o.material as THREE.ShaderMaterial).uniforms.uTime!.value = time;
-      }
-    });
+    if (waterMaterial) waterMaterial.uniforms.uTime!.value = time;
   };
 
   const liftBy = (obj: THREE.Object3D | null | undefined, x: number, z: number): void => {
@@ -2373,24 +2566,55 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   for (const it of world.interactables) liftBy(interactables.get(it.id)?.object, it.pos.x, it.pos.z);
   for (const veh of world.vehicles) liftBy(vehicles.get(veh.id)?.object, veh.pos.x, veh.pos.z);
   const pebbles: THREE.BufferGeometry[] = [];
-  const pebbleMat = lib.standard('rock', { tint: snowy ? '#b4c6d8' : '#66625a', roughness: 0.94 });
+  const pebbleMat = lib.standard('rock', { tint: snowy ? '#c1d4e4' : '#aeb2a7', grayscale: true });
+  const shoreRng = createRng(2487);
   for (const s of shoreDressing(m)) {
-    const geo = new THREE.DodecahedronGeometry(0.32 + s.scale * 0.45, 0);
-    geo.scale(1.25, 0.65, 0.95);
-    const y = sampleTerrainHeight(m, s.x, s.z, 'ground') + 0.05;
-    geo.translate(s.x, Math.max(-0.08, y), s.z);
-    pebbles.push(geo);
+    for (let index = 0; index < 5; index++) {
+      const east = s.x + shoreRng.range(-1.1, 1.1);
+      const south = s.z + shoreRng.range(-1.1, 1.1);
+      const geo = new THREE.DodecahedronGeometry((0.34 + s.scale * 0.44) * shoreRng.range(0.36, 1.1), 0);
+      geo.scale(1.28, shoreRng.range(0.42, 0.76), 0.88);
+      geo.rotateY(shoreRng.range(0, Math.PI));
+      geo.translate(east, Math.max(-0.08, sampleTerrainHeight(m, east, south)), south);
+      pebbles.push(geo);
+    }
   }
   mergeInto(root, pebbles, pebbleMat, lib);
 
   return { root, buildings, looseWalls, props, lamps, interactables, vehicles, update };
 };
 
+const cutFloorOpen = (g: THREE.Group | undefined, open: boolean): void => {
+  if (!g) return;
+  g.scale.y = 1;
+  let hasSill = false;
+  g.traverse((o) => {
+    if (o.userData.sill) hasSill = true;
+  });
+  if (!hasSill) {
+    g.scale.y = open ? 0.34 : 1;
+    return;
+  }
+  g.traverse((o) => {
+    if (o === g) return;
+    if (o.userData.floorLink || o.parent?.userData.floorLink) return;
+    if (o.userData.sill || o.parent?.userData.sill) {
+      o.visible = open;
+      return;
+    }
+    if (!(o instanceof THREE.Mesh)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const box = o.geometry.boundingBox;
+    if (!box) return;
+    const top = o.position.y + box.max.y;
+    if (top > 1.45) o.visible = !open;
+  });
+};
+
 export const applyBuildingViewState = (bv: BuildingVisual, state: BuildingViewState): void => {
   bv.state = state;
   const lower = (g: THREE.Group | undefined, lowered: boolean): void => {
-    if (!g) return;
-    g.scale.y = lowered ? 0.34 : 1;
+    cutFloorOpen(g, lowered);
   };
   const f0 = bv.floorGroups.get(0);
   const f1 = bv.floorGroups.get(1);

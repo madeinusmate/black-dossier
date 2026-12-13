@@ -13,19 +13,24 @@ import {
   type SquadDeploySpec,
 } from '../sim/engine';
 import { computeMissionResult } from '../sim/scoring';
+import { beginAbilityExecution } from '../sim/abilities';
+import { dropBeside } from '../sim/bodyActions';
 import {
   assignControlGroup,
   cancelOperativeCommand,
   cancelSyncAction,
   issueGroupMoveCommand,
   issueOperativeCommand,
+  previewMovePath,
   recallControlGroup,
+  releaseSingleSync,
   selectOperatives,
   stageSyncAction,
   toggleStanceForSelected,
 } from '../sim/squad';
 import { computeShotHitChance } from '../sim/combat';
 import { dist2D } from '../sim/math';
+import { floorChangeAt } from '../sim/navigation';
 import {
   SIM_FIXED_DT,
   type EnemyState,
@@ -54,6 +59,7 @@ import { PauseMenu } from './Overlays';
 import { TacticalMapModal } from './TacticalMapModal';
 
 interface MissionScreenProps {
+  overlayOpen: boolean;
   mission: MissionDefinition;
   squad: SquadDeploySpec[];
   settings: UserSettings;
@@ -66,6 +72,7 @@ interface MissionScreenProps {
 }
 
 interface ContextMenuState {
+  pick: PickResult;
   x: number;
   y: number;
   title: string;
@@ -103,14 +110,15 @@ const describeShot = (world: WorldState, shooter: OperativeState, target: EnemyS
 
 const LOADING_TIPS = [
   'Watch a patrol through a full loop before you move.',
-  'Crouched operatives are only spotted in the near band of a vision cone.',
-  'Bodies left in the open will be found. Carry them into bins, lockers or hedges.',
+  'Press P to plan. Give orders while time is stopped, then press P to resume.',
+  'Click a body to lift it. Press J to put it down, or click a hiding place.',
   'Officers and dog handlers see through a disguise at close range.',
-  'Cut the power and the floodlights die with it.',
+  'Ctrl or Cmd + click adds a waypoint. Hold Shift to run the next leg.',
   'A radio operator who finishes his call brings the whole garrison down on you.',
 ];
 
 export const MissionScreen: React.FC<MissionScreenProps> = ({
+  overlayOpen,
   mission,
   squad,
   settings,
@@ -123,11 +131,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<TacticalSceneRenderer | null>(null);
-  const worldRef = useRef<WorldState>(createWorldFromMission(mission, squad));
+  const [initialWorld] = useState(() => createWorldFromMission(mission, squad));
+  const worldRef = useRef(initialWorld);
   const keysHeldRef = useRef<Set<string>>(new Set());
   const mousePosRef = useRef<{ x: number; y: number }>({ x: -1, y: -1 });
+  const routePreviewKey = useRef('');
+  const routePreviewAt = useRef(0);
   const middleDragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({ active: false, lastX: 0, lastY: 0 });
-  const lastClickRef = useRef<{ time: number; x: number; y: number; walked: boolean } | null>(null);
+  const lastClickRef = useRef<{ time: number; x: number; y: number; walked: boolean; id?: string } | null>(null);
 
   // Edge scrolling must see the pointer over the HUD too: the top bar covers the top screen edge
   useEffect(() => {
@@ -139,6 +150,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     };
     const onBlur = (): void => {
       mousePosRef.current = { x: -1, y: -1 };
+      keysHeldRef.current.clear();
+      middleDragRef.current.active = false;
+      lastClickRef.current = null;
+      setDragBox(null);
+      setHover(null);
     };
     window.addEventListener('mousemove', onMove, { passive: true });
     document.addEventListener('mouseout', onLeave);
@@ -155,6 +171,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
   const [loading, setLoading] = useState<{ step: string; fraction: number } | null>({ step: 'Briefing the squad', fraction: 0 });
   const [paused, setPaused] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const planningRef = useRef(false);
+  planningRef.current = planning;
   const [showMap, setShowMap] = useState(false);
   const [showMinimap, setShowMinimap] = useState(readMinimapPref);
   useEffect(() => {
@@ -181,11 +200,21 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const [tip] = useState(() => LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)]!);
 
   const pausedRef = useRef(paused);
-  pausedRef.current = paused || showMap;
+  pausedRef.current = paused || showMap || overlayOpen;
+  useEffect(() => {
+    if (!paused && !showMap && !overlayOpen && !loading) return;
+    keysHeldRef.current.clear();
+    middleDragRef.current.active = false;
+    lastClickRef.current = null;
+    setDragBox(null);
+    setContextMenu(null);
+    setHover(null);
+    rendererRef.current?.setHoverTarget(null);
+  }, [paused, showMap, overlayOpen, loading]);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const modesRef = useRef({ activeAbilityId, gunDrawn, syncMode, examineMode });
-  modesRef.current = { activeAbilityId, gunDrawn, syncMode, examineMode };
+  const modesRef = useRef({ activeAbilityId, gunDrawn, syncMode, examineMode, contextMenu });
+  modesRef.current = { activeAbilityId, gunDrawn, syncMode, examineMode, contextMenu };
 
   const bump = (): void => setTick((t) => (t + 1) % 1_000_000);
 
@@ -201,6 +230,15 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       const renderer = rendererRef.current;
       if (!renderer) return;
       sceneReadyRef.current = false;
+      setPlanning(false);
+      setActiveAbilityId(null);
+      setGunDrawn(false);
+      setExamineMode(false);
+      setExaminedId(null);
+      setSyncMode(Boolean(world.syncPlan));
+      setToasts([]);
+      setCursor('default');
+      setViewMode('auto');
       setLoading({ step: 'Briefing the squad', fraction: 0 });
       renderer
         .loadWorld(world, (p) => setLoading({ step: p.step, fraction: p.fraction }))
@@ -215,7 +253,108 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               zoom: (delta: number) => renderer.zoomCamera(delta),
               examine: (id: string | null) => renderer.setExaminedEnemy(id),
               screen: (x: number, y: number, z: number) => renderer.worldToScreen(x, y, z),
+              pick: (x: number, y: number) => {
+                const hit = renderer.pickAtScreen(x, y, worldRef.current);
+                return hit ? { kind: hit.kind, id: hit.id, x: hit.pos.x, z: hit.pos.z, floor: hit.floor } : null;
+              },
+              previewCount: () => renderer.getRoutePreviewCount(),
+              throwAt: (x: number, z: number, kind: 'lure' | 'smoke' = 'lure') => {
+                const world = worldRef.current;
+                const op = world.operatives.find((o) => o.selected && o.alive && !o.extracted)
+                  ?? world.operatives.find((o) => o.alive && !o.extracted);
+                if (!op) return false;
+                return beginAbilityExecution(world, op, kind === 'smoke' ? 'deploy_smoke' : 'throw_lure', undefined, { x, y: 0, z }, op.floor);
+              },
               world: () => worldRef.current,
+              order: (x: number, z: number, mode: 'walk' | 'run' = 'walk', codename?: string) => {
+                const world = worldRef.current;
+                const named = codename ? world.operatives.filter((o) => o.codename === codename && o.alive && !o.extracted) : [];
+                const selected = world.operatives.filter((o) => o.selected && o.alive && !o.extracted);
+                const ids = (named.length > 0 ? named : selected.length > 0 ? selected : world.operatives.filter((o) => o.alive && !o.extracted)).map((o) => o.id);
+                issueGroupMoveCommand(world, ids, { x, y: 0, z }, 0, mode);
+              },
+              stance: () => toggleStanceForSelected(worldRef.current),
+              sight: (codename: string, enemyId: string) => {
+                const world = worldRef.current;
+                const op = world.operatives.find((o) => o.codename === codename);
+                const enemy = world.enemies.find((e) => e.id === enemyId);
+                if (!op || !enemy) return null;
+                const dist = Math.hypot(op.pos.x - enemy.pos.x, op.pos.z - enemy.pos.z);
+                const trace = traceLineOfFire(world, op.pos.x, op.pos.z, op.floor, enemy.pos.x, enemy.pos.z, enemy.floor);
+                return {
+                  dist, blocked: trace.blockedBy, range: op.weapon.range, alive: op.alive,
+                  hp: enemy.hp, body: enemy.bodyState,
+                  x: op.pos.x, z: op.pos.z, ex: enemy.pos.x, ez: enemy.pos.z,
+                };
+              },
+              nest: (enemyId: string) => {
+                const world = worldRef.current;
+                const enemy = world.enemies.find((e) => e.id === enemyId);
+                if (!enemy) return [];
+                const spots: string[] = [];
+                for (let i = 0; i < 16; i++) {
+                  const angle = (i / 16) * Math.PI * 2;
+                  const x = enemy.pos.x + Math.cos(angle) * 10;
+                  const z = enemy.pos.z + Math.sin(angle) * 10;
+                  const trace = traceLineOfFire(world, x, z, enemy.floor, enemy.pos.x, enemy.pos.z, enemy.floor);
+                  if (trace.blockedBy === 'none') spots.push(`${x.toFixed(1)},${z.toFixed(1)}`);
+                }
+                return spots;
+              },
+              probe: (enemyId: string) => {
+                const world = worldRef.current;
+                const enemy = world.enemies.find((e) => e.id === enemyId);
+                const op = world.operatives.find((o) => o.selected && o.alive) ?? world.operatives.find((o) => o.alive);
+                if (!enemy || !op) return [];
+                const dx = enemy.pos.x - op.pos.x;
+                const dz = enemy.pos.z - op.pos.z;
+                const dist = Math.hypot(dx, dz) || 1;
+                const lines: string[] = [];
+                for (const stop of [6, 10, 14, 20, 28]) {
+                  if (stop >= dist) continue;
+                  const travel = (dist - stop) / dist;
+                  const x = op.pos.x + dx * travel;
+                  const z = op.pos.z + dz * travel;
+                  const trace = traceLineOfFire(world, x, z, op.floor, enemy.pos.x, enemy.pos.z, enemy.floor);
+                  lines.push(`${stop}m away @${x.toFixed(0)},${z.toFixed(0)} ${trace.blockedBy}`);
+                }
+                return lines;
+              },
+              lanes: () => {
+                const world = worldRef.current;
+                const lines: string[] = [];
+                for (const op of world.operatives) {
+                  if (!op.alive || op.extracted) continue;
+                  for (const enemy of world.enemies) {
+                    if (enemy.bodyState !== 'alive' || enemy.floor !== op.floor) continue;
+                    const dist = Math.hypot(op.pos.x - enemy.pos.x, op.pos.z - enemy.pos.z);
+                    if (dist > op.weapon.range + 0.4) continue;
+                    const trace = traceLineOfFire(world, op.pos.x, op.pos.z, op.floor, enemy.pos.x, enemy.pos.z, enemy.floor);
+                    if (trace.blockedBy === 'none') lines.push(`${op.codename} -> ${enemy.id} ${dist.toFixed(1)}m clear`);
+                  }
+                }
+                return lines;
+              },
+              fire: (x: number, z: number, enemyId?: string) => {
+                const world = worldRef.current;
+                const target = enemyId ? world.enemies.find((e) => e.id === enemyId) : undefined;
+                const aimX = target?.pos.x ?? x;
+                const aimZ = target?.pos.z ?? z;
+                const living = world.operatives.filter((o) => o.alive && !o.extracted);
+                const reach = (op: (typeof living)[number]) => Math.hypot(op.pos.x - aimX, op.pos.z - aimZ);
+                const inRange = living.filter((o) => o.weapon.range >= reach(o) + 0.4);
+                const shooter = inRange.find((o) => o.selected)
+                  ?? inRange.slice().sort((a, b) => b.weapon.range - a.weapon.range)[0]
+                  ?? living.find((o) => o.selected)
+                  ?? living[0];
+                if (!shooter) return;
+                issueOperativeCommand(world, shooter, {
+                  type: 'fire_at',
+                  pos: { x: aimX, y: 0, z: aimZ },
+                  floor: target?.floor ?? shooter.floor,
+                  targetEnemyId: target?.id,
+                });
+              },
             };
           }
         });
@@ -255,10 +394,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         const panSpeed = 22 * dt;
         const held = keysHeldRef.current;
         if (held.has('KeyW') || held.has('ArrowUp')) renderer.panCamera(0, panSpeed);
-        if ((held.has('KeyS') && !held.has('ShiftLeft')) || held.has('ArrowDown')) renderer.panCamera(0, -panSpeed);
+        if (held.has('KeyS') || held.has('ArrowDown')) renderer.panCamera(0, -panSpeed);
         if (held.has('KeyA') || held.has('ArrowLeft')) renderer.panCamera(-panSpeed, 0);
         if (held.has('KeyD') || held.has('ArrowRight')) renderer.panCamera(panSpeed, 0);
-        if (settingsRef.current.edgeScrolling && !middleDragRef.current.active && mousePosRef.current.x >= 0) {
+        if (settingsRef.current.edgeScrolling && !modesRef.current.contextMenu && !middleDragRef.current.active && mousePosRef.current.x >= 0) {
           const { x, y } = mousePosRef.current;
           const m = 10;
           if (x < m) renderer.panCamera(-panSpeed, 0);
@@ -267,10 +406,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           else if (y > window.innerHeight - m) renderer.panCamera(0, -panSpeed);
         }
 
-        accumulator += dt;
+        accumulator = planningRef.current ? 0 : accumulator + dt;
         let steps = 0;
         while (accumulator >= SIM_FIXED_DT && steps < 4) {
+          const staging = Boolean(world.syncPlan);
           stepWorld(world, SIM_FIXED_DT);
+          if (staging && !world.syncPlan) {
+            setSyncMode(false);
+            const failure = world.events.find((event) => event.text?.startsWith('SYNC ABORTED'));
+            pushToast(failure?.text ?? 'Orders released', failure ? 'red' : 'green');
+          }
           const lead = world.operatives.find((o) => o.selected && o.alive) ?? world.operatives[0];
           audio.processSimEvents(world.events, lead?.pos ?? mission.insertionPoint.pos);
           for (const ev of world.events) {
@@ -364,9 +509,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           }
         }
       } else {
-        if (en.bodyState === 'unconscious' && !en.restrained) actions.push({ label: 'Tie up (no recovery)', cmd: { type: 'restrain', targetEnemyId: en.id }, highlight: true });
-        if (!en.looted) actions.push({ label: `Search body (+${en.lootAmmo} rounds${en.intelId ? ', papers' : ''})`, cmd: { type: 'loot_body', targetEnemyId: en.id } });
-        if (!lead.carryingBodyId) actions.push({ label: 'Pick up body', cmd: { type: 'carry_body', targetEnemyId: en.id } });
+        if (lead.carryingBodyId) actions.push({ label: 'Put down carried body [J]', cmd: dropBeside(world, lead) });
+        else {
+          actions.push({ label: 'Pick up body', cmd: { type: 'carry_body', targetEnemyId: en.id }, highlight: true });
+          if (en.bodyState === 'unconscious' && !en.restrained) actions.push({ label: 'Tie up (no recovery)', cmd: { type: 'restrain', targetEnemyId: en.id } });
+          if (!en.looted) actions.push({ label: `Search body (+${en.lootAmmo} rounds${en.intelId ? ', papers' : ''})`, cmd: { type: 'loot_body', targetEnemyId: en.id } });
+        }
       }
     } else if (pick.kind === 'door' && pick.id) {
       const door = world.doors.find((d) => d.id === pick.id);
@@ -383,7 +531,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       if (!it) return null;
       title = it.name;
       if (it.type === 'hiding_spot' && lead.carryingBodyId) actions.push({ label: 'Hide the body here', cmd: { type: 'hide_body', interactableId: it.id }, highlight: true });
-      actions.push({ label: `Use: ${it.name}`, cmd: { type: 'interact', interactableId: it.id }, highlight: !lead.carryingBodyId });
+      else actions.push({ label: `Use: ${it.name}`, cmd: { type: 'interact', interactableId: it.id }, highlight: true });
       if ((it.type === 'radar_dish' || it.type === 'comms_tower' || it.type === 'fuel_tank') && lead.role === 'sapper') {
         actions.push({ label: 'Plant timed charge', cmd: { type: 'ability', abilityId: 'plant_c4', targetEntityId: it.id } });
       }
@@ -394,14 +542,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       const veh = world.vehicles.find((v) => v.id === pick.id);
       if (!veh) return null;
       title = veh.name;
-      if (veh.type === 'inflatable_boat') {
+      if (lead.drivingVehicleId === veh.id || lead.aboardBoatId === veh.id) {
+        actions.push({ label: lead.aboardBoatId ? 'Return to shore [J]' : 'Leave vehicle [J]', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'exit' }, highlight: true });
+      } else if (veh.type === 'inflatable_boat') {
         const riders = veh.occupantIds?.length ?? 0;
         title = `${veh.name} — ${riders}/6`;
         actions.push({ label: 'Board the boat', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'board' }, highlight: true });
         if (lead.role === 'marine') actions.push({ label: 'Deflate and pack', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'pack' } });
       } else {
         if (veh.drivable && veh.state === 'parked') actions.push({ label: 'Take the wheel', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'drive' }, highlight: true });
-        actions.push({ label: 'Sabotage engine', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'sabotage' } });
+        if (veh.state === 'parked' && (lead.role === 'engineer' || lead.role === 'sapper')) actions.push({ label: 'Sabotage engine', cmd: { type: 'vehicle', vehicleId: veh.id, action: 'sabotage' } });
       }
     } else if (pick.kind === 'evidence' && pick.id) {
       title = 'Evidence';
@@ -413,11 +563,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       if (lead.carryingBodyId) actions.push({ label: 'Put the body down', cmd: { type: 'drop_body', pos: pick.pos, floor: pick.floor } });
     }
     if (actions.length === 0) return null;
-    return { x: clientX, y: clientY, title, actions };
+    return { x: clientX, y: clientY, title, actions, pick };
   };
 
   // Commandos rules: a plain left-click walks or uses the obvious thing; hurting someone needs an armed weapon or tool
-  const resolveDefaultCommand = (pick: PickResult): OperativeCommand | null => {
+  const resolveDefaultCommand = (pick: PickResult, moveMode: 'walk' | 'run' = 'walk'): OperativeCommand | null => {
     const world = worldRef.current;
     const lead = getSelectedOps()[0];
     if (!lead) return null;
@@ -437,10 +587,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     if (pick.kind === 'enemy' && pick.id) {
       const en = world.enemies.find((e) => e.id === pick.id);
       if (!en) return null;
-      if (en.bodyState === 'alive') return { type: 'move', pos: pick.pos, floor: pick.floor, moveMode: 'walk' };
-      if (lead.carryingBodyId) return null;
-      if (en.bodyState === 'unconscious' && !en.restrained) return { type: 'restrain', targetEnemyId: en.id };
-      if (!en.looted) return { type: 'loot_body', targetEnemyId: en.id };
+      if (en.bodyState === 'alive') return null;
       return { type: 'carry_body', targetEnemyId: en.id };
     }
     if (pick.kind === 'door' && pick.id) {
@@ -455,57 +602,65 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     }
     if (pick.kind === 'vehicle' && pick.id) {
       const veh = world.vehicles.find((v) => v.id === pick.id);
+      if (lead.drivingVehicleId === pick.id || lead.aboardBoatId === pick.id) return { type: 'vehicle', vehicleId: pick.id, action: 'exit' };
       if (veh?.type === 'inflatable_boat') return { type: 'vehicle', vehicleId: pick.id, action: 'board' };
+      if (veh?.drivable && veh.state === 'parked') return { type: 'vehicle', vehicleId: pick.id, action: 'drive' };
       return { type: 'vehicle', vehicleId: pick.id, action: 'sabotage' };
     }
     if (pick.kind === 'evidence' && pick.id) return { type: 'clean_evidence', evidenceId: pick.id };
-    return { type: 'move', pos: pick.pos, floor: pick.floor, moveMode: 'walk' };
+    return { type: 'move', pos: pick.pos, floor: pick.floor, moveMode };
   };
 
-  const issueCommand = (cmd: OperativeCommand, pick: PickResult): void => {
+  const issueCommand = (cmd: OperativeCommand, pick: PickResult, append = false): boolean => {
     const world = worldRef.current;
     const selected = getSelectedOps();
     const lead = selected[0];
-    if (!lead) return;
-    audio.playUi('click');
-    if (modesRef.current.syncMode) {
-      stageSyncAction(world, lead.id, cmd);
-      rendererRef.current?.spawnMoveRipple(pick.pos, pick.floor, '#c084fc');
-    } else if (cmd.type === 'move') {
-      issueGroupMoveCommand(world, selected.map((o) => o.id), cmd.pos, cmd.floor, cmd.moveMode);
-      rendererRef.current?.spawnMoveRipple(pick.pos, pick.floor, cmd.moveMode === 'run' ? '#f2d33a' : '#7ee08a');
+    if (!lead || pausedRef.current || !sceneReadyRef.current) return false;
+    const staging = modesRef.current.syncMode;
+    const mode = staging ? 'stage' : append ? 'append' : 'replace';
+    let accepted: boolean;
+    if (cmd.type === 'move') {
+      accepted = issueGroupMoveCommand(world, selected.map((op) => op.id), cmd.pos, cmd.floor, cmd.moveMode, mode);
+    } else if (staging) {
+      accepted = stageSyncAction(world, lead.id, cmd);
     } else if (cmd.type === 'fire_at') {
-      // Every selected operative fires his own weapon at the same spot; the gun stays drawn for the next shot
-      selected.forEach((op) => issueOperativeCommand(world, op, cmd));
-      rendererRef.current?.spawnMoveRipple(pick.pos, pick.floor, '#ff5a40');
+      accepted = selected.map((op) => issueOperativeCommand(world, op, cmd)).some(Boolean);
     } else {
-      issueOperativeCommand(world, lead, cmd);
-      rendererRef.current?.spawnMoveRipple(pick.pos, pick.floor, '#7cc7ff');
+      accepted = issueOperativeCommand(world, lead, cmd);
     }
-    if (cmd.type === 'ability') setActiveAbilityId(null);
+    const color = !accepted ? '#e45537' : staging ? '#e3bb74' : cmd.type === 'move'
+      ? cmd.moveMode === 'run' && lead.stance !== 'prone' ? '#f2d33a' : '#7ee08a'
+      : cmd.type === 'fire_at' ? '#ff5a40' : '#a6d2e2';
+    rendererRef.current?.spawnMoveRipple(pick.pos, pick.floor, color);
+    if (accepted) {
+      audio.playUi('click');
+      setActiveAbilityId(null);
+    } else if (!lead.lastFeedback) pushToast('Order unavailable', 'red');
     bump();
+    return accepted;
   };
 
-  const handleOrder = (pick: PickResult, altKey: boolean, clientX: number, clientY: number): OperativeCommand | null => {
-    if (getSelectedOps().length === 0) return null;
+  const handleOrder = (
+    pick: PickResult,
+    altKey: boolean,
+    clientX: number,
+    clientY: number,
+    moveMode: 'walk' | 'run',
+    append: boolean,
+  ): OperativeCommand | null => {
     if (altKey) {
       setContextMenu(buildContextMenu(pick, clientX, clientY));
       return null;
     }
     setContextMenu(null);
-    const cmd = resolveDefaultCommand(pick);
-    if (cmd) issueCommand(cmd, pick);
-    return cmd;
-  };
-
-  /** Re-issues the last walk order as a run for everyone standing; prone operatives keep crawling. */
-  const upgradeToRun = (pick: PickResult): void => {
-    const world = worldRef.current;
-    const runners = getSelectedOps().filter((o) => o.stance !== 'prone');
-    if (runners.length === 0) return;
-    issueGroupMoveCommand(world, runners.map((o) => o.id), pick.pos, pick.floor, 'run');
-    rendererRef.current?.spawnMoveRipple(pick.pos, pick.floor, '#f2d33a');
-    bump();
+    if (!modesRef.current.activeAbilityId && !modesRef.current.gunDrawn && pick.kind === 'enemy' &&
+        worldRef.current.enemies.some((enemy) => enemy.id === pick.id && enemy.bodyState === 'alive')) {
+      setExaminedId((current) => current === pick.id ? null : pick.id!);
+      audio.playUi('click');
+      return null;
+    }
+    const cmd = resolveDefaultCommand(pick, moveMode);
+    return cmd && issueCommand(cmd, pick, append) ? cmd : null;
   };
 
   /** The holster (or F) draws the one gun the lead carries; drawing it puts any armed tool away. */
@@ -520,7 +675,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   /** Right-click: put the armed weapon, tool or gadget away, like Commandos. */
   const disarm = (): boolean => {
     const { activeAbilityId: abilityId, gunDrawn: fire, examineMode: examine, syncMode: sync } = modesRef.current;
-    if (!abilityId && !fire && !examine && !sync) return false;
+    if (!abilityId && !fire && !examine && !sync && !worldRef.current.syncPlan) return false;
+    cancelSyncAction(worldRef.current);
     setActiveAbilityId(null);
     setGunDrawn(false);
     setExamineMode(false);
@@ -529,7 +685,78 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     return true;
   };
 
-  const describeHover = (pick: PickResult | null): { info: HoverInfo | null; cursor: CursorKind } => {
+  const toggleSync = (): void => {
+    if (modesRef.current.syncMode || worldRef.current.syncPlan) disarm();
+    else {
+      setExamineMode(false);
+      setSyncMode(true);
+    }
+    audio.playUi('click');
+  };
+
+  const toggleExamine = (): void => {
+    setActiveAbilityId(null);
+    setGunDrawn(false);
+    setExamineMode((value) => !value);
+  };
+
+  const stopSelected = (): void => {
+    disarm();
+    getSelectedOps().forEach((op) => {
+      cancelOperativeCommand(op);
+      op.lastFeedback = null;
+      if (op.aboardBoatId) {
+        const boat = worldRef.current.vehicles.find((item) => item.id === op.aboardBoatId);
+        if (boat) {
+          boat.path = [];
+          boat.pathIndex = 0;
+          boat.disembarkPos = null;
+        }
+      }
+    });
+    setContextMenu(null);
+    lastClickRef.current = null;
+    audio.playUi('click');
+    bump();
+  };
+
+  const changeStance = (): void => {
+    toggleStanceForSelected(worldRef.current);
+    audio.playUi('click');
+    bump();
+  };
+
+  const leaveOrDrop = (): void => {
+    const lead = getSelectedOps()[0];
+    if (!lead) return;
+    const vehicleId = lead.drivingVehicleId ?? lead.aboardBoatId;
+    if (!vehicleId && !lead.carryingBodyId) return;
+    const order: OperativeCommand = vehicleId ? { type: 'vehicle', vehicleId, action: 'exit' } : dropBeside(worldRef.current, lead);
+    issueCommand(order, { kind: 'ground', pos: order.type === 'drop_body' ? order.pos : lead.pos, floor: lead.floor });
+  };
+
+  const chooseAbility = (abilityId: string): void => {
+    const lead = getSelectedOps()[0];
+    const ability = ABILITIES[abilityId];
+    if (!lead || !ability || !Object.hasOwn(lead.abilityCooldowns, abilityId)) return;
+    const cooldown = lead.abilityCooldowns[abilityId] ?? 0;
+    if (cooldown > 0) return pushToast(`${ability.name} · ${Math.ceil(cooldown)}s remaining`, 'amber');
+    if (ability.defaultCharges !== null && (lead.abilityCharges[abilityId] ?? 0) <= 0 && abilityId !== 'deploy_boat') {
+      return pushToast(`${ability.name} · empty`, 'amber');
+    }
+    setContextMenu(null);
+    setGunDrawn(false);
+    setExamineMode(false);
+    if (ability.targetKind === 'self') {
+      setActiveAbilityId(null);
+      issueCommand({ type: 'ability', abilityId }, { kind: 'operative', id: lead.id, pos: lead.pos, floor: lead.floor });
+    } else {
+      setActiveAbilityId((previous) => previous === abilityId ? null : abilityId);
+      audio.playUi('click');
+    }
+  };
+
+  const describeHover = (pick: PickResult | null, hurry = false): { info: HoverInfo | null; cursor: CursorKind } => {
     const world = worldRef.current;
     const lead = getSelectedOps()[0];
     const { activeAbilityId: abilityId, gunDrawn: gun, examineMode: examine, syncMode: sync } = modesRef.current;
@@ -551,9 +778,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         info: {
           title: `${en.name}`,
           subtitle: status,
-          hint: alive ? 'Draw the gun (F or the holster) or a tool, then left-click · Alt+click: all options' : 'Left-click: tie up / search / carry',
+          hint: alive
+          ? 'Click to pin or unpin · Right-click for orders'
+          : lead?.carryingBodyId ? 'Press J to put down the carried body' : 'Click to lift · Right-click for more orders',
         },
-        cursor: !lead ? 'default' : alive ? (sync ? 'sync' : 'walk') : 'carry',
+        cursor: alive ? 'examine' : !lead || lead.carryingBodyId ? 'forbidden' : 'carry',
       };
     }
     if (gun && lead) return { info: null, cursor: 'shoot' };
@@ -566,6 +795,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     }
     if (pick.kind === 'interactable' && pick.id) {
       const it = world.interactables.find((x) => x.id === pick.id);
+      if (it?.type === 'hiding_spot') {
+        const full = it.hiddenBodyIds.length >= it.capacity;
+        return { info: { title: it.name, subtitle: `${it.hiddenBodyIds.length} / ${it.capacity} occupied`,
+          hint: full ? 'No room left' : lead?.carryingBodyId ? 'Click to stow the carried body' : 'Bring a body here' }, cursor: full ? 'forbidden' : 'carry' };
+      }
       return {
         info: it ? { title: it.name, subtitle: it.description, hint: `Status: ${it.state} · Alt+click for specialist options` } : null,
         cursor: 'interact',
@@ -573,6 +807,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     }
     if (pick.kind === 'vehicle' && pick.id) {
       const v = world.vehicles.find((x) => x.id === pick.id);
+      if (v && (v.id === lead?.drivingVehicleId || v.id === lead?.aboardBoatId)) {
+        return { info: { title: v.name, subtitle: 'Aboard', hint: `Click or press J to ${lead.aboardBoatId ? 'land' : 'exit'}` }, cursor: 'interact' };
+      }
       if (v?.type === 'inflatable_boat') {
         const riders = v.occupantIds?.length ?? 0;
         return {
@@ -584,30 +821,60 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           cursor: 'interact',
         };
       }
-      return { info: v ? { title: v.name, subtitle: `Status: ${v.state}`, hint: 'Engineer or Sapper can sabotage it' } : null, cursor: 'interact' };
+      return { info: v ? { title: v.name, subtitle: `Status: ${v.state}`, hint: v.drivable && v.state === 'parked' ? 'Click to drive · J to exit' : 'Right-click for vehicle orders' } : null, cursor: 'interact' };
     }
     if (pick.kind === 'evidence') {
       return { info: { title: 'Evidence', subtitle: 'A patrol that finds this will start searching.', hint: 'Left-click to clean it up' }, cursor: 'interact' };
     }
     if (!lead) return { info: null, cursor: 'default' };
-    return { info: null, cursor: sync ? 'sync' : 'walk' };
+    if (pick.kind === 'ground' && pick.floor !== lead.floor) {
+      const change = floorChangeAt(world, pick.pos.x, pick.pos.z, pick.floor, lead.role, 0.8);
+      if (change) {
+        return {
+          info: {
+            title: change.link.label,
+            subtitle: pick.floor > lead.floor ? 'Upstairs' : 'Downstairs',
+            hint: 'Click to take it',
+          },
+          cursor: sync ? 'sync' : hurry && lead.stance !== 'prone' ? 'run' : 'walk',
+        };
+      }
+    }
+    if (pick.kind === 'ground' && pick.floor === lead.floor) {
+      const change = floorChangeAt(world, pick.pos.x, pick.pos.z, lead.floor, lead.role, 1.8);
+      if (change && !change.allowed) {
+        return {
+          info: {
+            title: change.link.label,
+            subtitle: 'Not this operative',
+            hint: 'Only a Green Beret or Recon can climb this.',
+          },
+          cursor: 'forbidden',
+        };
+      }
+    }
+    return { info: null, cursor: sync ? 'sync' : hurry && lead.stance !== 'prone' ? 'run' : 'walk' };
   };
 
   // Keyboard (PRD 8.1–8.5)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
-      keysHeldRef.current.add(e.code);
+      if (overlayOpen || !sceneReadyRef.current || e.defaultPrevented) return;
+      if (e.repeat) {
+        if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+        return;
+      }
       const world = worldRef.current;
+      if (showMap) {
+        if (e.code === 'Escape' || e.code === 'KeyM') setShowMap(false);
+        return;
+      }
       if (e.code === 'Escape') {
+        if (paused) return setPaused(false);
         if (contextMenu) return setContextMenu(null);
-        if (activeAbilityId || gunDrawn || examineMode) {
-          setActiveAbilityId(null);
-          setGunDrawn(false);
-          setExamineMode(false);
-          return;
-        }
-        if (showMap) return setShowMap(false);
-        setPaused((p) => !p);
+        if (disarm()) return;
+        if (planning) return setPlanning(false);
+        setPaused(true);
         return;
       }
       if (e.code === 'F9') {
@@ -616,6 +883,22 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         return;
       }
       if (pausedRef.current) return;
+      if (contextMenu && !['ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight'].includes(e.code)) setContextMenu(null);
+      if ((e.ctrlKey || e.metaKey) && e.code !== 'KeyA' && !e.code.startsWith('Digit')) return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !(e.code === 'KeyS' && e.shiftKey)) keysHeldRef.current.add(e.code);
+      if (e.code === 'KeyP') return setPlanning((value) => !value);
+      if (e.code === 'KeyJ') return leaveOrDrop();
+      if (e.code === 'Enter' && releaseSingleSync(world)) {
+        e.preventDefault();
+        setSyncMode(false);
+        bump();
+        return;
+      }
+      if (e.code === 'KeyZ') {
+        const lead = getSelectedOps()[0];
+        if (lead) focusOperative(lead.id);
+        return;
+      }
       if (e.code === 'KeyM') {
         setShowMap((m) => !m);
         return;
@@ -624,40 +907,25 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         setShowMinimap((v) => !v);
         return;
       }
-      if (!sceneReadyRef.current) return;
       if (e.code === 'KeyV') return setShowCones((v) => !v);
-      if (e.code === 'KeyB') {
-        setExamineMode((x) => !x);
-        return;
-      }
+      if (e.code === 'KeyB') return toggleExamine();
       if (e.code === 'KeyC' || e.code === 'Space') {
         e.preventDefault();
-        toggleStanceForSelected(world);
-        bump();
+        changeStance();
         return;
       }
       if (e.code === 'KeyF') {
         toggleGun();
         return;
       }
-      if (e.code === 'KeyS' && e.shiftKey) {
-        setSyncMode((s) => !s);
-        return;
-      }
+      if (e.code === 'KeyS' && e.shiftKey) return toggleSync();
       if (e.code === 'KeyA' && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         selectOperatives(world, world.operatives.filter((o) => o.alive && !o.extracted).map((o) => o.id), false);
         bump();
         return;
       }
-      if (e.code === 'KeyX') {
-        getSelectedOps().forEach((o) => cancelOperativeCommand(o));
-        cancelSyncAction(world);
-        setActiveAbilityId(null);
-        setGunDrawn(false);
-        bump();
-        return;
-      }
+      if (e.code === 'KeyX') return stopSelected();
       if (e.code === 'PageUp') return setViewMode(1);
       if (e.code === 'PageDown') return setViewMode(0);
       if (e.code === 'Home') return setViewMode('auto');
@@ -678,11 +946,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         if (num >= 1 && num <= 6) {
           if (e.ctrlKey || e.metaKey) {
             e.preventDefault();
-            assignControlGroup(world, num);
-            pushToast(`Group ${num} assigned`, 'ink');
+            if (assignControlGroup(world, num)) pushToast(`Group ${num} assigned`, 'ink');
+            else pushToast('Select a squad first', 'amber');
           } else if (e.altKey) {
             e.preventDefault();
-            recallControlGroup(world, num);
+            if (!recallControlGroup(world, num)) pushToast(`Group ${num} is empty`, 'amber');
           } else {
             const op = world.operatives[num - 1];
             if (op && op.alive && !op.extracted) {
@@ -696,16 +964,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       }
       const lead = getSelectedOps()[0];
       if (lead) {
-        for (const abId of getOperativeProfile(lead.role).abilityIds) {
+        for (const abId of Object.keys(lead.abilityCooldowns)) {
           const ab = ABILITIES[abId];
           if (ab && e.code === `Key${ab.hotkey}`) {
-            if (ab.targetKind === 'self') {
-              issueOperativeCommand(world, lead, { type: 'ability', abilityId: abId });
-              bump();
-            } else {
-              setActiveAbilityId((prev) => (prev === abId ? null : abId));
-              setGunDrawn(false);
-            }
+            chooseAbility(abId);
             return;
           }
         }
@@ -720,34 +982,39 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [activeAbilityId, gunDrawn, examineMode, contextMenu, showMap, getSelectedOps, pushToast]);
+  }, [contextMenu, showMap, overlayOpen, paused, planning, getSelectedOps, pushToast]);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>): void => {
     audio.unlock();
-    if (paused || !sceneReadyRef.current) return;
+    if (pausedRef.current || !sceneReadyRef.current) return;
     if (e.button === 1) {
+      e.preventDefault();
+      setHover(null);
       middleDragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
       return;
     }
     if (e.button !== 0) return;
-    setContextMenu(null);
+    if (contextMenu) return setContextMenu(null);
     // Orders resolve on release so a drag can still box-select
     setDragBox({ x1: e.clientX, y1: e.clientY, x2: e.clientX, y2: e.clientY });
   };
 
   /** One left click, Commandos style: armed item → use it; operative → select; otherwise walk / act. */
-  const handleLeftClick = (clientX: number, clientY: number, shiftKey: boolean, altKey: boolean): void => {
+  const handleLeftClick = (clientX: number, clientY: number, shiftKey: boolean, altKey: boolean, append: boolean): void => {
     const renderer = rendererRef.current;
     if (!renderer) return;
     const pick = renderer.pickAtScreen(clientX, clientY, worldRef.current);
     const now = performance.now();
     const last = lastClickRef.current;
     const isDouble = last !== null && now - last.time < DOUBLE_CLICK_MS && Math.hypot(clientX - last.x, clientY - last.y) < 10;
-    lastClickRef.current = { time: now, x: clientX, y: clientY, walked: false };
+    lastClickRef.current = { time: now, x: clientX, y: clientY, walked: false, id: pick?.id };
 
     if (modesRef.current.examineMode) {
       if (pick?.kind === 'enemy' && pick.id) setExaminedId((cur) => (cur === pick.id ? null : pick.id!));
-      else setExaminedId(null);
+      else {
+        setExaminedId(null);
+        setExamineMode(false);
+      }
       return;
     }
     if (!pick) return;
@@ -755,40 +1022,94 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     // No friendly fire: a drawn gun still lets you pick up another man; tools may target allies
     if (!modesRef.current.activeAbilityId && pick.kind === 'operative' && pick.id) {
       selectOperatives(worldRef.current, [pick.id], shiftKey);
-      if (isDouble) focusOperative(pick.id);
+      if (isDouble && last.id === pick.id) focusOperative(pick.id);
       audio.playUi('click');
       bump();
       return;
     }
-    if (!armed && isDouble && last?.walked) {
-      upgradeToRun(pick);
-      lastClickRef.current = null;
+    const run = shiftKey || (!armed && !append && isDouble && last.walked && pick.kind === 'ground');
+    const cmd = handleOrder(pick, altKey, clientX, clientY, run ? 'run' : 'walk', append);
+    if (cmd?.type === 'move' && !append && !run) lastClickRef.current.walked = true;
+  };
+
+  const refreshHover = (clientX: number, clientY: number, shift: boolean, append = false): void => {
+    const renderer = rendererRef.current;
+    if (!renderer || !sceneReadyRef.current || pausedRef.current || contextMenu || dragBox || middleDragRef.current.active) {
+      if (routePreviewKey.current) {
+        routePreviewKey.current = '';
+        renderer?.setRoutePreview(null);
+      }
       return;
     }
-    const cmd = handleOrder(pick, altKey, clientX, clientY);
-    if (cmd?.type === 'move' && cmd.moveMode === 'walk' && lastClickRef.current) lastClickRef.current.walked = true;
+    const pick = renderer.pickAtScreen(clientX, clientY, worldRef.current);
+    const described = describeHover(pick, shift);
+    setCursor(described.cursor);
+    renderer.setHoverTarget(pick && pick.kind !== 'ground' && pick.kind !== 'operative' ? pick.id ?? null : null);
+    setHover((previous) => previous?.title === described.info?.title && previous?.hint === described.info?.hint &&
+      previous?.subtitle === described.info?.subtitle ? previous : described.info);
+    updateRoutePreview(pick, shift, append);
   };
+
+  /** Dashes from the lead to the cursor, the same route a click would order. */
+  const updateRoutePreview = (pick: PickResult | null, hurry: boolean, append: boolean): void => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const lead = getSelectedOps()[0];
+    const { activeAbilityId: abilityId, gunDrawn: gun, examineMode: examine } = modesRef.current;
+    const show = Boolean(
+      lead && lead.alive && !lead.extracted && !lead.aboardBoatId && !abilityId && !gun && !examine && pick?.kind === 'ground',
+    );
+    if (!show || !lead || !pick) {
+      if (routePreviewKey.current) {
+        routePreviewKey.current = '';
+        renderer.setRoutePreview(null);
+      }
+      return;
+    }
+    const key = `${lead.id}:${Math.round(pick.pos.x)}:${Math.round(pick.pos.z)}:${pick.floor}:${hurry ? 1 : 0}:${append ? 1 : 0}:${lead.stance}:${Math.round(lead.pos.x)}:${Math.round(lead.pos.z)}:${lead.floor}`;
+    if (key === routePreviewKey.current) return;
+    const now = performance.now();
+    if (now - routePreviewAt.current < 70) return;
+    routePreviewAt.current = now;
+    const nodes = previewMovePath(worldRef.current, lead, pick.pos, pick.floor, hurry ? 'run' : 'walk', append);
+    routePreviewKey.current = nodes ? key : `no:${key}`;
+    if (!nodes) {
+      renderer.setRoutePreview(null);
+      return;
+    }
+    const tail = append && lead.pathIndex < lead.path.length ? lead.path.at(-1) : undefined;
+    renderer.setRoutePreview({
+      operativeId: lead.id,
+      run: hurry && lead.stance !== 'prone',
+      from: tail ? { x: tail.x, z: tail.z, floor: tail.floor } : null,
+      nodes,
+    });
+  };
+
+  useEffect(() => {
+    const { x, y } = mousePosRef.current;
+    if (x < 0 || !mountRef.current?.contains(document.elementFromPoint(x, y))) return;
+    const held = keysHeldRef.current;
+    const hurry = held.has('ShiftLeft') || held.has('ShiftRight');
+    const append = held.has('ControlLeft') || held.has('ControlRight') || held.has('MetaLeft') || held.has('MetaRight');
+    refreshHover(x, y, hurry, append);
+  }, [tick, activeAbilityId, gunDrawn, examineMode, syncMode]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>): void => {
     const renderer = rendererRef.current;
     if (middleDragRef.current.active && renderer) {
-      const dx = (e.clientX - middleDragRef.current.lastX) * 0.05;
-      const dy = (e.clientY - middleDragRef.current.lastY) * 0.05;
+      const dx = e.clientX - middleDragRef.current.lastX;
+      const dy = e.clientY - middleDragRef.current.lastY;
       middleDragRef.current.lastX = e.clientX;
       middleDragRef.current.lastY = e.clientY;
-      renderer.panCamera(-dx, dy);
+      renderer.dragCamera(dx, dy);
       return;
     }
     if (dragBox) {
       setDragBox((b) => (b ? { ...b, x2: e.clientX, y2: e.clientY } : null));
       return;
     }
-    if (!renderer || !sceneReadyRef.current || pausedRef.current) return;
-    const pick = renderer.pickAtScreen(e.clientX, e.clientY, worldRef.current);
-    const described = describeHover(pick);
-    setCursor(described.cursor);
-    renderer.setHoverTarget(pick && pick.kind !== 'ground' && pick.kind !== 'operative' ? pick.id ?? null : null);
-    setHover(described.info);
+    refreshHover(e.clientX, e.clientY, e.shiftKey, e.ctrlKey || e.metaKey);
   };
 
   const handleMouseUp = (e: React.MouseEvent<HTMLDivElement>): void => {
@@ -806,8 +1127,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           audio.playUi('click');
           bump();
         }
-      } else if (!paused && sceneReadyRef.current) {
-        handleLeftClick(e.clientX, e.clientY, e.shiftKey, e.altKey);
+      } else if (!dragged && !pausedRef.current && sceneReadyRef.current) {
+        handleLeftClick(e.clientX, e.clientY, e.shiftKey, e.altKey, e.ctrlKey || e.metaKey);
       }
       setDragBox(null);
     }
@@ -816,15 +1137,22 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const handleContextMenu = (e: React.MouseEvent<HTMLDivElement>): void => {
     e.preventDefault();
     audio.unlock();
+    if (pausedRef.current || !sceneReadyRef.current) return;
+    setDragBox(null);
+    lastClickRef.current = null;
     if (contextMenu) {
       setContextMenu(null);
       return;
     }
-    if (disarm()) audio.playUi('click');
+    if (disarm()) return audio.playUi('click');
+    const pick = rendererRef.current?.pickAtScreen(e.clientX, e.clientY, worldRef.current);
+    if (pick) setContextMenu(buildContextMenu(pick, e.clientX, e.clientY));
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>): void => {
-    rendererRef.current?.zoomCamera(e.deltaY > 0 ? 1.4 : -1.4);
+    if (pausedRef.current || contextMenu || !sceneReadyRef.current) return;
+    const pixels = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+    rendererRef.current?.zoomCamera(e.deltaY * pixels, e.clientX, e.clientY);
   };
 
   const restartMission = (): void => {
@@ -847,8 +1175,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const lead = selected[0] ?? null;
   const leadId = lead?.id ?? null;
   useEffect(() => {
-    // Nobody left holding the gun (deselected, killed or extracted): holster it
-    if (!leadId) setGunDrawn(false);
+    setGunDrawn(false);
+    setActiveAbilityId(null);
+    setExamineMode(false);
+    setContextMenu(null);
+    setHover(null);
   }, [leadId]);
   const diag = showDiagnostics ? getDiagnostics(world) : null;
   const metrics = showDiagnostics ? rendererRef.current?.getRenderMetrics() : null;
@@ -861,7 +1192,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
-        onMouseLeave={() => setHover(null)}
+        onMouseLeave={() => {
+          middleDragRef.current.active = false;
+          setDragBox(null);
+          rendererRef.current?.setHoverTarget(null);
+          rendererRef.current?.setRoutePreview(null);
+          routePreviewKey.current = '';
+          setHover(null);
+        }}
         onContextMenu={handleContextMenu}
         onWheel={handleWheel}
         style={{
@@ -892,6 +1230,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       {!loading && (
         <>
           <TopBar
+            planning={planning}
+            onTogglePlanning={() => setPlanning((value) => !value)}
             world={world}
             highestAlert={getHighestAlertState(world)}
             showCones={showCones}
@@ -905,8 +1245,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             }}
             onFocusOperative={focusOperative}
             onToggleCones={() => setShowCones((v) => !v)}
-            onToggleExamine={() => setExamineMode((x) => !x)}
-            onToggleSync={() => setSyncMode((s) => !s)}
+            onToggleExamine={toggleExamine}
+            onToggleSync={toggleSync}
             onCycleView={() => setViewMode((m) => (m === 'auto' ? 0 : m === 0 ? 1 : 'auto'))}
             onOpenMap={() => setShowMap(true)}
             showMinimap={showMinimap}
@@ -935,90 +1275,41 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             gunDrawn={gunDrawn}
             onToggleGun={toggleGun}
             syncMode={syncMode}
-            onAbility={(abId) => {
-              if (!lead) return;
-              const ab = ABILITIES[abId];
-              if (!ab) return;
-              audio.playUi('click');
-              if (ab.targetKind === 'self') {
-                issueOperativeCommand(world, lead, { type: 'ability', abilityId: abId });
-                bump();
-              } else {
-                setActiveAbilityId((prev) => (prev === abId ? null : abId));
-                setGunDrawn(false);
-              }
-            }}
-            onToggleStance={() => {
-              toggleStanceForSelected(world);
-              bump();
-            }}
-            onToggleSync={() => setSyncMode((s) => !s)}
-            onCancel={() => {
-              selected.forEach((o) => cancelOperativeCommand(o));
-              cancelSyncAction(world);
-              setActiveAbilityId(null);
-              setGunDrawn(false);
-              bump();
-            }}
+            staged={world.syncPlan?.slots.some((slot) => slot.operativeId === leadId) ?? false}
+            onAbility={chooseAbility}
+            onToggleStance={changeStance}
+            onToggleSync={toggleSync}
+            onCancel={stopSelected}
+            onLeaveOrDrop={leaveOrDrop}
+            onFocus={() => { if (lead) focusOperative(lead.id); }}
           />
-          {lead?.lastFeedback && (
-            <div className="px-paper hud-whisper" style={{ position: 'fixed', bottom: 72, right: 12, zIndex: 31 }}>
-              <span className="px-label" style={{ color: '#8a1c12' }}>{lead.codename}: </span>
-              <span>{lead.lastFeedback}</span>
-            </div>
-          )}
         </>
       )}
 
-      {(activeAbilityId || gunDrawn || syncMode || examineMode || world.syncPlan) && !loading && (
-        <div
-          className="px-paper hud-slip"
-          style={{
-            position: 'fixed',
-            top: 'calc(62 * var(--px))',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 32,
-          }}
-        >
-          {activeAbilityId && <span>Targeting <strong>{ABILITIES[activeAbilityId]?.name}</strong> — pick a target (Esc cancels)</span>}
-          {gunDrawn && lead && (
-            <span>
-              <strong>{lead.weapon.name}</strong> drawn — left-click anywhere to fire ({lead.weapon.range} m reach,{' '}
-              {lead.weapon.suppressed ? 'silenced' : `heard ${lead.weapon.noiseRadius} m away`}) · right-click holsters
-            </span>
-          )}
-          {examineMode && <span>Examine — click a guard to pin his field of view</span>}
-          {(syncMode || world.syncPlan) && (
-            <span>
-              Synchronised action: {world.syncPlan ? `${world.syncPlan.slots.filter((s) => s.ready).length}/${world.syncPlan.slots.length} ready` : 'give each operative an order'}
-            </span>
-          )}
-          {world.syncPlan && (
-            <button
-              type="button"
-              className="px-btn danger"
-              style={{ height: 28, padding: '0 10px' }}
-              onClick={() => {
-                cancelSyncAction(world);
-                setSyncMode(false);
-                bump();
-              }}
-            >
-              ABORT
-            </button>
-          )}
-        </div>
-      )}
-
-      {!loading &&
-        world.objectives.filter((o) => o.kind === 'primary' && o.type !== 'extract').every((o) => o.status === 'completed') && (
-          <div className="px-paper hud-extract" style={{ position: 'fixed', top: 'calc(78 * var(--px))', left: '50%', transform: 'translateX(-50%)', zIndex: 31 }}>
-            <span className="px-blink" style={{ animationDuration: '1.6s' }}>
-              All objectives met — get the squad to the extraction point
-            </span>
+      {!loading && <div className="field-signals">
+        {planning && <button type="button" className="kit-resume" onClick={() => setPlanning(false)}>
+          TIME HELD · RESUME [P]
+        </button>}
+        {(activeAbilityId || gunDrawn || syncMode || examineMode || world.syncPlan) && (
+          <div className="px-paper hud-slip">
+            {activeAbilityId && <span><strong>{ABILITIES[activeAbilityId]?.name}</strong> · Choose a target · Esc cancels</span>}
+            {gunDrawn && lead && <span><strong>{lead.weapon.name}</strong> drawn · Right-click to holster</span>}
+            {examineMode && <span>Examine · Click a guard to pin · Click ground to finish</span>}
+            {(syncMode || world.syncPlan) && (
+              <span>Sync · {!world.syncPlan ? 'Assign two or more orders' : world.syncPlan.slots.length === 1
+                ? 'Choose another operative or release this order'
+                : `${world.syncPlan.slots.filter((slot) => slot.ready).length}/${world.syncPlan.slots.length} ready`}</span>
+            )}
+            {world.syncPlan?.slots.length === 1 && <button type="button" onClick={() => {
+              if (releaseSingleSync(world)) setSyncMode(false);
+            }}>RELEASE ↵</button>}
+            {world.syncPlan && <button type="button" onClick={toggleSync}>ABORT</button>}
           </div>
         )}
+        {world.objectives.filter((objective) => objective.kind === 'primary' && objective.type !== 'extract').every((objective) => objective.status === 'completed') && (
+          <div className="px-paper hud-extract">Objectives met · Bring the squad to extraction</div>
+        )}
+      </div>}
 
       <EventToasts toasts={toasts} />
       {hover && !contextMenu && <HoverTag {...hover} />}
@@ -1026,8 +1317,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         <IndexCardMenu
           {...contextMenu}
           onChoose={(a) => {
-            const fakePick: PickResult = { kind: 'ground', pos: 'pos' in a.cmd && a.cmd.pos ? a.cmd.pos : getSelectedOps()[0]?.pos ?? { x: 0, y: 0, z: 0 }, floor: 'floor' in a.cmd && a.cmd.floor !== undefined ? a.cmd.floor : 0 };
-            issueCommand(a.cmd, fakePick);
+            issueCommand(a.cmd, contextMenu.pick);
             setContextMenu(null);
           }}
         />
@@ -1038,7 +1328,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           className="bd-type"
           style={{
             position: 'fixed',
-            left: 16,
+            right: 16,
             top: 92,
             width: 330,
             maxHeight: '48vh',
@@ -1066,7 +1356,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
       {showMap && <TacticalMapModal world={world} initialFloor={lead?.floor ?? 0} onClose={() => setShowMap(false)} />}
 
-      {paused && (
+      {paused && !overlayOpen && (
         <PauseMenu
           codeName={mission.codeName}
           title={mission.title}

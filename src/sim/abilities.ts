@@ -1,17 +1,21 @@
-import { ABILITIES, getOperativeProfile } from '../data/roster';
-import { launchInflatableBoat, marineHasBoat } from './boat';
+import { ABILITIES, FIELD_TREATMENT_HP, getOperativeProfile } from '../data/roster';
+import { launchInflatableBoat, marineHasBoat, operativeMayEnterWater, resolveBoatLaunch } from './boat';
 import { recalculateZoneLighting } from './collision';
 import { fireOperativeWeaponAtEnemy } from './combat';
 import { applyTakedownToEnemy, spawnEvidence } from './evidence';
 import { angleBetweenXZ, dist2D, floorToY } from './math';
 import type { SeededRng } from './rng';
 import { emitSoundEvent } from './sound';
+import { launchThrow } from './thrown';
 import { hasLineOfSight } from './vision';
 import type {
   AbilityDef,
   FloorId,
+  InteractableEntity,
+  OperativeRole,
   OperativeState,
   Vec3,
+  VehicleEntity,
   WorldState,
 } from './types';
 
@@ -26,6 +30,260 @@ export const setOperativeFeedback = (op: OperativeState, text: string): void => 
   op.feedbackTimer = 3.0;
 };
 
+const DEMOLITION_TARGET_TYPES = new Set<InteractableEntity['type']>(['radar_dish', 'comms_tower', 'fuel_tank']);
+const SABOTAGE_DEVICE_TYPES = new Set<InteractableEntity['type']>(['generator', 'electric_panel', 'alarm_panel', 'radio_console']);
+
+const specialistGate = (op: OperativeState, requiredRoles: OperativeRole[] | undefined): string | null => {
+  if (!requiredRoles || requiredRoles.length === 0 || requiredRoles.includes(op.role)) return null;
+  return `Requires specialist: ${requiredRoles.join(' / ').replace(/_/g, ' ')}`;
+};
+
+const refundAbilitySpend = (op: OperativeState, abilityId: string): void => {
+  const definition = ABILITIES[abilityId];
+  if (!definition) return;
+  if (definition.defaultCharges !== null) {
+    op.abilityCharges[abilityId] = (op.abilityCharges[abilityId] ?? 0) + 1;
+  }
+  op.abilityCooldowns[abilityId] = 0;
+};
+
+const applyFieldTreatment = (ally: OperativeState | undefined): boolean => {
+  if (!ally || !ally.alive || (!ally.bleeding && ally.hp >= ally.maxHp)) return false;
+  if (ally.hp < ally.maxHp) ally.hp = Math.min(ally.maxHp, ally.hp + FIELD_TREATMENT_HP);
+  ally.bleeding = false;
+  return true;
+};
+
+const readinessProblem = (op: OperativeState, abilityId: string): string | null => {
+  if (!op.alive || op.extracted) return 'Operative is not active in mission';
+  const ability = ABILITIES[abilityId];
+  if (!ability) return `Unknown ability: ${abilityId}`;
+  const profile = getOperativeProfile(op.role);
+  if (ability.role !== 'all' && ability.role !== op.role) {
+    return `${op.codename} does not have specialist training for ${ability.name}`;
+  }
+  if (abilityId === 'beret_carry_boost') return 'Climbing and hauling are automatic for this operative';
+  if (!profile.abilityIds.includes(abilityId) && ability.role !== 'all') {
+    return `${ability.name} not equipped on ${op.codename}`;
+  }
+  const cooldown = op.abilityCooldowns[abilityId] ?? 0;
+  if (cooldown > 0) return `${ability.name} on cooldown (${cooldown.toFixed(1)}s)`;
+  if (ability.defaultCharges !== null && abilityId !== 'deploy_boat') {
+    const charges = op.abilityCharges[abilityId] ?? 0;
+    if (charges <= 0) return `No charges left for ${ability.name} — resupply at crate`;
+  }
+  return null;
+};
+
+const boatOrderProblem = (
+  world: WorldState,
+  op: OperativeState,
+  targetPos?: Vec3,
+  targetFloor?: FloorId,
+): string | null => {
+  if (!targetPos) return 'Choose a spot on the water';
+  if (targetFloor !== undefined && targetFloor !== 0) return 'The inflatable only launches from the shore';
+  if (op.carryingBodyId) return 'Put the body down before launching the boat';
+  if ((op.abilityCharges.deploy_boat ?? 0) <= 0 || marineHasBoat(world, op)) {
+    return marineHasBoat(world, op)
+      ? 'The boat is already in the water. Click it to deflate it.'
+      : 'No inflatable left — resupply at a crate';
+  }
+  const submerged = op.inWater && operativeMayEnterWater(op);
+  const spot = resolveBoatLaunch(world, targetPos, op.pos, submerged, true);
+  if (!spot) return 'The boat has to go in the water beside a shore';
+  return null;
+};
+
+const enemySuitability = (world: WorldState, targetEntityId?: string): string | null => {
+  const enemy = world.enemies.find((candidate) => candidate.id === targetEntityId);
+  if (!enemy || enemy.bodyState !== 'alive') return 'Requires an active enemy target';
+  return null;
+};
+
+const allySuitability = (world: WorldState, op: OperativeState, targetEntityId?: string): string | null => {
+  const ally = world.operatives.find((candidate) => candidate.id === (targetEntityId ?? op.id));
+  if (!ally) return 'No ally selected';
+  if (!ally.alive) return 'Cannot revive a killed operative';
+  if (!ally.bleeding && ally.hp >= ally.maxHp) return `${ally.codename} is already at full health`;
+  return null;
+};
+
+const doorSuitability = (world: WorldState, targetEntityId?: string): string | null => {
+  const door = world.doors.find((candidate) => candidate.id === targetEntityId);
+  if (!door) return 'Select a locked door';
+  if (door.state !== 'locked') return 'Door is not locked';
+  return null;
+};
+
+const demolitionSuitability = (world: WorldState, op: OperativeState, targetEntityId?: string): string | null => {
+  const target = world.interactables.find((candidate) => candidate.id === targetEntityId);
+  if (!target || !DEMOLITION_TARGET_TYPES.has(target.type)) {
+    return 'Charges only arm on radar dishes, comms towers, and fuel tanks';
+  }
+  const gated = specialistGate(op, target.requiredRoles);
+  if (gated) return gated;
+  if (target.state === 'destroyed') return 'Target is already destroyed';
+  if (target.state === 'planted') return 'A charge is already armed on this target';
+  if (target.state !== 'active') return `${target.name} cannot take a charge`;
+  return null;
+};
+
+const wireSuitability = (world: WorldState, op: OperativeState, targetEntityId?: string): string | null => {
+  const fence = world.interactables.find((candidate) => candidate.id === targetEntityId);
+  if (!fence || fence.type !== 'wire_fence') return 'Wire cutters only work on perimeter wire fences';
+  const gated = specialistGate(op, fence.requiredRoles);
+  if (gated) return gated;
+  if (fence.state === 'cut' || fence.state === 'destroyed') return 'This fence is already breached';
+  return null;
+};
+
+const sabotageSuitability = (world: WorldState, op: OperativeState, targetEntityId?: string): string | null => {
+  if (!targetEntityId) return 'Choose a generator, panel, radio, or vehicle';
+  const device = world.interactables.find((candidate) => candidate.id === targetEntityId);
+  if (device) {
+    if (!SABOTAGE_DEVICE_TYPES.has(device.type)) return `${device.name} cannot be sabotaged`;
+    const gated = specialistGate(op, device.requiredRoles);
+    if (gated) return gated;
+    if (device.state === 'inactive') return `${device.name} is already disabled`;
+    if (device.state !== 'active') return `${device.name} cannot be sabotaged`;
+    return null;
+  }
+  const vehicle = world.vehicles.find((candidate) => candidate.id === targetEntityId);
+  if (!vehicle) return 'Choose a generator, panel, radio, or vehicle';
+  if (vehicle.type === 'inflatable_boat') return 'Deflate the inflatable from the shore instead';
+  if (vehicle.state === 'sabotaged') return `${vehicle.name} is already sabotaged`;
+  if (vehicle.state === 'destroyed') return `${vehicle.name} is already destroyed`;
+  return null;
+};
+
+const burstSuitability = (world: WorldState, targetEntityId?: string): string | null => {
+  if (!targetEntityId) return 'Choose a hostile or a vehicle';
+  const enemy = world.enemies.find((candidate) => candidate.id === targetEntityId);
+  if (enemy) return enemy.bodyState === 'alive' ? null : 'Requires an active enemy target';
+  const vehicle = world.vehicles.find((candidate) => candidate.id === targetEntityId);
+  if (!vehicle || vehicle.state === 'destroyed') return 'Choose a hostile or a vehicle';
+  return null;
+};
+
+const activeDemolitionTarget = (world: WorldState, targetEntityId: string | null): InteractableEntity | null => {
+  if (!targetEntityId) return null;
+  const target = world.interactables.find((candidate) => candidate.id === targetEntityId);
+  if (!target || !DEMOLITION_TARGET_TYPES.has(target.type) || target.state !== 'active') return null;
+  return target;
+};
+
+const activeWireFence = (world: WorldState, targetEntityId: string | null): InteractableEntity | null => {
+  if (!targetEntityId) return null;
+  const fence = world.interactables.find((candidate) => candidate.id === targetEntityId);
+  if (!fence || fence.type !== 'wire_fence' || fence.state === 'cut' || fence.state === 'destroyed') return null;
+  return fence;
+};
+
+const sabotageDevice = (world: WorldState, targetEntityId: string | null): InteractableEntity | null => {
+  if (!targetEntityId) return null;
+  const device = world.interactables.find((candidate) => candidate.id === targetEntityId);
+  if (!device || !SABOTAGE_DEVICE_TYPES.has(device.type) || device.state !== 'active') return null;
+  return device;
+};
+
+const sabotageVehicle = (world: WorldState, targetEntityId: string | null): VehicleEntity | null => {
+  if (!targetEntityId) return null;
+  const vehicle = world.vehicles.find((candidate) => candidate.id === targetEntityId);
+  if (!vehicle || vehicle.type === 'inflatable_boat') return null;
+  if (vehicle.state === 'sabotaged' || vehicle.state === 'destroyed') return null;
+  return vehicle;
+};
+
+export const abilityOrderProblem = (
+  world: WorldState,
+  op: OperativeState,
+  abilityId: string,
+  targetEntityId?: string,
+  targetPos?: Vec3,
+  targetFloor?: FloorId,
+): string | null => {
+  const blocked = readinessProblem(op, abilityId);
+  if (blocked) return blocked;
+  const ability = ABILITIES[abilityId];
+  if (!ability) return `Unknown ability: ${abilityId}`;
+  if (abilityId === 'social_distract' && (!op.disguise || op.disguise.compromised)) {
+    return 'Requires an active uncompromised disguise';
+  }
+  if (abilityId === 'use_diving_kit' && op.divingKitEquipped && op.inWater) {
+    return 'Leave the water before stowing the rebreather';
+  }
+  if (abilityId === 'deploy_boat') return boatOrderProblem(world, op, targetPos, targetFloor);
+  if (abilityId === 'sabotage_tech') return sabotageSuitability(world, op, targetEntityId);
+  if (abilityId === 'ap_burst') return burstSuitability(world, targetEntityId);
+  if (abilityId === 'plant_c4' || abilityId === 'water_charge') return demolitionSuitability(world, op, targetEntityId);
+  if (abilityId === 'cut_wire') return wireSuitability(world, op, targetEntityId);
+  if (ability.targetKind === 'enemy') return enemySuitability(world, targetEntityId);
+  if (ability.targetKind === 'ally') return allySuitability(world, op, targetEntityId);
+  if (ability.targetKind === 'door') return doorSuitability(world, targetEntityId);
+  if (ability.targetKind === 'interactable') {
+    const target = world.interactables.find((candidate) => candidate.id === targetEntityId);
+    return target ? null : 'No valid target object';
+  }
+  if (ability.targetKind === 'ground') return targetPos ? null : 'Choose a target location';
+  return null;
+};
+
+const proximityProblem = (
+  world: WorldState,
+  op: OperativeState,
+  abilityId: string,
+  targetEntityId?: string,
+  targetPos?: Vec3,
+  targetFloor?: FloorId,
+): string | null => {
+  const ability = ABILITIES[abilityId];
+  if (!ability || abilityId === 'deploy_boat' || ability.targetKind === 'self' || ability.targetKind === 'any') return null;
+  if (ability.targetKind === 'enemy') {
+    const enemy = world.enemies.find((candidate) => candidate.id === targetEntityId);
+    if (!enemy) return null;
+    if (enemy.floor !== op.floor && abilityId !== 'harpoon_shot') return 'Target must be on the same floor';
+    const distance = dist2D(op.pos.x, op.pos.z, enemy.pos.x, enemy.pos.z);
+    if (distance > ability.range + 0.35) return `Target out of range (${distance.toFixed(1)}m / ${ability.range}m)`;
+    if (ability.requiresLineOfSight) {
+      const sight = hasLineOfSight(world, op.pos.x, op.pos.z, op.floor, enemy.pos.x, enemy.pos.z, enemy.floor, false);
+      if (!sight.clear) return `Line of sight blocked (${sight.blockedBy})`;
+    }
+    return null;
+  }
+  if (ability.targetKind === 'ally') {
+    const ally = world.operatives.find((candidate) => candidate.id === (targetEntityId ?? op.id));
+    if (!ally) return null;
+    const distance = dist2D(op.pos.x, op.pos.z, ally.pos.x, ally.pos.z);
+    if (ally.floor !== op.floor || distance > ability.range + 0.35) return 'Move closer to treat wounded operative';
+    return null;
+  }
+  if (ability.targetKind === 'door') {
+    const door = world.doors.find((candidate) => candidate.id === targetEntityId);
+    if (!door) return null;
+    const distance = dist2D(op.pos.x, op.pos.z, door.x, door.z);
+    if (door.floor !== op.floor || distance > ability.range + 0.5) return 'Move closer to door to lockpick';
+    return null;
+  }
+  if (ability.targetKind === 'interactable') {
+    const target = world.interactables.find((candidate) => candidate.id === targetEntityId);
+    if (!target) return null;
+    const distance = dist2D(op.pos.x, op.pos.z, target.pos.x, target.pos.z);
+    if (target.floor !== op.floor || distance > ability.range + target.radius) return 'Move closer to target';
+    return null;
+  }
+  if (ability.targetKind === 'ground') {
+    if (!targetPos) return 'Choose a target location';
+    const distance = dist2D(op.pos.x, op.pos.z, targetPos.x, targetPos.z);
+    if (distance > ability.range + 0.5) return `Location out of range (${distance.toFixed(1)}m / ${ability.range}m)`;
+    if (targetFloor !== undefined && ability.requiresLineOfSight) {
+      const sight = hasLineOfSight(world, op.pos.x, op.pos.z, op.floor, targetPos.x, targetPos.z, targetFloor, false);
+      if (!sight.clear) return `Blocked by ${sight.blockedBy}`;
+    }
+  }
+  return null;
+};
+
 export const validateAbility = (
   world: WorldState,
   op: OperativeState,
@@ -34,127 +292,12 @@ export const validateAbility = (
   targetPos?: Vec3,
   targetFloor?: FloorId,
 ): AbilityValidationResult => {
-  if (!op.alive || op.extracted) {
-    return { valid: false, reason: 'Operative is not active in mission' };
-  }
-
+  const problem = abilityOrderProblem(world, op, abilityId, targetEntityId, targetPos, targetFloor);
+  if (problem) return { valid: false, reason: problem };
   const ability = ABILITIES[abilityId];
-  if (!ability) {
-    return { valid: false, reason: `Unknown ability: ${abilityId}` };
-  }
-
-  const profile = getOperativeProfile(op.role);
-  if (ability.role !== 'all' && ability.role !== op.role) {
-    return { valid: false, reason: `${op.codename} does not have specialist training for ${ability.name}` };
-  }
-  if (!profile.abilityIds.includes(abilityId) && ability.role !== 'all') {
-    return { valid: false, reason: `${ability.name} not equipped on ${op.codename}` };
-  }
-
-  const cd = op.abilityCooldowns[abilityId] ?? 0;
-  if (cd > 0) {
-    return { valid: false, reason: `${ability.name} on cooldown (${cd.toFixed(1)}s)` };
-  }
-
-  if (ability.defaultCharges !== null && abilityId !== 'deploy_boat') {
-    const charges = op.abilityCharges[abilityId] ?? 0;
-    if (charges <= 0) {
-      return { valid: false, reason: `No charges left for ${ability.name} — resupply at crate` };
-    }
-  }
-
-  // Target-specific validation
-  if (abilityId === 'social_distract' && (!op.disguise || op.disguise.compromised)) {
-    return { valid: false, reason: 'Requires an active uncompromised disguise' };
-  }
-
-  if (abilityId === 'use_diving_kit' && op.divingKitEquipped && op.inWater) {
-    return { valid: false, reason: 'Leave the water before stowing the rebreather' };
-  }
-
-  if (abilityId === 'deploy_boat') {
-    if (!targetPos) return { valid: false, reason: 'Choose a spot on the water' };
-    if (op.carryingBodyId) return { valid: false, reason: 'Put the body down before launching the boat' };
-    if ((op.abilityCharges.deploy_boat ?? 0) <= 0 || marineHasBoat(world, op)) {
-      return {
-        valid: false,
-        reason: marineHasBoat(world, op)
-          ? 'The boat is already in the water. Click it to deflate it.'
-          : 'No inflatable left — resupply at a crate',
-      };
-    }
-    return { valid: true, reason: 'Ready', ability };
-  }
-
-  if (ability.targetKind === 'enemy') {
-    const enemy = world.enemies.find((e) => e.id === targetEntityId);
-    if (!enemy || enemy.bodyState !== 'alive') {
-      return { valid: false, reason: 'Requires an active enemy target' };
-    }
-    if (enemy.floor !== op.floor && abilityId !== 'harpoon_shot') {
-      return { valid: false, reason: 'Target must be on the same floor' };
-    }
-    const d = dist2D(op.pos.x, op.pos.z, enemy.pos.x, enemy.pos.z);
-    if (d > ability.range + 0.35) {
-      return { valid: false, reason: `Target out of range (${d.toFixed(1)}m / ${ability.range}m)` };
-    }
-    if (ability.requiresLineOfSight) {
-      const los = hasLineOfSight(world, op.pos.x, op.pos.z, op.floor, enemy.pos.x, enemy.pos.z, enemy.floor, false);
-      if (!los.clear) {
-        return { valid: false, reason: `Line of sight blocked (${los.blockedBy})` };
-      }
-    }
-  } else if (ability.targetKind === 'ally') {
-    const ally = world.operatives.find((o) => o.id === (targetEntityId ?? op.id));
-    if (!ally) {
-      return { valid: false, reason: 'No ally selected' };
-    }
-    if (!ally.alive) {
-      // PRD 7.2 & 11.2: Medic CANNOT revive dead operatives
-      return { valid: false, reason: 'Cannot revive a killed operative' };
-    }
-    if (ally.hp >= ally.maxHp && !ally.bleeding) {
-      return { valid: false, reason: `${ally.codename} is already at full health` };
-    }
-    const d = dist2D(op.pos.x, op.pos.z, ally.pos.x, ally.pos.z);
-    if (ally.floor !== op.floor || d > ability.range + 0.35) {
-      return { valid: false, reason: 'Move closer to treat wounded operative' };
-    }
-  } else if (ability.targetKind === 'door') {
-    const door = world.doors.find((dr) => dr.id === targetEntityId);
-    if (!door) return { valid: false, reason: 'Select a locked door' };
-    if (door.state !== 'locked') return { valid: false, reason: 'Door is not locked' };
-    const d = dist2D(op.pos.x, op.pos.z, door.x, door.z);
-    if (door.floor !== op.floor || d > ability.range + 0.5) {
-      return { valid: false, reason: 'Move closer to door to lockpick' };
-    }
-  } else if (ability.targetKind === 'interactable') {
-    const inter = world.interactables.find((it) => it.id === targetEntityId);
-    if (!inter) return { valid: false, reason: 'No valid target object' };
-    if (abilityId === 'cut_wire' && inter.type !== 'wire_fence') {
-      return { valid: false, reason: 'Wire cutters only work on perimeter wire fences' };
-    }
-    if ((abilityId === 'plant_c4' || abilityId === 'water_charge') &&
-      inter.state === 'destroyed'
-    ) {
-      return { valid: false, reason: 'Target is already destroyed' };
-    }
-    const d = dist2D(op.pos.x, op.pos.z, inter.pos.x, inter.pos.z);
-    if (inter.floor !== op.floor || d > ability.range + inter.radius) {
-      return { valid: false, reason: 'Move closer to target' };
-    }
-  } else if (ability.targetKind === 'ground') {
-    if (!targetPos) return { valid: false, reason: 'Choose a target location' };
-    const d = dist2D(op.pos.x, op.pos.z, targetPos.x, targetPos.z);
-    if (d > ability.range + 0.5) {
-      return { valid: false, reason: `Location out of range (${d.toFixed(1)}m / ${ability.range}m)` };
-    }
-    if (targetFloor !== undefined && ability.requiresLineOfSight) {
-      const los = hasLineOfSight(world, op.pos.x, op.pos.z, op.floor, targetPos.x, targetPos.z, targetFloor, false);
-      if (!los.clear) return { valid: false, reason: `Blocked by ${los.blockedBy}` };
-    }
-  }
-
+  if (!ability) return { valid: false, reason: `Unknown ability: ${abilityId}` };
+  const proximity = proximityProblem(world, op, abilityId, targetEntityId, targetPos, targetFloor);
+  if (proximity) return { valid: false, reason: proximity };
   return { valid: true, reason: 'Ready', ability };
 };
 
@@ -254,8 +397,7 @@ export const completeActiveAction = (
 
     case 'throw_lure': {
       if (act.targetPos) {
-        const fl = act.targetFloor ?? op.floor;
-        emitSoundEvent(world, op.id, 'player', 'distraction', act.targetPos, fl, ability.noiseRadius, 1.0);
+        launchThrow(world, op, 'lure', act.targetPos, act.targetFloor ?? op.floor, ability.noiseRadius);
         setOperativeFeedback(op, 'Decoy lure thrown');
       }
       break;
@@ -263,16 +405,8 @@ export const completeActiveAction = (
 
     case 'deploy_smoke': {
       if (act.targetPos) {
-        const fl = act.targetFloor ?? op.floor;
-        world.smokeClouds.push({
-          id: `smk_${world.nextEntitySeq++}`,
-          pos: { x: act.targetPos.x, y: floorToY(fl), z: act.targetPos.z },
-          floor: fl,
-          radius: 3.6,
-          ttl: 14.0,
-        });
-        emitSoundEvent(world, op.id, 'player', 'distraction', act.targetPos, fl, 6.0, 0.7);
-        setOperativeFeedback(op, 'Smoke screen deployed');
+        launchThrow(world, op, 'smoke', act.targetPos, act.targetFloor ?? op.floor, 6);
+        setOperativeFeedback(op, 'Smoke canister thrown');
       }
       break;
     }
@@ -349,20 +483,23 @@ export const completeActiveAction = (
 
     case 'plant_c4':
     case 'water_charge': {
-      const inter = world.interactables.find((it) => it.id === act.targetEntityId);
-      if (inter && inter.state !== 'destroyed') {
-        inter.state = 'planted';
-        inter.explosiveTimer = 5.0;
-        inter.explosivePlantedBy = op.id;
-        setOperativeFeedback(op, `Charge armed on ${inter.name} (5s fuse — clear area!)`);
-        world.radioLog.push({
-          id: `rad_${world.nextEntitySeq++}`,
-          tick: world.tick,
-          sender: op.codename,
-          text: `Demolition charge armed on ${inter.name}. Detonation in 5 seconds!`,
-          priority: 'warning',
-        });
+      const target = activeDemolitionTarget(world, act.targetEntityId);
+      if (!target) {
+        refundAbilitySpend(op, act.abilityId);
+        setOperativeFeedback(op, 'Charge was not placed');
+        break;
       }
+      target.state = 'planted';
+      target.explosiveTimer = 5.0;
+      target.explosivePlantedBy = op.id;
+      setOperativeFeedback(op, `Charge armed on ${target.name} (5s fuse — clear area!)`);
+      world.radioLog.push({
+        id: `rad_${world.nextEntitySeq++}`,
+        tick: world.tick,
+        sender: op.codename,
+        text: `Demolition charge armed on ${target.name}. Detonation in 5 seconds!`,
+        priority: 'warning',
+      });
       break;
     }
 
@@ -411,16 +548,19 @@ export const completeActiveAction = (
     }
 
     case 'cut_wire': {
-      const inter = world.interactables.find((it) => it.id === act.targetEntityId);
-      if (inter && inter.type === 'wire_fence') {
-        inter.state = 'cut';
-        // Remove linked fence walls so squad can walk right through the breach!
-        if (inter.linkedIds && inter.linkedIds.length > 0) {
-          world.walls = world.walls.filter((w) => !inter.linkedIds?.includes(w.id));
-        }
-        spawnEvidence(world, 'cut_fence', inter.pos, inter.floor);
-        setOperativeFeedback(op, `Cut breach through ${inter.name}`);
+      const fence = activeWireFence(world, act.targetEntityId);
+      if (!fence) {
+        refundAbilitySpend(op, act.abilityId);
+        setOperativeFeedback(op, 'No wire there to cut');
+        break;
       }
+      fence.state = 'cut';
+      if (fence.linkedIds && fence.linkedIds.length > 0) {
+        const linked = fence.linkedIds;
+        world.walls = world.walls.filter((wall) => !linked.includes(wall.id));
+      }
+      spawnEvidence(world, 'cut_fence', fence.pos, fence.floor);
+      setOperativeFeedback(op, `Cut breach through ${fence.name}`);
       break;
     }
 
@@ -464,25 +604,24 @@ export const completeActiveAction = (
     }
 
     case 'sabotage_tech': {
-      const inter = world.interactables.find((it) => it.id === act.targetEntityId);
-      if (inter) {
-        inter.state = 'inactive';
-        if (inter.type === 'generator' || inter.type === 'electric_panel' || inter.type === 'light_switch') {
-          recalculateZoneLighting(world);
-        }
-        if (inter.type === 'radio_console' || inter.type === 'alarm_panel') {
-          world.radioDisabled = true;
-        }
-        spawnEvidence(world, 'damaged_infra', inter.pos, inter.floor);
-        setOperativeFeedback(op, `Sabotaged ${inter.name}`);
+      const device = sabotageDevice(world, act.targetEntityId);
+      if (device) {
+        device.state = 'inactive';
+        if (device.type === 'generator' || device.type === 'electric_panel') recalculateZoneLighting(world);
+        if (device.type === 'radio_console' || device.type === 'alarm_panel') world.radioDisabled = true;
+        spawnEvidence(world, 'damaged_infra', device.pos, device.floor);
+        setOperativeFeedback(op, `Sabotaged ${device.name}`);
         break;
       }
-      const veh = world.vehicles.find((v) => v.id === act.targetEntityId);
-      if (veh) {
-        veh.state = 'sabotaged';
-        spawnEvidence(world, 'damaged_infra', veh.pos, veh.floor);
-        setOperativeFeedback(op, `Sabotaged ${veh.name}`);
+      const vehicle = sabotageVehicle(world, act.targetEntityId);
+      if (vehicle) {
+        vehicle.state = 'sabotaged';
+        spawnEvidence(world, 'damaged_infra', vehicle.pos, vehicle.floor);
+        setOperativeFeedback(op, `Sabotaged ${vehicle.name}`);
+        break;
       }
+      refundAbilitySpend(op, act.abilityId);
+      setOperativeFeedback(op, 'Nothing there to sabotage');
       break;
     }
 
@@ -542,14 +681,13 @@ export const completeActiveAction = (
     }
 
     case 'treat_wounds': {
-      const ally = world.operatives.find((o) => o.id === (act.targetEntityId ?? op.id));
-      if (ally && ally.alive) {
-        // PRD 7.2 & 11.2: Medic treats wounds partially, cannot instantly restore 100% or revive dead
-        const healCap = Math.min(ally.maxHp - 5, ally.hp + 42);
-        ally.hp = Math.max(ally.hp, Math.min(ally.maxHp, healCap));
-        ally.bleeding = false;
-        setOperativeFeedback(op, `Stabilized ${ally.codename} (${ally.hp}/${ally.maxHp} HP)`);
+      const ally = world.operatives.find((candidate) => candidate.id === (act.targetEntityId ?? op.id));
+      if (!ally || !applyFieldTreatment(ally)) {
+        refundAbilitySpend(op, act.abilityId);
+        setOperativeFeedback(op, ally && !ally.alive ? 'Cannot revive a killed operative' : 'No injury to treat');
+        break;
       }
+      setOperativeFeedback(op, `Stabilized ${ally.codename} (${ally.hp}/${ally.maxHp} HP)`);
       break;
     }
 

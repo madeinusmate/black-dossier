@@ -1,9 +1,13 @@
 import { createRng } from '../sim/rng';
 import type { FloorZone, GroundPaintStroke, PropKind, SurfaceType, WorldState } from '../sim/types';
 import { fbm } from './materials';
+import { bakeGroundDetails } from './groundDetails';
 import { getTerrainField, WORLD_MARGIN } from './terrain';
 
 export interface TerrainControlMaps {
+  details: HTMLCanvasElement;
+  playableWidth: number;
+  playableDepth: number;
   /** R = weathered stone/concrete, G = cobblestone/plaza, B = dirt/gravel/mud */
   splat1: HTMLCanvasElement;
   /** R = pier/wood planks, G = special (asphalt in Berlin, glacial ice in Arctic, granite curb in HK), B = painted lines/markings/tracks */
@@ -249,7 +253,7 @@ const applyPaintStroke = (
       drawCurvedStroke(s1, toPx, pts, w, c1, blur);
       drawCurvedStroke(s2, toPx, pts, w, c2, blur);
       // Slight wear along path center
-      drawCurvedStroke(ao, toPx, pts, w * 0.55, 'rgba(0,0,75,0.25)', blur);
+      drawCurvedStroke(ao, toPx, pts, w * 0.55, 'rgba(255,0,75,0.25)', blur);
       break;
     }
     case 'patch': {
@@ -473,13 +477,14 @@ export const bakeTerrainMaps = (world: WorldState, quality: 'low' | 'medium' | '
   actx.fillStyle = '#ffffff';
   actx.fillRect(0, 0, cw, ch);
 
-  // Soft building footprint & wall contact shadows
+  // Wall-contact shadow only. A filled footprint turned every cutaway floor into a grey slab.
   actx.save();
-  actx.filter = `blur(${Math.max(2.5, ppm * 1.15)}px)`;
-  actx.fillStyle = 'rgba(0,0,0,0.52)';
+  actx.filter = `blur(${Math.max(2.2, ppm * 0.85)}px)`;
+  actx.strokeStyle = 'rgba(0,0,0,0.72)';
+  actx.lineWidth = Math.max(2, ppm * 1.15);
   for (const b of m.buildings) {
-    const [bx, bz] = toPx(b.x - 0.5, b.z - 0.5);
-    actx.fillRect(bx, bz, (b.w + 1.0) * ppm, (b.d + 1.0) * ppm);
+    const [bx, bz] = toPx(b.x, b.z);
+    actx.strokeRect(bx, bz, b.w * ppm, b.d * ppm);
   }
   actx.restore();
 
@@ -554,5 +559,6 @@ export const bakeTerrainMaps = (world: WorldState, quality: 'low' | 'medium' | '
   }
   ao.putImageData(aoImg, 0, 0);
 
-  return { splat1, splat2, aoMap, originX, originZ, worldWidth, worldDepth };
+  const details = bakeGroundDetails(world, quality);
+  return { splat1, splat2, aoMap, details, playableWidth: m.mapWidth, playableDepth: m.mapDepth, originX, originZ, worldWidth, worldDepth };
 };

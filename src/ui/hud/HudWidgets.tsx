@@ -1,12 +1,36 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FloorId, OperativeCommand, RadioMessage, WorldState } from '../../sim/types';
-import { PxLamp, px } from './pxAssets';
+import { PxLamp } from './pxAssets';
 import { drawSketchMap, type SketchTransform } from './sketchMap';
+import './FieldNotes.css';
 
-const MAP_W = 150;
-const MAP_H = 104;
-// The sketch is drawn at twice the art resolution and box-filtered down so ink lines land on whole pixels
-const SKETCH_SCALE = 2;
+const bindFieldBlock = (name: string, node: HTMLElement | null): (() => void) => {
+  if (!node || typeof ResizeObserver === 'undefined') {
+    document.documentElement.style.setProperty(name, '0px');
+    return () => undefined;
+  }
+  const publish = (): void => {
+    const measured = Math.ceil(node.getBoundingClientRect().height);
+    const block = measured > 0 ? measured + 8 : 0;
+    document.documentElement.style.setProperty(name, `${block}px`);
+  };
+  publish();
+  const observer = new ResizeObserver(publish);
+  observer.observe(node);
+  return () => {
+    observer.disconnect();
+    document.documentElement.style.setProperty(name, '0px');
+  };
+};
+
+const shieldTab = (node: HTMLElement | null): (() => void) => {
+  if (!node) return () => undefined;
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Tab') event.stopPropagation();
+  };
+  node.addEventListener('keydown', onKey);
+  return () => node.removeEventListener('keydown', onKey);
+};
 
 export const NotebookMinimap: React.FC<{
   world: WorldState;
@@ -16,143 +40,277 @@ export const NotebookMinimap: React.FC<{
   onNavigate: (x: number, z: number) => void;
   onOpenFull: () => void;
 }> = ({ world, tick, floor, viewport, onNavigate, onOpenFull }) => {
+  const rootRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const sketchRef = useRef<HTMLCanvasElement | null>(null);
   const transformRef = useRef<SketchTransform | null>(null);
+  const spaceRef = useRef({ width: 240, height: 120 });
   const [tab, setTab] = useState<'map' | 'orders'>('map');
+  const [mapBox, setMapBox] = useState({ width: 0, height: 0 });
 
-  useEffect(() => {
-    if (tab !== 'map') return;
+  useLayoutEffect(() => {
+    const releaseBlock = bindFieldBlock('--fn-map-block', rootRef.current);
+    const releaseTab = shieldTab(rootRef.current);
+    return () => {
+      releaseBlock();
+      releaseTab();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || tab !== 'map') return;
+    const measure = (): void => {
+      const bounds = frame.getBoundingClientRect();
+      const width = Math.max(0, Math.floor(bounds.width));
+      const height = Math.max(0, Math.floor(bounds.height));
+      setMapBox((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [tab]);
+
+  useLayoutEffect(() => {
+    if (tab !== 'map' || mapBox.width < 40 || mapBox.height < 40) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (!sketchRef.current) sketchRef.current = document.createElement('canvas');
-    const sketch = sketchRef.current;
-    sketch.width = MAP_W * SKETCH_SCALE;
-    sketch.height = MAP_H * SKETCH_SCALE;
-    const sctx = sketch.getContext('2d');
+    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(mapBox.width * pixelRatio);
+    canvas.height = Math.floor(mapBox.height * pixelRatio);
     const ctx = canvas.getContext('2d');
-    if (!sctx || !ctx) return;
-    transformRef.current = drawSketchMap(sctx, world, {
-      width: sketch.width,
-      height: sketch.height,
+    if (!ctx) return;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    spaceRef.current = { width: mapBox.width, height: mapBox.height };
+    transformRef.current = drawSketchMap(ctx, world, {
+      width: mapBox.width,
+      height: mapBox.height,
       floor,
-      padding: 8,
+      padding: mapBox.height < 120 ? 6 : 8,
       viewport,
       detailed: false,
     });
-    canvas.width = MAP_W;
-    canvas.height = MAP_H;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.clearRect(0, 0, MAP_W, MAP_H);
-    ctx.drawImage(sketch, 0, 0, MAP_W, MAP_H);
-  }, [world, tick, floor, viewport, tab]);
+  }, [world, tick, floor, viewport, tab, mapBox.width, mapBox.height]);
 
-  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>): void => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const t = transformRef.current;
-    if (!t) return;
-    const sx = ((e.clientX - rect.left) / rect.width) * MAP_W * SKETCH_SCALE;
-    const sy = ((e.clientY - rect.top) / rect.height) * MAP_H * SKETCH_SCALE;
-    const p = t.toWorld(sx, sy);
-    onNavigate(p.x, p.z);
+  const handleClick = (event: React.MouseEvent<HTMLCanvasElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const transform = transformRef.current;
+    const space = spaceRef.current;
+    if (!transform || rect.width === 0 || rect.height === 0) return;
+    const canvasX = ((event.clientX - rect.left) / rect.width) * space.width;
+    const canvasY = ((event.clientY - rect.top) / rect.height) * space.height;
+    const point = transform.toWorld(canvasX, canvasY);
+    onNavigate(point.x, point.z);
   };
 
-  const objectives = world.objectives.filter((o) => !o.hiddenUntilUnlocked);
+  const onTabKey = (event: React.KeyboardEvent<HTMLButtonElement>, current: 'map' | 'orders'): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = current === 'map' ? 'orders' : 'map';
+    setTab(next);
+    const sibling = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`);
+    sibling?.focus({ preventScroll: true });
+  };
+
+  const onOrderKey = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const list = event.currentTarget.parentElement;
+    if (!list) return;
+    const rows = Array.from(list.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
+    const current = rows.indexOf(event.currentTarget);
+    if (current < 0 || rows.length === 0) return;
+    const nextIndex = event.key === 'ArrowDown' ? (current + 1) % rows.length : (current - 1 + rows.length) % rows.length;
+    rows[nextIndex]?.focus({ preventScroll: true });
+  };
+
+  const objectives = world.objectives.filter((objective) => !objective.hiddenUntilUnlocked);
 
   return (
-    <div className="px-ui hud-notebook" style={{ position: 'fixed', top: px(64), right: 14, zIndex: 25, transform: 'rotate(0.4deg)' }}>
+    <section ref={rootRef} className="fn-rail fn-notebook hud-notebook px-ui" aria-label="Field notebook">
       <div className="hud-rings" />
-      <div className="px-paper hud-sheet" style={{ padding: '20px 12px 10px 22px', position: 'relative' }}>
-        <div style={{ display: 'flex', gap: 4, marginBottom: 6, alignItems: 'center' }}>
-          {(['map', 'orders'] as const).map((t) => (
-            <button key={t} type="button" onClick={() => setTab(t)} className={`hud-tab${tab === t ? ' on' : ''}`}>
-              {t === 'map' ? 'MAP' : 'ORDERS'}
+      <div className="px-paper hud-sheet fn-sheet">
+        <div className="fn-tabs">
+          <div className="fn-tablist" role="tablist" aria-label="Notebook pages">
+            <button
+              type="button"
+              role="tab"
+              id="fn-tab-map"
+              data-tab="map"
+              aria-selected={tab === 'map'}
+              aria-controls="fn-panel-map"
+              className="fn-tab"
+              onClick={() => setTab('map')}
+              onKeyDown={(event) => onTabKey(event, 'map')}
+            >
+              Map
             </button>
-          ))}
-          <span style={{ flex: 1 }} />
-          <button type="button" onClick={onOpenFull} className="hud-tab mark" title="Open the full notebook (M)">
-            M
+            <button
+              type="button"
+              role="tab"
+              id="fn-tab-orders"
+              data-tab="orders"
+              aria-selected={tab === 'orders'}
+              aria-controls="fn-panel-orders"
+              className="fn-tab"
+              onClick={() => setTab('orders')}
+              onKeyDown={(event) => onTabKey(event, 'orders')}
+            >
+              Orders
+            </button>
+          </div>
+          <button type="button" className="fn-tab fn-tab-mark" onClick={onOpenFull} aria-keyshortcuts="M" title="Open the full notebook (M)">
+            <kbd className="fn-kbd">M</kbd>
+            Book
           </button>
         </div>
         {tab === 'map' ? (
-          <canvas
-            ref={canvasRef}
-            onClick={handleClick}
-            className="hud-map"
-            style={{ width: px(MAP_W), height: px(MAP_H) }}
-            title="Click to move the camera there"
-          />
+          <div className="fn-map-frame" id="fn-panel-map" role="tabpanel" aria-labelledby="fn-tab-map" ref={frameRef}>
+            <canvas
+              ref={canvasRef}
+              onClick={handleClick}
+              className="hud-map"
+              role="img"
+              aria-label="Sketch map. Click to look at that place. Selected routes are drawn on it."
+            />
+          </div>
         ) : (
-          <div className="scroll-thin hud-orders" style={{ width: px(MAP_W), height: px(MAP_H), overflowY: 'auto', padding: '4px 8px' }}>
-            {objectives.map((o, i) => (
-              <div
-                key={o.id}
-                className="px-body"
-                onClick={() => o.targetPos && onNavigate(o.targetPos.x, o.targetPos.z)}
-                style={{
-                  fontSize: px(5.5),
-                  marginBottom: px(2),
-                  color: o.status === 'failed' ? '#8a1c12' : o.kind === 'primary' ? '#1c2a5a' : '#5a4a2a',
-                  textDecoration: o.status === 'completed' ? 'line-through' : 'none',
-                  opacity: o.status === 'locked' ? 0.5 : 1,
-                  cursor: o.targetPos ? 'pointer' : 'default',
+          <div className="fn-orders scroll-thin" id="fn-panel-orders" role="tabpanel" aria-labelledby="fn-tab-orders">
+            {objectives.length === 0 && <p className="fn-empty">No orders on the sheet.</p>}
+            {objectives.map((objective, index) => (
+              <button
+                key={objective.id}
+                type="button"
+                className="fn-order"
+                data-kind={objective.kind}
+                data-status={objective.status}
+                disabled={!objective.targetPos || objective.status === 'locked'}
+                onClick={() => {
+                  if (objective.targetPos) onNavigate(objective.targetPos.x, objective.targetPos.z);
                 }}
+                onKeyDown={onOrderKey}
               >
-                {o.status === 'completed' ? '[x]' : '[ ]'} {i + 1}. {o.kind === 'secondary' ? '(opt) ' : ''}
-                {o.title}
-              </div>
+                {objective.status === 'completed' ? 'Done' : objective.status === 'failed' ? 'Failed' : objective.status === 'locked' ? 'Locked' : 'Open'}
+                {' · '}
+                {index + 1}. {objective.kind === 'secondary' ? 'Optional. ' : ''}
+                {objective.title}
+              </button>
             ))}
           </div>
         )}
+        <div className="fn-foot">
+          <ul className="fn-mini-key" aria-label="Map key">
+            <li><i className="fn-swatch fn-swatch-us" aria-hidden />Us</li>
+            <li><i className="fn-swatch fn-swatch-foe" aria-hidden />Seen</li>
+            <li><i className="fn-swatch fn-swatch-guess" aria-hidden>?</i></li>
+            <li><i className="fn-swatch fn-swatch-route" aria-hidden />Walk</li>
+            <li><i className="fn-swatch fn-swatch-run" aria-hidden />Run</li>
+            <li><i className="fn-swatch fn-swatch-end" aria-hidden />Order</li>
+          </ul>
+          <p className="fn-caption">
+            Click to look · <kbd className="fn-kbd">N</kbd> hides
+          </p>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 
 export const RadioTeletype: React.FC<{ messages: RadioMessage[] }> = ({ messages }) => {
-  const recent = messages.slice(-3);
-  const latest = recent[recent.length - 1];
+  const rootRef = useRef<HTMLElement | null>(null);
+  const logRef = useRef<HTMLDivElement | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [wholeLatest, setWholeLatest] = useState(false);
+  const latest = messages.length > 0 ? messages[messages.length - 1] : undefined;
+  const history = messages.slice(0, -1).reverse();
   const lampState = latest?.priority === 'alert' ? 'red' : latest?.priority === 'warning' ? 'orange' : 'green';
+  const latestId = latest?.id ?? '';
+  const latestLong = (latest?.text.length ?? 0) > 96;
+
+  useLayoutEffect(() => {
+    const releaseBlock = bindFieldBlock('--fn-radio-block', rootRef.current);
+    const releaseTab = shieldTab(rootRef.current);
+    return () => {
+      releaseBlock();
+      releaseTab();
+    };
+  }, []);
+
+  useEffect(() => {
+    setWholeLatest(false);
+  }, [latestId]);
+
+  useEffect(() => {
+    if (!historyOpen || !logRef.current) return;
+    logRef.current.scrollTop = 0;
+  }, [historyOpen]);
+
   return (
-    <div className="px-ui" style={{ position: 'fixed', left: px(6), bottom: px(6), width: px(214), zIndex: 25 }}>
-      <div className="px-metal" style={{ padding: `${px(2)} ${px(3)}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: px(4), marginBottom: px(3) }}>
+    <section ref={rootRef} className="fn-rail fn-radio px-ui" aria-label="Field radio">
+      <div className="fn-housing">
+        <span className="px-rivet fn-rivet nw" />
+        <span className="px-rivet fn-rivet ne" />
+        <span className="px-rivet fn-rivet sw" />
+        <span className="px-rivet fn-rivet se" />
+        <header className="fn-radio-head">
           <PxLamp state={lampState} blink={latest?.priority === 'alert'} />
-          <div style={{ flex: 1 }}>
-            <div className="px-label px-engraved">FIELD RADIO</div>
-            <div className="px-tiny" style={{ color: '#cdb07a', marginTop: 2 }}>
-              CH 4 · 41.250 MC · SQUELCH ON
-            </div>
+          <div className="fn-radio-titles">
+            <div className="px-label px-engraved">Field radio</div>
+            <div className="fn-channel">CH 4 · 41.250 MC · Squelch on</div>
           </div>
-          {/* Dials */}
-          {[0, 40].map((d) => (
-            <span key={d} className="hud-dial" style={{ transform: `rotate(${d}deg)` }} />
-          ))}
-        </div>
-        <div className="px-paper" style={{ padding: '6px 8px', minHeight: 72, maxHeight: 108, overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-          {recent.length === 0 && (
-            <div className="px-term" style={{ color: '#6a5a3a' }}>
-              -- STANDING BY --
+          <div className="fn-dials" aria-hidden="true">
+            <span className="hud-dial fn-dial-a" />
+            <span className="hud-dial fn-dial-b" />
+          </div>
+        </header>
+        <div className="fn-slip px-paper" data-priority={latest?.priority ?? 'info'}>
+          <div className="fn-latest" aria-live="polite" aria-atomic="true">
+            <div className="fn-kicker">Latest</div>
+            {latest ? (
+              <p className={`fn-traffic fn-latest-text fn-priority-${latest.priority}${wholeLatest ? ' is-open' : ''}`}>
+                <span className="fn-sender">{latest.sender}</span> {latest.text}
+              </p>
+            ) : (
+              <p className="fn-standby">Standing by. Channel quiet.</p>
+            )}
+          </div>
+          {latestLong && (
+            <button
+              type="button"
+              className="fn-log-toggle"
+              aria-expanded={wholeLatest}
+              onClick={() => setWholeLatest((open) => !open)}
+            >
+              {wholeLatest ? 'Shorter' : 'Whole message'}
+            </button>
+          )}
+          {history.length > 0 && (
+            <button
+              type="button"
+              className="fn-log-toggle"
+              aria-expanded={historyOpen}
+              aria-controls={historyOpen ? 'fn-radio-log' : undefined}
+              onClick={() => setHistoryOpen((open) => !open)}
+            >
+              {historyOpen ? 'Hide earlier' : `Earlier (${history.length})`}
+            </button>
+          )}
+          {historyOpen && history.length > 0 && (
+            <div id="fn-radio-log" ref={logRef} className="fn-radio-history scroll-thin" role="region" aria-label="Earlier radio traffic">
+              {history.map((message) => (
+                <p key={message.id} className={`fn-traffic fn-priority-${message.priority}`}>
+                  <span className="fn-sender">{message.sender}</span> {message.text}
+                </p>
+              ))}
             </div>
           )}
-          {recent.map((m, i) => (
-            <div
-              key={m.id}
-              className="px-term"
-              style={{
-                lineHeight: 1.25,
-                marginBottom: 3,
-                color: m.priority === 'alert' ? '#8a1c12' : m.priority === 'warning' ? '#7a4a10' : '#2a1d10',
-                opacity: i === recent.length - 1 ? 1 : 0.55,
-              }}
-            >
-              <span style={{ color: '#1c3f8a' }}>{m.sender}:</span> {m.text}
-            </div>
-          ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 
@@ -164,48 +322,31 @@ export interface ToastItem {
 }
 
 export const EventToasts: React.FC<{ toasts: ToastItem[] }> = ({ toasts }) => (
-  <div
-    className="px-ui"
-    style={{
-      position: 'fixed',
-      top: px(64),
-      left: '50%',
-      transform: 'translateX(-50%)',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: px(3),
-      zIndex: 35,
-      pointerEvents: 'none',
-    }}
-  >
-    {toasts.map((t) => (
-      <div key={t.id} className="px-paper px-drop" style={{ padding: '8px 14px' }}>
-        <span className={`hud-stamp tone-${t.tone}`}>{t.text}</span>
+  <div className="fn-toasts px-ui" aria-live="polite">
+    {toasts.map((toast) => (
+      <div key={toast.id} className="px-paper px-drop fn-toast">
+        <span className={`hud-stamp tone-${toast.tone}`}>{toast.text}</span>
       </div>
     ))}
   </div>
 );
 
-/** What the cursor is over, kept in a fixed strip above the field radio. */
-export const HoverTag: React.FC<{ title: string; subtitle: string; hint: string }> = ({ title, subtitle, hint }) => (
-  <div className="px-ui" style={{ position: 'fixed', left: px(6), bottom: px(86), width: px(214), zIndex: 32, pointerEvents: 'none' }}>
-    <div className="px-paper" style={{ padding: '7px 10px 8px 12px', borderLeft: '5px solid #a8261c' }}>
-      <div className="px-tiny" style={{ color: '#8a6a3a', letterSpacing: '0.14em' }}>
-        IN SIGHT
-      </div>
-      <div className="px-label" style={{ color: '#1d140b', marginTop: 2 }}>
-        {title}
-      </div>
-      <div className="px-body" style={{ fontSize: px(5.5), color: '#8a2a12', marginTop: px(1) }}>
-        {subtitle}
-      </div>
-      <div className="px-tiny" style={{ color: '#5a4630', marginTop: px(2), lineHeight: 1.35 }}>
-        {hint.toUpperCase()}
+export const HoverTag: React.FC<{ title: string; subtitle: string; hint: string }> = ({ title, subtitle, hint }) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => bindFieldBlock('--fn-hover-block', rootRef.current), [title, subtitle, hint]);
+
+  return (
+    <div ref={rootRef} className="fn-rail fn-hover px-ui" role="tooltip">
+      <div className="px-paper fn-hover-card">
+        <div className="fn-kicker">In sight</div>
+        <div className="fn-hover-title">{title}</div>
+        <div className="fn-hover-sub">{subtitle}</div>
+        <div className="fn-hover-hint">{hint}</div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export interface ContextAction {
   label: string;
@@ -218,45 +359,91 @@ export const IndexCardMenu: React.FC<{
   y: number;
   title: string;
   actions: ContextAction[];
-  onChoose: (a: ContextAction) => void;
-}> = ({ x, y, title, actions, onChoose }) => (
-  <div
-    className="px-ui px-paper"
-    style={{
-      position: 'fixed',
-      left: Math.min(window.innerWidth - 280, x),
-      top: Math.min(window.innerHeight - 60 - actions.length * 30, y),
-      width: px(124),
-      padding: `0 0 ${px(2)}`,
-      zIndex: 55,
-    }}
-    onContextMenu={(e) => e.preventDefault()}
-  >
-    <div className="hud-cardhead" style={{ marginBottom: 4 }}>
-      {title}
+  onChoose: (action: ContextAction) => void;
+}> = ({ x: anchorX, y: anchorY, title, actions, onChoose }) => {
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const menuWidth = Math.min(320, window.innerWidth - 16);
+  const menuHeight = 78 + actions.length * 48;
+  const left = Math.min(Math.max(8, anchorX), Math.max(8, window.innerWidth - menuWidth - 8));
+  const top = Math.min(Math.max(96, anchorY), Math.max(96, window.innerHeight - menuHeight - 8));
+  const signature = `${title}:${actions.map((action) => action.label).join('|')}`;
+
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+    const rows = (): HTMLButtonElement[] => Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    const itemsNow = rows();
+    itemsNow[0]?.focus({ preventScroll: true });
+    const focusAt = (nextIndex: number): void => {
+      const items = rows();
+      if (items.length === 0) return;
+      const wrapped = (nextIndex + items.length) % items.length;
+      items[wrapped]?.focus({ preventScroll: true });
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') return;
+      const items = rows();
+      const current = items.findIndex((item) => item === document.activeElement);
+      const lastIndex = Math.max(0, items.length - 1);
+      if (event.key === 'ArrowDown' || (event.key === 'Tab' && !event.shiftKey)) {
+        event.preventDefault();
+        event.stopPropagation();
+        focusAt(current < 0 ? 0 : current + 1);
+        return;
+      }
+      if (event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey)) {
+        event.preventDefault();
+        event.stopPropagation();
+        focusAt(current < 0 ? lastIndex : current - 1);
+        return;
+      }
+      if (event.key === 'Home') {
+        event.preventDefault();
+        event.stopPropagation();
+        focusAt(0);
+        return;
+      }
+      if (event.key === 'End') {
+        event.preventDefault();
+        event.stopPropagation();
+        focusAt(lastIndex);
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.stopPropagation();
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    menu.addEventListener('keydown', onKey);
+    return () => menu.removeEventListener('keydown', onKey);
+  }, [signature]);
+
+  return (
+    <div
+      ref={menuRef}
+      className="fn-menu px-ui px-paper"
+      style={{ left, top }}
+      role="menu"
+      aria-label={title}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <div className="hud-cardhead fn-menu-title">{title}</div>
+      <div className="fn-menu-list scroll-thin">
+        {actions.map((action, index) => (
+          <button
+            key={`${action.label}-${index}`}
+            type="button"
+            role="menuitem"
+            className={`fn-menu-row${action.highlight ? ' is-lead' : ''}`}
+            onClick={() => onChoose(action)}
+          >
+            {action.label}
+          </button>
+        ))}
+      </div>
+      <p className="fn-menu-hint">Arrows choose · Enter confirms · Esc closes</p>
     </div>
-    {actions.map((a, i) => (
-      <button
-        key={i}
-        type="button"
-        className="px-body px-menu-row"
-        onClick={() => onChoose(a)}
-        style={{
-          display: 'block',
-          width: '100%',
-          textAlign: 'left',
-          border: 'none',
-          background: 'transparent',
-          cursor: 'pointer',
-          fontSize: px(6),
-          padding: `${px(1.5)} ${px(4)}`,
-          color: '#2a1d10',
-          fontWeight: a.highlight ? 700 : 400,
-        }}
-      >
-        {a.highlight ? '> ' : '  '}
-        {a.label}
-      </button>
-    ))}
-  </div>
-);
+  );
+};

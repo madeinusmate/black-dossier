@@ -6,8 +6,10 @@ import { createWorldFromMission, stepWorld } from '../src/sim/engine';
 import { applyTakedownToEnemy, cleanEvidence, spawnEvidence } from '../src/sim/evidence';
 import { dist2D, floorToY } from '../src/sim/math';
 import { createRng } from '../src/sim/rng';
-import { emitSoundEvent, evaluateSoundAtListener } from '../src/sim/sound';
-import { computeVisionConePolygon, evaluateEnemyVisionOfOperative } from '../src/sim/vision';
+import { getFloorZoneAt } from '../src/sim/collision';
+import { emitFootstep, emitSoundEvent, evaluateSoundAtListener, footstepHearing, getBestSoundForEnemy } from '../src/sim/sound';
+import { MISSION_1_BERLIN } from '../src/missions/mission1Berlin';
+import { computeVisionConeBands, computeVisionConePolygon, evaluateEnemyVisionOfOperative, hasLineOfSight } from '../src/sim/vision';
 import { SIM_FIXED_DT } from '../src/sim/types';
 
 describe('Stealth, Vision, Sound, Disguise & Evidence Criteria (PRD 18.8–18.10)', () => {
@@ -181,5 +183,111 @@ describe('Stealth, Vision, Sound, Disguise & Evidence Criteria (PRD 18.8–18.10
     const blood = spawnEvidence(world, 'blood', { x: 10, y: 0, z: 40 }, 0);
     expect(cleanEvidence(world, blood.id)).toBe(true);
     expect(blood.cleaned).toBe(true);
+  });
+
+  it('A closed door seals the wall opening, so vision does not leak past the jamb', () => {
+    const world = createWorldFromMission(MISSION_1_BERLIN, [{ role: 'green_beret' }]);
+    const guard = world.enemies.find((e) => e.id === 'en_b_gh')!;
+    guard.pos = { x: 66, y: 0, z: 90 };
+    guard.floor = 0;
+    guard.facing = -Math.PI / 2;
+    const throughJamb = hasLineOfSight(world, 66, 90, 0, 69.6, 81, 0);
+    expect(throughJamb.clear).toBe(false);
+    expect(throughJamb.blockedBy).toBe('door');
+    const bands = computeVisionConeBands(world, guard, 48);
+    expect(bands.far.some((p) => p.z < 83.6)).toBe(false);
+  });
+
+  it('A moving truck carries an engine note farther than a footstep', () => {
+    const world = createWorldFromMission(TEST_COMPOUND, [{ role: 'green_beret' }]);
+    const op = world.operatives[0]!;
+    op.drivingVehicleId = 'veh_test';
+    op.pos = { x: 20, y: 0, z: 20 };
+    op.floor = 0;
+    op.path = [{ x: 28, y: 0, z: 20, floor: 0 }];
+    op.pathIndex = 0;
+    op.moveMode = 'walk';
+    stepWorld(world, SIM_FIXED_DT);
+    const engine = world.sounds.find((s) => s.category === 'engine');
+    expect(engine).toBeTruthy();
+    expect(engine!.maxRadius).toBeGreaterThan(18);
+    engine!.heardByIds = [];
+    const guard = world.enemies[0]!;
+    guard.pos = { x: op.pos.x + 2, y: 0, z: op.pos.z };
+    guard.floor = 0;
+    guard.alertState = 'unaware';
+    const heard = getBestSoundForEnemy(world, guard, createRng(2));
+    expect(heard?.event.category).toBe('engine');
+  });
+
+  it('Footfalls carry by surface, and a patrol step does not send another guard looking', () => {
+    expect(footstepHearing('ice', false).radius).toBeGreaterThan(footstepHearing('snow', false).radius);
+    expect(footstepHearing('metal', true).radius).toBeGreaterThan(footstepHearing('grass', true).radius);
+    expect(footstepHearing('cobble', false).radius).toBeGreaterThan(footstepHearing('grass', false).radius);
+
+    const world = createWorldFromMission(TEST_COMPOUND, [{ role: 'green_beret' }]);
+    const surface = getFloorZoneAt(world, 25, 32, 0)?.surface ?? 'grass';
+    const step = emitFootstep(world, 'op_1', 'player', { x: 25, y: 0, z: 32 }, 0, true);
+    expect(step.maxRadius).toBe(footstepHearing(surface, true).radius);
+    expect(world.events.at(-1)?.text).toBe(`${surface}:run`);
+
+    const guard = world.enemies[0]!;
+    const other = world.enemies[1]!;
+    other.pos = { ...guard.pos };
+    other.floor = guard.floor;
+    emitFootstep(world, guard.id, 'enemy', guard.pos, guard.floor, false);
+    const heard = getBestSoundForEnemy(world, other, createRng(3));
+    expect(heard?.event.sourceSide).not.toBe('enemy');
+
+    for (let i = 0; i < 50; i++) stepWorld(world, SIM_FIXED_DT);
+    const patrolSteps = world.sounds.filter((s) => s.category === 'footstep' && s.sourceSide === 'enemy');
+    expect(patrolSteps.length).toBeGreaterThan(0);
+    expect(patrolSteps[0]?.maxRadius).toBeGreaterThan(0);
+  });
+
+  it('A decoy lure is quiet in the hand and clatters where it lands', () => {
+    const world = createWorldFromMission(TEST_COMPOUND, [{ role: 'green_beret' }]);
+    const op = world.operatives[0]!;
+    const guard = world.enemies[0]!;
+    op.pos = { x: 18, y: 0, z: 30 };
+    op.floor = 0;
+    guard.pos = { x: 26, y: 0, z: 34 };
+    guard.floor = 0;
+    guard.facing = 0;
+    guard.alertState = 'unaware';
+    guard.suspicion = 0;
+    guard.patrolRoute = [];
+    guard.hasDog = false;
+    const target = { x: 28, y: 0, z: 30 };
+    expect(beginAbilityExecution(world, op, 'throw_lure', undefined, target, 0)).toBe(true);
+    op.activeAction!.elapsed = op.activeAction!.duration;
+    stepWorld(world, SIM_FIXED_DT);
+    expect(world.thrown).toHaveLength(1);
+    expect(world.sounds.some((s) => s.category === 'distraction')).toBe(false);
+    expect(guard.alertState).toBe('unaware');
+    const flight = world.thrown[0]!.maxTtl;
+    const steps = Math.ceil(flight / SIM_FIXED_DT) + 2;
+    for (let i = 0; i < steps && world.thrown.length > 0; i++) stepWorld(world, SIM_FIXED_DT);
+    expect(world.thrown).toHaveLength(0);
+    const noise = world.sounds.find((s) => s.category === 'distraction');
+    expect(world.events.some((event) => event.type === 'sound' && event.text === 'lure')).toBe(true);
+    expect(dist2D(noise!.pos.x, noise!.pos.z, target.x, target.z)).toBeLessThan(0.2);
+    expect(guard.alertState).toBe('investigating');
+  });
+
+  it('Smoke fills the landing spot, not the hand that threw it', () => {
+    const world = createWorldFromMission(TEST_COMPOUND, [{ role: 'green_beret' }]);
+    const op = world.operatives[0]!;
+    op.pos = { x: 18, y: 0, z: 30 };
+    op.floor = 0;
+    expect(beginAbilityExecution(world, op, 'deploy_smoke', undefined, { x: 28, y: 0, z: 30 }, 0)).toBe(true);
+    op.activeAction!.elapsed = op.activeAction!.duration;
+    stepWorld(world, SIM_FIXED_DT);
+    expect(world.smokeClouds).toHaveLength(0);
+    expect(world.thrown[0]?.kind).toBe('smoke');
+    const steps = Math.ceil(world.thrown[0]!.maxTtl / SIM_FIXED_DT) + 1;
+    for (let i = 0; i < steps; i++) stepWorld(world, SIM_FIXED_DT);
+    expect(world.smokeClouds).toHaveLength(1);
+    expect(dist2D(world.smokeClouds[0]!.pos.x, world.smokeClouds[0]!.pos.z, 28, 30)).toBeLessThan(0.2);
   });
 });

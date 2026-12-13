@@ -31,8 +31,6 @@ export const TEST_COMPOUND: MissionDefinition = {
       'Western intelligence courier codenamed KESTREL was intercepted near Potsdamer Platz 18 hours ago and transferred to a fortified Lichtenberg security compound. Infiltrate the grounds, free Kestrel from the second-floor detention wing, recover the Warsaw Pact cipher ledger, and exfiltrate through the northwestern breach gate.',
     historicalContext:
       'By 1952, Berlin stood as the most active intelligence crossroads in Europe. Before the construction of the Berlin Wall in 1961, Allied and Soviet-bloc agencies waged a silent war of abductions, dead drops, and wiretaps across the divided sectors.',
-    fictionalNotice:
-      'HISTORICAL NOTE: While the Cold War division of Berlin and early 1950s intelligence rivalry are documented history, Operation IRON VEIL, the Lichtenberg compound layout, and all named operatives are fictional.',
     tacticalNotes: [
       'Cutting power at the West Electrical Substation kills the courtyard floodlights, opening deep shadow corridors.',
       'Multiple approaches exist: cut the West wire fence (Sapper), scale the South Balcony wall (Green Beret / Recon), or infiltrate the main gate in uniform (Spy).',

@@ -98,12 +98,41 @@ const LOCAL_UP = UP.clone().applyQuaternion(ISO_VIEW_QUATERNION.clone().invert()
 const SIN_ELEV = Math.sin(ISO_ELEVATION);
 
 export interface PaintedSpriteFactory {
-  create: (name: PropSpriteName, x: number, y: number, z: number, scale: number, seed: number) => THREE.Mesh | null;
+  create: (name: PropSpriteName, x: number, y: number, z: number, scale: number, seed: number) => THREE.Object3D | null;
 }
+
+const makePropShadowTexture = (): THREE.CanvasTexture => {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.05, size / 2, size / 2, size * 0.48);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+};
 
 export const createPaintedSpriteFactory = (lib: MaterialLibrary, anisotropy: number): PaintedSpriteFactory => {
   const materials = new Map<PropSpriteName, THREE.MeshLambertMaterial>();
   const geometries = new Map<string, THREE.PlaneGeometry>();
+  // Radial falloff on MeshBasic, with no alphaTest and no unit-pixel shader, so the outline pass does not ink a box.
+  const shadowMat = lib.track(
+    new THREE.MeshBasicMaterial({
+      map: lib.track(makePropShadowTexture()),
+      color: '#1a1c0e',
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.38,
+    }),
+  );
+  const shadowGeo = lib.track(new THREE.PlaneGeometry(0.55, 0.28));
 
   const materialFor = (name: PropSpriteName): THREE.MeshLambertMaterial | null => {
     const hit = materials.get(name);
@@ -130,7 +159,7 @@ export const createPaintedSpriteFactory = (lib: MaterialLibrary, anisotropy: num
     const w = h * (img.naturalWidth / Math.max(1, img.naturalHeight));
     const drop = def.baseR * SIN_ELEV;
     const geo = new THREE.PlaneGeometry(w, h);
-    geo.translate(0, h / 2 - drop, 0);
+    geo.translate(0, h / 2 - drop, def.baseR * Math.cos(ISO_ELEVATION) + 0.06);
     if (mirrored) {
       const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
@@ -149,14 +178,31 @@ export const createPaintedSpriteFactory = (lib: MaterialLibrary, anisotropy: num
       const img = getSpriteImage(name);
       if (!mat || !img) return null;
       const mirrored = SPRITE_DEFS[name].flip && seed % 2 === 1;
+      const root = new THREE.Group();
+      root.position.set(x, y, z);
+      root.userData.paintedSprite = name;
       const mesh = new THREE.Mesh(geometryFor(name, img, mirrored), mat);
-      mesh.position.set(x, y, z);
       mesh.quaternion.copy(ISO_VIEW_QUATERNION);
       mesh.scale.setScalar(scale);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
-      mesh.userData.paintedSprite = name;
-      return mesh;
+      root.add(mesh);
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+      // Painted base sits baseR toward the camera; the ellipse lies on that ground point.
+      const reach = SPRITE_DEFS[name].baseR * scale * Math.SQRT1_2;
+      shadow.position.set(reach, 0.035, reach);
+      // Yaw before the ground tilt. XYZ order would stand the quad on edge.
+      shadow.rotation.order = 'YXZ';
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.rotation.y = Math.PI / 4;
+      // After the opaque ground. A negative order is painted over by the terrain.
+      const span = Math.max(0.72, SPRITE_DEFS[name].baseR * 2.15) * scale;
+      shadow.scale.set(span / 0.55, span / 0.55, 1);
+      shadow.renderOrder = 2;
+      shadow.castShadow = false;
+      shadow.receiveShadow = false;
+      root.add(shadow);
+      return root;
     },
   };
 };

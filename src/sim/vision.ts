@@ -38,6 +38,10 @@ export interface VisionEvaluation {
 export const getProneVisionFactor = (enemy: EnemyState): number =>
   enemy.hasDog ? DOG_PRONE_VISION_FACTOR : PRONE_VISION_FACTOR;
 
+/** The leaf is narrower than the punched opening. Pad it so a closed door seals the jamb. */
+const visionDoorSegment = (door: { x: number; z: number; orientation: 'ns' | 'ew'; width: number }) =>
+  getDoorSegment(door.x, door.z, door.orientation, door.width + 0.9);
+
 const isElevatedExteriorObserver = (world: WorldState, x: number, z: number, floor: FloorId): boolean => {
   if (floor === 0) return false;
   const zone = getFloorZoneAt(world, x, z, floor);
@@ -90,7 +94,7 @@ export const hasLineOfSight = (
       const door = world.doors[i];
       if (!door || door.floor !== fl || door.state === 'open') continue;
       if (!door.blocksVisionWhenClosed) continue;
-      const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+      const seg = visionDoorSegment(door);
       if (segmentsIntersect(ax, az, bx, bz, seg.x1, seg.z1, seg.x2, seg.z2)) {
         return { clear: false, blockedBy: 'door' };
       }
@@ -163,7 +167,7 @@ export const traceLineOfFire = (
   for (let i = 0; i < world.doors.length; i++) {
     const door = world.doors[i]!;
     if (door.state === 'open' || !door.blocksVisionWhenClosed || !floors.includes(door.floor)) continue;
-    const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+    const seg = visionDoorSegment(door);
     const t = raySegmentIntersectionT(ax, az, ux, uz, seg.x1, seg.z1, seg.x2, seg.z2);
     if (t !== null && t < best) {
       best = t;
@@ -213,12 +217,14 @@ export const evaluateEnemyVisionOfOperative = (
     };
   }
   // A searchlight pool exposes prone operatives as if they were standing
-  const prone = op.stance === 'prone' && !isInSearchlightBeam(world, op.pos.x, op.pos.z, op.floor);
+  const driving = Boolean(op.drivingVehicleId);
+  const prone = !driving && op.stance === 'prone' && !isInSearchlightBeam(world, op.pos.x, op.pos.z, op.floor);
 
   // Darkness shrinks the cone from its nominal maximum; it never extends past it.
+  // A truck is obvious. Shadow and dusk do not hide it.
   const { lighting, inShadow } = computeLightingAt(world, op.pos.x, op.pos.z, op.floor);
-  const lightFactor = clamp(0.48 + lighting * 0.62, 0.6, 1.0);
-  const shadowFactor = inShadow ? 0.82 : 1.0;
+  const lightFactor = driving ? 1 : clamp(0.48 + lighting * 0.62, 0.6, 1.0);
+  const shadowFactor = driving || !inShadow ? 1 : 0.82;
   const elevationFactor = enemy.floor < op.floor ? 0.85 : 1.0;
   const standRange = enemy.visionRange * lightFactor * shadowFactor * elevationFactor;
   const isStill = op.pathIndex >= op.path.length && !op.activeAction;
@@ -282,7 +288,8 @@ export const evaluateEnemyVisionOfOperative = (
       op.activeAction !== null ||
       prone ||
       op.moveMode === 'run' ||
-      op.inWater;
+      op.inWater ||
+      driving;
 
     const inRestrictedArea = Boolean(opZone?.isRestricted);
     const seesThrough = enemy.seesThroughDisguiseRange > 0 && dist <= enemy.seesThroughDisguiseRange;
@@ -394,7 +401,7 @@ export const computeVisionConeBands = (
     for (let d = 0; d < world.doors.length; d++) {
       const door = world.doors[d]!;
       if (!floors.includes(door.floor) || door.state === 'open' || !door.blocksVisionWhenClosed) continue;
-      const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+      const seg = visionDoorSegment(door);
       const t = raySegmentIntersectionT(ox, oz, dx, dz, seg.x1, seg.z1, seg.x2, seg.z2);
       if (t !== null && t < tFull) tFull = t;
     }

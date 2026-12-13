@@ -35,6 +35,7 @@ export const instantiateEnemyFromDef = (
     patrolRoute: def.patrolRoute.map((p) => ({ ...p })),
     patrolIndex: 0,
     patrolWaitTimer: 0,
+    climbTimer: 0,
     patrolForward: true,
     investigatePos: null,
     investigateFloor: null,

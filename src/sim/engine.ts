@@ -1,5 +1,6 @@
-import { ABILITIES, GADGET_CATALOG, getOperativeProfile } from '../data/roster';
+import { fieldKitFor, getOperativeProfile } from '../data/roster';
 import { completeActiveAction } from './abilities';
+import { finishBodyAction } from './bodyActions';
 import { DIVE_OXYGEN_SEC } from './boat';
 import { recalculateZoneLighting } from './collision';
 import { updateOverwatchAndCombatTimers } from './combat';
@@ -16,7 +17,6 @@ import {
   type AlertState,
   type CheckpointSnapshot,
   type DiagnosticsSnapshot,
-  type GadgetId,
   type MissionDefinition,
   type OperativeState,
   type WorldState,
@@ -32,26 +32,8 @@ export const createOperativeState = (
   spawnFloor: 0 | 1 | 2,
 ): OperativeState => {
   const profile = getOperativeProfile(spec.role);
-  const chosenGadgets = spec.gadgets ?? profile.defaultGadgets;
-
-  const gadgets = {} as Record<GadgetId, number>;
-  (Object.keys(GADGET_CATALOG) as GadgetId[]).forEach((gId) => {
-    gadgets[gId] = chosenGadgets.includes(gId) ? GADGET_CATALOG[gId].defaultCount : 0;
-  });
-
-  const abilityCharges: Record<string, number> = {};
-  const abilityCooldowns: Record<string, number> = {};
-  for (const abId of profile.abilityIds) {
-    const def = ABILITIES[abId];
-    if (def && def.defaultCharges !== null) {
-      let count = def.defaultCharges;
-      if (abId === 'throw_lure' && gadgets.decoy_lure > 0) count = Math.max(count, gadgets.decoy_lure);
-      if (abId === 'deploy_smoke' && gadgets.smoke_canister > 0) count = Math.max(count, gadgets.smoke_canister);
-      if (abId === 'plant_c4' && gadgets.c4_pack > 0) count = Math.max(count, gadgets.c4_pack);
-      abilityCharges[abId] = count;
-    }
-    abilityCooldowns[abId] = 0;
-  }
+  const { gadgets, abilityIds, abilityCharges } = fieldKitFor(profile, spec.gadgets);
+  const abilityCooldowns = Object.fromEntries(abilityIds.map((abilityId) => [abilityId, 0]));
 
   const reserveBonus = gadgets.ammo_pouch > 0 ? profile.weapon.clipSize * 2 : 0;
 
@@ -87,6 +69,7 @@ export const createOperativeState = (
     divingKitEquipped: false,
     oxygen: DIVE_OXYGEN_SEC,
     hypoxiaSec: 0,
+    climbTimer: 0,
     aboardBoatId: null,
     path: [],
     pathIndex: 0,
@@ -178,6 +161,7 @@ export const createWorldFromMission = (
     sounds: [],
     remoteDevices: [],
     smokeClouds: [],
+    thrown: [],
     projectiles: [],
     explosions: [],
     objectives: mission.objectives.map((o) => ({
@@ -240,6 +224,30 @@ export const createWorldFromMission = (
   return world;
 };
 
+const cloneControlGroups = (groups: Record<number, string[]> | undefined): Record<number, string[]> => {
+  const cloned: Record<number, string[]> = {};
+  if (!groups) return cloned;
+  for (const key of Object.keys(groups)) {
+    const memberIds = groups[Number(key)];
+    if (!memberIds) continue;
+    cloned[Number(key)] = [...memberIds];
+  }
+  return cloned;
+};
+
+const clearOrphanSyncPaths = (world: WorldState): void => {
+  for (const operative of world.operatives) {
+    const followingOrder = operative.pendingCommand !== null;
+    const ridingBoat = operative.aboardBoatId !== null;
+    const pathRemains = operative.pathIndex < operative.path.length;
+    if (followingOrder || ridingBoat || !pathRemains) continue;
+    operative.path = [];
+    operative.pathIndex = 0;
+    operative.targetPos = null;
+    operative.targetFloor = null;
+  }
+};
+
 export const createCheckpoint = (world: WorldState, label: string): CheckpointSnapshot => {
   const payload = {
     tick: world.tick,
@@ -269,6 +277,8 @@ export const createCheckpoint = (world: WorldState, label: string): CheckpointSn
     reinforcements: world.reinforcements,
     markers: world.markers,
     radioLog: world.radioLog,
+    syncPlan: world.syncPlan ? (JSON.parse(JSON.stringify(world.syncPlan)) as WorldState['syncPlan']) : null,
+    controlGroups: cloneControlGroups(world.controlGroups),
     stats: world.stats,
     nextEntitySeq: world.nextEntitySeq,
   };
@@ -313,11 +323,14 @@ export const restoreCheckpoint = (world: WorldState): boolean => {
     if (parsed.radioLog) world.radioLog = parsed.radioLog;
     if (parsed.stats) world.stats = parsed.stats;
     if (parsed.nextEntitySeq) world.nextEntitySeq = parsed.nextEntitySeq;
+    world.controlGroups = cloneControlGroups(parsed.controlGroups);
+    world.syncPlan = parsed.syncPlan ? (JSON.parse(JSON.stringify(parsed.syncPlan)) as WorldState['syncPlan']) : null;
     world.sounds = [];
     world.smokeClouds = [];
+    world.thrown = [];
     world.projectiles = [];
     world.explosions = [];
-    world.syncPlan = null;
+    if (!world.syncPlan) clearOrphanSyncPaths(world);
     world.events = [{ type: 'checkpoint', text: `Restored checkpoint: ${world.checkpoint.label}` }];
     recalculateZoneLighting(world);
     return true;
@@ -407,7 +420,8 @@ export const stepWorld = (world: WorldState, dt = SIM_FIXED_DT): void => {
   for (let i = 0; i < world.operatives.length; i++) {
     const op = world.operatives[i];
     if (op && op.alive && op.activeAction && op.activeAction.elapsed >= op.activeAction.duration) {
-      completeActiveAction(world, op, rng);
+      if (op.activeAction.bodyOrder) finishBodyAction(world, op);
+      else completeActiveAction(world, op, rng);
     }
   }
 

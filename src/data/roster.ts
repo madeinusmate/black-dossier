@@ -7,6 +7,8 @@ import type {
   WeaponDef,
 } from '../sim/types';
 
+export const FIELD_TREATMENT_HP = 45;
+
 export interface GadgetMeta {
   id: GadgetId;
   name: string;
@@ -30,8 +32,8 @@ export const GADGET_CATALOG: Record<GadgetId, GadgetMeta> = {
   bandages: {
     id: 'bandages',
     name: 'Field Dressings',
-    description: 'Stops bleeding and restores 30 HP on self or adjacent ally.',
-    defaultCount: 2,
+    description: `Stops bleeding and restores up to ${FIELD_TREATMENT_HP} HP on self or adjacent ally.`,
+    defaultCount: 4,
   },
   c4_pack: {
     id: 'c4_pack',
@@ -382,7 +384,7 @@ export const ABILITIES: Record<string, AbilityDef> = {
     range: 2.6,
     duration: 2.2,
     cooldown: 1.5,
-    defaultCharges: null,
+    defaultCharges: GADGET_CATALOG.lockpick_set.defaultCount,
     noiseRadius: 2.5,
     soundCategory: 'sabotage',
     requiresLineOfSight: true,
@@ -464,11 +466,11 @@ export const ABILITIES: Record<string, AbilityDef> = {
     range: 2.6,
     duration: 2.5,
     cooldown: 6.0,
-    defaultCharges: 4,
+    defaultCharges: GADGET_CATALOG.bandages.defaultCount,
     noiseRadius: 2.0,
     soundCategory: 'footstep',
     requiresLineOfSight: true,
-    description: 'Stabilizes bleeding and restores up to 45 HP over time. Cannot revive dead operatives.',
+    description: `Stabilizes bleeding and restores up to ${FIELD_TREATMENT_HP} HP over time. Cannot revive dead operatives.`,
   },
   medic_sedative: {
     id: 'medic_sedative',
@@ -603,7 +605,7 @@ export const OPERATIVE_ROSTER: OperativeProfile[] = [
     signatureEquipment: 'Fairbairn-Sykes Knife & Climbing Rig',
     defaultGadgets: ['decoy_lure', 'smoke_canister'],
     gadgetSlots: 2,
-    abilityIds: ['takedown_nonlethal', 'takedown_lethal', 'throw_lure', 'deploy_smoke', 'beret_carry_boost'],
+    abilityIds: ['takedown_nonlethal', 'takedown_lethal', 'throw_lure', 'deploy_smoke'],
     accentColor: '#4c956c',
     uniformColor: '#2c3d2f',
   },
@@ -940,6 +942,37 @@ export const getOperativeProfile = (role: OperativeRole): OperativeProfile => {
     throw new Error(`Unknown operative role: ${role}`);
   }
   return found;
+};
+
+export const fieldKitFor = (profile: OperativeProfile, requested = profile.defaultGadgets) => {
+  const supplies: Record<GadgetId, string | null> = {
+    decoy_lure: 'throw_lure', smoke_canister: 'deploy_smoke', bandages: 'treat_wounds',
+    c4_pack: profile.role === 'marine' ? 'water_charge' : 'plant_c4', lockpick_set: 'lockpick_door',
+    signal_jammer: 'jam_radio', remote_camera: 'deploy_camera', motion_sensor: 'deploy_sensor',
+    chloroform_vial: 'chloroform_takedown', ammo_pouch: null,
+  };
+  const catalog = (Object.keys(supplies) as GadgetId[]).filter((item) => {
+    const ability = supplies[item];
+    if (!ability || profile.defaultGadgets.includes(item)) return true;
+    return ABILITIES[ability]?.role === 'all' && !profile.abilityIds.includes(ability);
+  });
+  const packed = [...new Set(requested)].filter((item) => catalog.includes(item)).slice(0, profile.gadgetSlots);
+  const abilityIds = [...profile.abilityIds];
+  const gadgets = {} as Record<GadgetId, number>;
+  const abilityCharges: Record<string, number> = {};
+  const countFor = (item: GadgetId): number => ABILITIES[supplies[item] ?? '']?.defaultCharges ?? GADGET_CATALOG[item].defaultCount;
+  for (const item of Object.keys(supplies) as GadgetId[]) {
+    gadgets[item] = packed.includes(item) ? countFor(item) : 0;
+    const ability = supplies[item];
+    if (!ability || !catalog.includes(item)) continue;
+    if (gadgets[item] && !abilityIds.includes(ability)) abilityIds.push(ability);
+    if (abilityIds.includes(ability)) abilityCharges[ability] = gadgets[item];
+  }
+  for (const ability of abilityIds) {
+    const count = ABILITIES[ability]?.defaultCharges;
+    if (count != null) abilityCharges[ability] ??= count;
+  }
+  return { abilityIds, abilityCharges, gadgets, catalog, packed, countFor };
 };
 
 export interface EnemyArchetypeTemplate {

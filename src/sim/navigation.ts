@@ -24,7 +24,11 @@ export interface NavOptions {
   waterOnly?: boolean;
   role?: OperativeRole;
   canOpenUnlockedDoors?: boolean;
+  /** Probe only: treat locked doors as passable so the caller can name the one in the way. */
+  allowLockedDoors?: boolean;
   maxIterations?: number;
+  /** Hover previews must not inflate the pathfinding diagnostic. */
+  countRequest?: boolean;
 }
 
 interface StaticNavLayer {
@@ -147,6 +151,7 @@ const getBlockingDoors = (world: WorldState, floor: FloorId, opts: NavOptions): 
   for (let i = 0; i < world.doors.length; i++) {
     const door = world.doors[i]!;
     if (door.floor !== floor || door.state === 'open') continue;
+    if (opts.allowLockedDoors && door.state === 'locked') continue;
     if (opts.canOpenUnlockedDoors && door.state === 'closed') continue;
     const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
     result.push({ door, ...seg });
@@ -187,6 +192,47 @@ const canUseLink = (link: FloorLink, role?: OperativeRole): boolean => {
   if (!link.requiredRoles || link.requiredRoles.length === 0) return true;
   if (!role) return false;
   return link.requiredRoles.includes(role);
+};
+
+export interface FloorChange {
+  link: FloorLink;
+  landing: Vec3;
+  landingFloor: FloorId;
+  upward: boolean;
+  allowed: boolean;
+}
+
+/** A click on a stair, ladder, or climb. The landing is the other end. */
+export const floorChangeAt = (
+  world: WorldState,
+  x: number,
+  z: number,
+  floor: FloorId,
+  role?: OperativeRole,
+  radius = 1.8,
+): FloorChange | null => {
+  let best: FloorChange | null = null;
+  let bestDist = radius;
+  for (const link of world.missionDef.floorLinks) {
+    const ends = [
+      { pos: link.fromPos, floor: link.fromFloor, landing: link.toPos, landingFloor: link.toFloor },
+      { pos: link.toPos, floor: link.toFloor, landing: link.fromPos, landingFloor: link.fromFloor },
+    ];
+    for (const end of ends) {
+      if (end.floor !== floor) continue;
+      const dist = Math.hypot(end.pos.x - x, end.pos.z - z);
+      if (dist > bestDist) continue;
+      bestDist = dist;
+      best = {
+        link,
+        landing: end.landing,
+        landingFloor: end.landingFloor,
+        upward: end.landingFloor > end.floor,
+        allowed: canUseLink(link, role) || !link.requiredRoles?.length,
+      };
+    }
+  }
+  return best;
 };
 
 interface FloorContext {
@@ -231,56 +277,149 @@ const findNearestOpenCell = (
   return null;
 };
 
+const CORRIDOR_CLEARANCE = 0.34;
+const CORRIDOR_SAMPLE = 0.55;
+const CENTRE_SNAP = 0.16;
+
+const segmentCrossesBlockedCell = (
+  ctx: FloorContext,
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+): boolean => {
+  const scale = 1 / NAV_CELL_SIZE;
+  const startGridX = fromX * scale;
+  const startGridZ = fromZ * scale;
+  const endGridX = toX * scale;
+  const endGridZ = toZ * scale;
+  let cellX = Math.floor(startGridX);
+  let cellZ = Math.floor(startGridZ);
+  const goalCellX = Math.floor(endGridX);
+  const goalCellZ = Math.floor(endGridZ);
+  const deltaX = endGridX - startGridX;
+  const deltaZ = endGridZ - startGridZ;
+  if (deltaX === 0 && deltaZ === 0) return false;
+
+  const stepX = Math.sign(deltaX);
+  const stepZ = Math.sign(deltaZ);
+  const deltaTAlongX = stepX === 0 ? Number.POSITIVE_INFINITY : Math.abs(1 / deltaX);
+  const deltaTAlongZ = stepZ === 0 ? Number.POSITIVE_INFINITY : Math.abs(1 / deltaZ);
+  const offsetX = startGridX - cellX;
+  const offsetZ = startGridZ - cellZ;
+  let maxTAlongX =
+    stepX === 0 ? Number.POSITIVE_INFINITY : stepX > 0 ? (1 - offsetX) * deltaTAlongX : offsetX * deltaTAlongX;
+  let maxTAlongZ =
+    stepZ === 0 ? Number.POSITIVE_INFINITY : stepZ > 0 ? (1 - offsetZ) * deltaTAlongZ : offsetZ * deltaTAlongZ;
+
+  const hopLimit = Math.abs(goalCellX - cellX) + Math.abs(goalCellZ - cellZ) + 3;
+  for (let hop = 0; hop < hopLimit; hop++) {
+    if (cellX === goalCellX && cellZ === goalCellZ) return false;
+    const throughCorner = Math.abs(maxTAlongX - maxTAlongZ) <= 1e-8;
+    if (throughCorner) {
+      if (!isCellOpen(ctx, cellX + stepX, cellZ) || !isCellOpen(ctx, cellX, cellZ + stepZ)) return true;
+      cellX += stepX;
+      cellZ += stepZ;
+      maxTAlongX += deltaTAlongX;
+      maxTAlongZ += deltaTAlongZ;
+    } else if (maxTAlongX < maxTAlongZ) {
+      cellX += stepX;
+      maxTAlongX += deltaTAlongX;
+    } else {
+      cellZ += stepZ;
+      maxTAlongZ += deltaTAlongZ;
+    }
+    if (cellX === goalCellX && cellZ === goalCellZ) return false;
+    if (!isCellOpen(ctx, cellX, cellZ)) return true;
+  }
+  return true;
+};
+
+const movementCorridorClear = (
+  world: WorldState,
+  ctx: FloorContext,
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  floor: FloorId,
+  opts: NavOptions,
+): boolean => {
+  if (isSegmentBlockedForMovement(world, fromX, fromZ, toX, toZ, floor, false)) return false;
+  if (segmentCrossesBlockedCell(ctx, fromX, fromZ, toX, toZ)) return false;
+  const distance = dist2D(fromX, fromZ, toX, toZ);
+  const steps = Math.max(2, Math.ceil(distance / CORRIDOR_SAMPLE));
+  for (let stepIndex = 1; stepIndex < steps; stepIndex++) {
+    const along = stepIndex / steps;
+    const sampleX = fromX + (toX - fromX) * along;
+    const sampleZ = fromZ + (toZ - fromZ) * along;
+    if (
+      !isPointWalkableOnFloor(
+        world,
+        sampleX,
+        sampleZ,
+        floor,
+        opts.canSwim,
+        CORRIDOR_CLEARANCE,
+        true,
+        Boolean(opts.waterOnly),
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const smoothPathOnSameFloors = (
   world: WorldState,
   raw: PathNode[],
   opts: NavOptions,
+  ctxFor: (floor: FloorId) => FloorContext,
 ): PathNode[] => {
-  if (raw.length <= 2) return raw;
+  if (raw.length <= 1) return raw;
   const result: PathNode[] = [raw[0]!];
-  let anchorIdx = 0;
+  let anchorIndex = 0;
 
-  while (anchorIdx < raw.length - 1) {
-    const anchor = raw[anchorIdx]!;
-    let farthest = anchorIdx + 1;
+  while (anchorIndex < raw.length - 1) {
+    const anchor = raw[anchorIndex]!;
+    let farthest = anchorIndex + 1;
+    const next = raw[farthest]!;
 
     // Never skip across floor transitions or link nodes
-    if (!anchor.linkId) {
-      for (let probe = anchorIdx + 2; probe < raw.length; probe++) {
-        const candidate = raw[probe]!;
+    if (!anchor.linkId && next.floor === anchor.floor && !next.linkId) {
+      for (let probeIndex = anchorIndex + 2; probeIndex < raw.length; probeIndex++) {
+        const candidate = raw[probeIndex]!;
         if (candidate.floor !== anchor.floor || candidate.linkId) break;
+        let crossesLink = false;
+        for (let midIndex = anchorIndex + 1; midIndex < probeIndex; midIndex++) {
+          const midpoint = raw[midIndex]!;
+          if (midpoint.linkId || midpoint.floor !== anchor.floor) {
+            crossesLink = true;
+            break;
+          }
+        }
+        if (crossesLink) break;
         if (
-          isSegmentBlockedForMovement(
+          !movementCorridorClear(
             world,
+            ctxFor(anchor.floor),
             anchor.x,
             anchor.z,
             candidate.x,
             candidate.z,
             anchor.floor,
-            Boolean(opts.canOpenUnlockedDoors),
+            opts,
           )
         ) {
           break;
         }
-        const dist = dist2D(anchor.x, anchor.z, candidate.x, candidate.z);
-        const steps = Math.max(2, Math.ceil(dist / 0.8));
-        let clear = true;
-        for (let s = 1; s < steps; s++) {
-          const t = s / steps;
-          const sx = anchor.x + (candidate.x - anchor.x) * t;
-          const sz = anchor.z + (candidate.z - anchor.z) * t;
-          if (!isPointWalkableOnFloor(world, sx, sz, anchor.floor, opts.canSwim, 0.25, true, Boolean(opts.waterOnly))) {
-            clear = false;
-            break;
-          }
-        }
-        if (!clear) break;
-        farthest = probe;
+        farthest = probeIndex;
       }
     }
 
     result.push(raw[farthest]!);
-    anchorIdx = farthest;
+    anchorIndex = farthest;
   }
 
   return result;
@@ -297,7 +436,7 @@ export const findMultiFloorPath = (
   goalFloor: FloorId,
   opts: NavOptions,
 ): PathNode[] | null => {
-  world.pathRequestsThisTick += 1;
+  if (opts.countRequest !== false) world.pathRequestsThisTick += 1;
 
   // Reject destinations with no floor, dry ground for a boat, or water for anyone who cannot swim
   const goalZone = getFloorZoneAt(world, goalPos.x, goalPos.z, goalFloor);
@@ -325,27 +464,29 @@ export const findMultiFloorPath = (
   const goalCell = findNearestOpenCell(ctxFor(goalFloor), goalPos.x, goalPos.z, 1);
   if (!startCell || !goalCell) return null;
 
-  // Fast direct-line check on same floor
+  const exactGoal = (): PathNode => ({ x: goalPos.x, y: floorToY(goalFloor), z: goalPos.z, floor: goalFloor });
+  const goalIsWalkable = isPointWalkableOnFloor(
+    world,
+    goalPos.x,
+    goalPos.z,
+    goalFloor,
+    opts.canSwim,
+    CORRIDOR_CLEARANCE,
+    true,
+    Boolean(opts.waterOnly),
+  );
+  const sameNavCell =
+    startFloor === goalFloor && startCell.gx === goalCell.gx && startCell.gz === goalCell.gz;
+
   if (
     startFloor === goalFloor &&
     dist2D(startPos.x, startPos.z, goalPos.x, goalPos.z) < 18 &&
-    !isSegmentBlockedForMovement(world, startPos.x, startPos.z, goalPos.x, goalPos.z, startFloor, false)
+    movementCorridorClear(world, ctxFor(startFloor), startPos.x, startPos.z, goalPos.x, goalPos.z, startFloor, opts)
   ) {
-    const steps = Math.max(2, Math.ceil(dist2D(startPos.x, startPos.z, goalPos.x, goalPos.z) / 0.8));
-    let clear = true;
-    for (let s = 1; s < steps; s++) {
-      const t = s / steps;
-      const sx = startPos.x + (goalPos.x - startPos.x) * t;
-      const sz = startPos.z + (goalPos.z - startPos.z) * t;
-      if (!isPointWalkableOnFloor(world, sx, sz, startFloor, opts.canSwim, 0.34, true, Boolean(opts.waterOnly))) {
-        clear = false;
-        break;
-      }
-    }
-    if (clear) {
-      return [{ x: goalPos.x, y: floorToY(goalFloor), z: goalPos.z, floor: goalFloor }];
-    }
+    return [exactGoal()];
   }
+
+  if (sameNavCell && goalIsWalkable) return [exactGoal()];
 
   // Index usable floor links by cell
   const linksByCell = new Map<number, Array<{ gx: number; gz: number; floor: FloorId; linkId: string }>>();
@@ -510,14 +651,80 @@ export const findMultiFloorPath = (
   }
   raw.reverse();
 
-  if (raw.length > 0 && isPointWalkableOnFloor(world, goalPos.x, goalPos.z, goalFloor, opts.canSwim, 0.34, true, Boolean(opts.waterOnly))) {
-    const last = raw[raw.length - 1]!;
-    if (!last.linkId && last.floor === goalFloor) {
-      raw[raw.length - 1] = { x: goalPos.x, y: floorToY(goalFloor), z: goalPos.z, floor: goalFloor };
+  if (raw.length === 0) return goalIsWalkable ? [exactGoal()] : [];
+
+  const finishOnExactGoal = (nodes: PathNode[]): void => {
+    if (!goalIsWalkable) return;
+    const last = nodes[nodes.length - 1]!;
+    if (last.floor !== goalFloor) return;
+    const exact = exactGoal();
+    if (last.linkId) {
+      if (dist2D(last.x, last.z, exact.x, exact.z) > 0.05) nodes.push(exact);
+      return;
     }
+    if (dist2D(last.x, last.z, exact.x, exact.z) <= 0.02) {
+      nodes[nodes.length - 1] = exact;
+      return;
+    }
+    const approach = nodes.length >= 2 ? nodes[nodes.length - 2] : undefined;
+    const fromX = approach && approach.floor === last.floor ? approach.x : startPos.x;
+    const fromZ = approach && approach.floor === last.floor ? approach.z : startPos.z;
+    const fromFloor = approach && approach.floor === last.floor ? approach.floor : startFloor;
+    const canReplace =
+      fromFloor !== goalFloor ||
+      movementCorridorClear(world, ctxFor(goalFloor), fromX, fromZ, exact.x, exact.z, goalFloor, opts);
+    if (!canReplace) {
+      nodes.push(exact);
+      return;
+    }
+    nodes[nodes.length - 1] = exact;
+  };
+
+  finishOnExactGoal(raw);
+
+  const anchored: PathNode[] = [
+    { x: startPos.x, y: floorToY(startFloor), z: startPos.z, floor: startFloor },
+    ...raw,
+  ];
+  let precise = smoothPathOnSameFloors(world, anchored, opts, ctxFor);
+  if (
+    precise.length > 1 &&
+    precise[0]!.floor === startFloor &&
+    !precise[0]!.linkId &&
+    dist2D(precise[0]!.x, precise[0]!.z, startPos.x, startPos.z) <= 0.08
+  ) {
+    precise = precise.slice(1);
   }
 
-  return smoothPathOnSameFloors(world, raw, opts);
+  const centreX = cellCenterX(startCell.gx);
+  const centreZ = cellCenterZ(startCell.gz);
+  const moverToCentre = dist2D(startPos.x, startPos.z, centreX, centreZ);
+  while (precise.length > 1) {
+    const opening = precise[0]!;
+    const following = precise[1]!;
+    if (opening.linkId || following.linkId || opening.floor !== startFloor || following.floor !== startFloor) break;
+    const openingToCentre = dist2D(opening.x, opening.z, centreX, centreZ);
+    const pullsToCentre = openingToCentre + 0.05 < moverToCentre && dist2D(opening.x, opening.z, startPos.x, startPos.z) <= NAV_CELL_SIZE * 1.25;
+    const sitsOnCentre = openingToCentre <= CENTRE_SNAP && moverToCentre > CENTRE_SNAP;
+    if (!pullsToCentre && !sitsOnCentre) break;
+    if (
+      !movementCorridorClear(
+        world,
+        ctxFor(startFloor),
+        startPos.x,
+        startPos.z,
+        following.x,
+        following.z,
+        startFloor,
+        opts,
+      )
+    ) {
+      break;
+    }
+    precise = precise.slice(1);
+  }
+
+  return precise.length > 0 ? precise : null;
 };
 
 export const computeGroupDestinationOffsets = (
