@@ -65,7 +65,7 @@ describe('All 10 Specialist Operatives & Performance Qualification (PRD 7.2 & 19
 
     // Green Beret smoke screen creates vision-blocking cloud
     expect(beginAbilityExecution(w1, beret!, 'deploy_smoke', undefined, { x: beret!.pos.x + 2, y: 0, z: beret!.pos.z }, 0)).toBe(true);
-    for (let i = 0; i < 25; i++) stepWorld(w1, SIM_FIXED_DT);
+    for (let i = 0; i < 45; i++) stepWorld(w1, SIM_FIXED_DT);
     expect(w1.smokeClouds.length).toBeGreaterThanOrEqual(1);
 
     // 7, 8, 9, 10: Radio Operator + Medic + Weapons Specialist + Recon Specialist

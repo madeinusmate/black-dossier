@@ -150,15 +150,60 @@ export const damageEnemy = (
 /** Reasons a shot waits rather than fails: the weapon becomes ready on its own. */
 export const WEAPON_BUSY_REASONS = new Set(['Reloading', 'Weapon cycling', 'Auto-reloading']);
 
-const checkReadyToFire = (op: OperativeState): string | null => {
+const crackPast = (
+  world: WorldState,
+  from: Vec3,
+  to: Vec3,
+  floor: FloorId,
+  entityId: string,
+  category: string | undefined,
+  distance: number,
+  missed: boolean,
+): void => {
+  if (!missed || distance <= 3 || category !== 'gunshot') return;
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const span = Math.hypot(dx, dz) || 1;
+  world.events.push({
+    type: 'sound',
+    category: 'impact',
+    text: 'near-miss',
+    pos: { x: to.x + (dx / span) * 2.4, y: to.y, z: to.z + (dz / span) * 2.4 },
+    floor,
+    entityId,
+  });
+};
+
+const armReload = (world: WorldState, op: OperativeState): void => {
+  if (op.reloadingTimer > 0) return;
+  op.reloadingTimer = op.weapon.reloadDuration;
+  world.events.push({
+    type: 'feedback',
+    text: 'reload',
+    pos: { ...op.pos },
+    floor: op.floor,
+    entityId: op.id,
+    weaponId: op.weapon.id,
+  });
+};
+
+const checkReadyToFire = (world: WorldState, op: OperativeState): string | null => {
   if (!op.alive || op.extracted) return 'Operative inactive';
   if (op.reloadingTimer > 0) return 'Reloading';
   if (op.fireCooldown > 0) return 'Weapon cycling';
   if (op.clipAmmo <= 0) {
     if (op.reserveAmmo > 0) {
-      op.reloadingTimer = op.weapon.reloadDuration;
+      armReload(world, op);
       return 'Auto-reloading';
     }
+    world.events.push({
+      type: 'feedback',
+      text: 'dry-fire',
+      pos: { ...op.pos },
+      floor: op.floor,
+      entityId: op.id,
+      weaponId: op.weapon.id,
+    });
     return 'Out of ammunition';
   }
   return null;
@@ -171,9 +216,12 @@ const dischargeWeapon = (world: WorldState, op: OperativeState, facing: number):
   op.fireCooldown = op.weapon.fireInterval;
   world.stats.shotsFired += 1;
   if (op.disguise) op.disguise.compromised = true;
-  if (op.clipAmmo <= 0 && op.reserveAmmo > 0) op.reloadingTimer = op.weapon.reloadDuration;
+  if (op.clipAmmo <= 0 && op.reserveAmmo > 0) armReload(world, op);
   emitSoundEvent(world, op.id, 'player', op.weapon.soundCategory, op.pos, op.floor, op.weapon.noiseRadius, op.weapon.suppressed ? 0.65 : 1.0);
-  world.events.push({ type: 'shot', pos: op.pos, floor: op.floor, category: op.weapon.soundCategory, entityId: op.id });
+  world.events.push({
+    type: 'shot', pos: op.pos, floor: op.floor, category: op.weapon.soundCategory,
+    entityId: op.id, weaponId: op.weapon.id,
+  });
 };
 
 /** A round that cracks past a guard makes him come and look where it came from. */
@@ -220,7 +268,7 @@ export const fireOperativeWeaponAtPoint = (
   targetEnemyId?: string,
 ): PointShotResult => {
   const idle = { fired: false, hit: false, hitEnemyId: null, fellShort: false };
-  const notReady = checkReadyToFire(op);
+  const notReady = checkReadyToFire(world, op);
   if (notReady) return { ...idle, reason: notReady };
 
   const intended = targetEnemyId
@@ -327,7 +375,7 @@ export const fireOperativeWeaponAtEnemy = (
   if (!los.clear) {
     return { fired: false, hit: false, reason: `Line of sight blocked (${los.blockedBy})` };
   }
-  const notReady = checkReadyToFire(op);
+  const notReady = checkReadyToFire(world, op);
   if (notReady) return { fired: false, hit: false, reason: notReady };
 
   dischargeWeapon(world, op, angleBetweenXZ(op.pos.x, op.pos.z, target.pos.x, target.pos.z));
@@ -368,6 +416,7 @@ export const fireOperativeWeaponAtEnemy = (
   } else {
     reactToNearMiss(world, target, op);
   }
+  crackPast(world, op.pos, target.pos, target.floor, op.id, op.weapon.soundCategory, dist, !hit);
 
   return { fired: true, hit };
 };
@@ -441,7 +490,9 @@ export const fireEnemyWeaponAtOperative = (
     floor: enemy.floor,
     category: enemy.weapon.soundCategory,
     entityId: enemy.id,
+    weaponId: enemy.weapon.id,
   });
+  crackPast(world, enemy.pos, target.pos, target.floor, enemy.id, enemy.weapon.soundCategory, dist, !hit);
 
   if (hit) {
     damageOperative(world, target, enemy.weapon.damage, enemy.name);

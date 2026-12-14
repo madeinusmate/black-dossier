@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { TacticalAudioEngine } from '../audio/audioEngine';
+import { createEventCursor } from '../audio/cues';
 import { ABILITIES, getOperativeProfile } from '../data/roster';
 import type { UserSettings } from '../persistence/saveStore';
 import { assetUrl } from '../render/assets';
@@ -32,6 +33,7 @@ import { computeShotHitChance } from '../sim/combat';
 import { dist2D } from '../sim/math';
 import { floorChangeAt } from '../sim/navigation';
 import {
+  FLOOR_HEIGHT,
   SIM_FIXED_DT,
   type EnemyState,
   type MissionDefinition,
@@ -166,6 +168,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     };
   }, []);
   const missionEndedRef = useRef(false);
+  const onMissionEndRef = useRef(onMissionEnd);
+  onMissionEndRef.current = onMissionEnd;
   const sceneReadyRef = useRef(false);
   const toastSeqRef = useRef(0);
 
@@ -202,6 +206,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const pausedRef = useRef(paused);
   pausedRef.current = paused || showMap || overlayOpen;
   useEffect(() => {
+    if (showMap || paused) audio.playUi('paper');
+  }, [audio, showMap, paused]);
+  useEffect(() => {
     if (!paused && !showMap && !overlayOpen && !loading) return;
     keysHeldRef.current.clear();
     middleDragRef.current.active = false;
@@ -230,6 +237,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       const renderer = rendererRef.current;
       if (!renderer) return;
       sceneReadyRef.current = false;
+      audio.startMission(world.missionDef.weather);
       setPlanning(false);
       setActiveAbilityId(null);
       setGunDrawn(false);
@@ -243,8 +251,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       renderer
         .loadWorld(world, (p) => setLoading({ step: p.step, fraction: p.fraction }))
         .then(() => {
-          if (rendererRef.current !== renderer) return;
+          if (rendererRef.current !== renderer || worldRef.current !== world) return;
           sceneReadyRef.current = true;
+          if (world.tick === 0) audio.playUi('radio');
           setLoading(null);
           (window as unknown as { __BD_READY?: boolean }).__BD_READY = true;
           if (import.meta.env.DEV) {
@@ -359,7 +368,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           }
         });
     },
-    [],
+    [audio],
   );
 
   // Renderer lifetime + fixed-step simulation loop (PRD 18.3.1)
@@ -374,7 +383,17 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     renderer.mount(el);
     renderer.setShowVisionCones(showCones);
     loadScene(worldRef.current);
-    audio.startMission(mission.weather);
+
+    const pendingEvents = createEventCursor();
+    const playPending = (world: WorldState, delay = 0): void => {
+      const events = pendingEvents(world.events);
+      if (!events) return;
+      const { x, z } = renderer.getCameraTarget();
+      const floor = renderer.getViewMode() === 'auto'
+        ? world.operatives.find(op => op.selected && op.alive && !op.extracted)?.floor ?? 0
+        : renderer.getViewFloor();
+      audio.processSimEvents(events, { x, y: floor * FLOOR_HEIGHT, z, world }, delay);
+    };
 
     const onResize = (): void => renderer.resize();
     window.addEventListener('resize', onResize);
@@ -390,6 +409,9 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       lastTime = now;
       const world = worldRef.current;
 
+      if (world.status === 'active') {
+        audio.setSnapshot(!sceneReadyRef.current || pausedRef.current ? 'paused' : planningRef.current ? 'planning' : 'live');
+      }
       if (sceneReadyRef.current && !pausedRef.current && world.status === 'active') {
         const panSpeed = 22 * dt;
         const held = keysHeldRef.current;
@@ -406,9 +428,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           else if (y > window.innerHeight - m) renderer.panCamera(0, -panSpeed);
         }
 
+        playPending(world);
         accumulator = planningRef.current ? 0 : accumulator + dt;
         let steps = 0;
-        while (accumulator >= SIM_FIXED_DT && steps < 4) {
+        while (accumulator >= SIM_FIXED_DT && steps < 4 && world.status === 'active') {
           const staging = Boolean(world.syncPlan);
           stepWorld(world, SIM_FIXED_DT);
           if (staging && !world.syncPlan) {
@@ -416,8 +439,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             const failure = world.events.find((event) => event.text?.startsWith('SYNC ABORTED'));
             pushToast(failure?.text ?? 'Orders released', failure ? 'red' : 'green');
           }
-          const lead = world.operatives.find((o) => o.selected && o.alive) ?? world.operatives[0];
-          audio.processSimEvents(world.events, lead?.pos ?? mission.insertionPoint.pos);
+          playPending(world, steps * SIM_FIXED_DT);
           for (const ev of world.events) {
             if (ev.type === 'objective' && ev.text?.startsWith('OBJECTIVE COMPLETE')) pushToast('Objective complete', 'green');
             else if (ev.type === 'objective' && (ev.text?.startsWith('NEW OBJECTIVE') || ev.text?.startsWith('OBJECTIVE UNLOCKED'))) pushToast('New orders received', 'ink');
@@ -428,11 +450,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
           accumulator -= SIM_FIXED_DT;
           steps += 1;
         }
-        audio.setAdaptiveMusicState(getHighestAlertState(world));
-
-        if (world.status !== 'active' && !missionEndedRef.current) {
+        if (world.status === 'active') {
+          audio.setAdaptiveMusicState(getHighestAlertState(world));
+        } else if (!missionEndedRef.current) {
           missionEndedRef.current = true;
-          onMissionEnd(computeMissionResult(world), Boolean(world.checkpoint));
+          audio.endMission(world.status === 'victory');
+          onMissionEndRef.current(computeMissionResult(world), Boolean(world.checkpoint));
         }
       } else {
         accumulator = 0;
@@ -455,7 +478,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       rendererRef.current = null;
       (window as unknown as { __BD_READY?: boolean }).__BD_READY = false;
     };
-  }, [mission, squad]);
+  }, [mission, squad, audio, loadScene, pushToast]);
 
   useEffect(() => rendererRef.current?.setQuality(settings.graphicsQuality), [settings.graphicsQuality]);
   useEffect(() => {
@@ -635,7 +658,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     if (accepted) {
       audio.playUi('click');
       setActiveAbilityId(null);
-    } else if (!lead.lastFeedback) pushToast('Order unavailable', 'red');
+    } else {
+      audio.playUi('lock');
+      if (!lead.lastFeedback) pushToast('Order unavailable', 'red');
+    }
     bump();
     return accepted;
   };
@@ -669,7 +695,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     setGunDrawn((g) => !g);
     setActiveAbilityId(null);
     setExamineMode(false);
-    audio.playUi('click');
+    audio.playUi('cloth');
   };
 
   /** Right-click: put the armed weapon, tool or gadget away, like Commandos. */
@@ -691,13 +717,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       setExamineMode(false);
       setSyncMode(true);
     }
-    audio.playUi('click');
+    audio.playUi('type');
   };
 
   const toggleExamine = (): void => {
     setActiveAbilityId(null);
     setGunDrawn(false);
     setExamineMode((value) => !value);
+    audio.playUi('click');
   };
 
   const stopSelected = (): void => {
@@ -722,7 +749,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
   const changeStance = (): void => {
     toggleStanceForSelected(worldRef.current);
-    audio.playUi('click');
+    audio.playUi('cloth');
     bump();
   };
 
@@ -740,8 +767,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     const ability = ABILITIES[abilityId];
     if (!lead || !ability || !Object.hasOwn(lead.abilityCooldowns, abilityId)) return;
     const cooldown = lead.abilityCooldowns[abilityId] ?? 0;
-    if (cooldown > 0) return pushToast(`${ability.name} · ${Math.ceil(cooldown)}s remaining`, 'amber');
+    if (cooldown > 0) {
+      audio.playUi('lock');
+      return pushToast(`${ability.name} · ${Math.ceil(cooldown)}s remaining`, 'amber');
+    }
     if (ability.defaultCharges !== null && (lead.abilityCharges[abilityId] ?? 0) <= 0 && abilityId !== 'deploy_boat') {
+      audio.playUi('lock');
       return pushToast(`${ability.name} · empty`, 'amber');
     }
     setContextMenu(null);
@@ -752,7 +783,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       issueCommand({ type: 'ability', abilityId }, { kind: 'operative', id: lead.id, pos: lead.pos, floor: lead.floor });
     } else {
       setActiveAbilityId((previous) => previous === abilityId ? null : abilityId);
-      audio.playUi('click');
+      audio.playUi('cloth');
     }
   };
 
@@ -985,7 +1016,6 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   }, [contextMenu, showMap, overlayOpen, paused, planning, getSelectedOps, pushToast]);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>): void => {
-    audio.unlock();
     if (pausedRef.current || !sceneReadyRef.current) return;
     if (e.button === 1) {
       e.preventDefault();
@@ -1136,7 +1166,6 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
   const handleContextMenu = (e: React.MouseEvent<HTMLDivElement>): void => {
     e.preventDefault();
-    audio.unlock();
     if (pausedRef.current || !sceneReadyRef.current) return;
     setDragBox(null);
     lastClickRef.current = null;

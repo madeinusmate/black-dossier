@@ -29,7 +29,7 @@ import { cleanEvidence, spawnEvidence } from './evidence';
 import { angleBetweenXZ, angleDiff, CLIMB_HOLD_SEC, dist2D, floorToY, getDoorSegment, pointToSegmentDist, raySegmentIntersectionT, rotateTowards, segmentsIntersect, strideScale, WALK_CYCLE_PER_METRE } from './math';
 import { computeGroupDestinationOffsets, findMultiFloorPath } from './navigation';
 import type { SeededRng } from './rng';
-import { emitFootstep, emitSoundEvent } from './sound';
+import { climbKindAt, emitClimb, emitFootstep, emitSoundEvent } from './sound';
 import { hasLineOfSight } from './vision';
 import type {
   DoorEntity,
@@ -785,14 +785,15 @@ const executeImmediateCommand = (
             if (hasKey) {
               door.state = 'open';
               setOperativeFeedback(op, `Unlocked ${door.name} with captured key`);
-              world.events.push({ type: 'door', pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
+              world.events.push({ type: 'door', doorState: door.state, pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
             } else {
               setOperativeFeedback(op, `${door.name} is LOCKED — needs Engineer lockpick or key`);
+              world.events.push({ type: 'door', doorState: door.state, pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
             }
           }
         } else {
           door.state = door.state === 'open' ? 'closed' : 'open';
-          world.events.push({ type: 'door', pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
+          world.events.push({ type: 'door', doorState: door.state, pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
           setOperativeFeedback(op, `${door.name} ${door.state}`);
         }
       }
@@ -1053,22 +1054,27 @@ export const updateOperatives = (
         ? getDoorSegment(nearbyDoor.x, nearbyDoor.z, nearbyDoor.orientation, nearbyDoor.width) : null;
       if (nearbyDoor && segment && wp.floor === op.floor && segmentsIntersect(op.pos.x, op.pos.z, wp.x, wp.z, segment.x1, segment.z1, segment.x2, segment.z2)) {
         nearbyDoor.state = 'open';
-        world.events.push({ type: 'door', pos: { x: nearbyDoor.x, y: floorToY(nearbyDoor.floor), z: nearbyDoor.z }, floor: nearbyDoor.floor });
+        world.events.push({ type: 'door', doorState: nearbyDoor.state, pos: { x: nearbyDoor.x, y: floorToY(nearbyDoor.floor), z: nearbyDoor.z }, floor: nearbyDoor.floor });
       }
 
       // Stay on the ladder or stair for a beat, then arrive on the other floor.
       if (wp.floor !== op.floor) {
-        if (op.climbTimer <= 0) op.climbTimer = CLIMB_HOLD_SEC;
+        if (op.climbTimer <= 0) {
+          op.climbTimer = CLIMB_HOLD_SEC;
+          emitClimb(world, op.id, 'player', op.pos, op.floor, climbKindAt(world, op.pos.x, op.pos.z, op.floor, wp.floor));
+        }
         op.climbTimer -= dt;
         op.facing = rotateTowards(op.facing, angleBetweenXZ(op.pos.x, op.pos.z, wp.x, wp.z), 8 * dt);
         op.walkCycle += dt * 2.4;
         if (op.climbTimer <= 0) {
           op.climbTimer = 0;
+          const from = op.floor;
           op.floor = wp.floor;
           op.pos.x = wp.x;
           op.pos.y = floorToY(wp.floor);
           op.pos.z = wp.z;
           op.pathIndex += 1;
+          emitClimb(world, op.id, 'player', op.pos, op.floor, climbKindAt(world, op.pos.x, op.pos.z, from, op.floor));
         }
       } else {
         const dx = wp.x - op.pos.x;

@@ -233,6 +233,7 @@ const fireTriggerActions = (world: WorldState, triggerIdx: number): void => {
             text: 'WARNING: Enemy garrison reinforcements have entered the perimeter!',
             priority: 'alert',
           });
+          world.events.push({ type: 'radio' });
         }
         break;
       }
@@ -241,7 +242,7 @@ const fireTriggerActions = (world: WorldState, triggerIdx: number): void => {
           const door = world.doors.find((d) => d.id === id);
           if (!door || door.state === act.state) continue;
           door.state = act.state;
-          world.events.push({ type: 'door', pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
+          world.events.push({ type: 'door', doorState: door.state, pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
         }
         break;
       }
