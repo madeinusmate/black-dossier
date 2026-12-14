@@ -1,5 +1,5 @@
 import { getFloorZoneAt } from './collision';
-import { clamp, dist2D, floorToY, getDoorSegment, segmentsIntersect } from './math';
+import { clamp, dist2D, floorToY, getDoorSegment, pointInRect, segmentsIntersect } from './math';
 import { wallsNear } from './spatial';
 import type { SeededRng } from './rng';
 import type {
@@ -30,6 +30,20 @@ export const emitSoundEvent = (
   intensity = 1.0,
   note?: string,
 ): SoundEvent => {
+  const masks = world.missionDef.clock?.soundMasks;
+  if (masks && maxRadius > 0) {
+    for (const mask of masks) {
+      if (!mask.categories.includes(category) || mask.floor !== floor) continue;
+      if (world.simTimeSec < mask.fromSec) continue;
+      const span = mask.untilSec - mask.fromSec;
+      const phase = mask.periodSec && mask.periodSec > 0 ? (world.simTimeSec - mask.fromSec) % mask.periodSec : world.simTimeSec - mask.fromSec;
+      if (phase > span) continue;
+      if (pointInRect(pos.x, pos.z, mask.x, mask.z, mask.w, mask.d)) {
+        maxRadius = 0;
+        break;
+      }
+    }
+  }
   const id = `snd_${world.nextEntitySeq++}`;
   const event: SoundEvent = {
     id,
@@ -63,7 +77,7 @@ export const footstepHearing = (surface: SurfaceType, running: boolean): { radiu
     return running ? { radius: 11, intensity: 0.92 } : { radius: 5.4, intensity: 0.64 };
   }
   if (surface === 'wood' || surface === 'interior') return running ? { radius: 9.5, intensity: 0.84 } : { radius: 4.4, intensity: 0.58 };
-  if (surface === 'water') return running ? { radius: 12, intensity: 0.95 } : { radius: 7, intensity: 0.7 };
+  if (surface === 'water' || surface === 'wade') return running ? { radius: 12, intensity: 0.95 } : { radius: 7, intensity: 0.7 };
   if (surface === 'snow') return running ? { radius: 7.2, intensity: 0.7 } : { radius: 2.6, intensity: 0.4 };
   if (surface === 'dirt') return running ? { radius: 8.2, intensity: 0.78 } : { radius: 3.4, intensity: 0.46 };
   return running ? { radius: 9, intensity: 0.85 } : { radius: 3.8, intensity: 0.48 };

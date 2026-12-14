@@ -66,7 +66,7 @@ const cellCenterX = (gx: number): number => gx * NAV_CELL_SIZE + NAV_CELL_SIZE *
 const cellCenterZ = (gz: number): number => gz * NAV_CELL_SIZE + NAV_CELL_SIZE * 0.5;
 
 const getStaticLayer = (world: WorldState, floor: FloorId, canSwim: boolean, waterOnly = false): StaticNavLayer => {
-  const signature = world.walls.map((w) => w.id).join('|');
+  const signature = `${world.navEpoch}|${world.walls.map((w) => w.id).join('|')}`;
   let entry = navCache.get(world);
   if (!entry || entry.signature !== signature) {
     entry = { signature, layers: new Map() };

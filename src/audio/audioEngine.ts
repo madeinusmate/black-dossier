@@ -32,6 +32,9 @@ const DETAILS: Record<WeatherType, [Foley, Foley]> = {
   clear_night: ['owl', 'thunder'],
   harbour_mist: ['horn', 'buoy'],
   arctic_snow: ['gust', 'strain'],
+  lagoon_night: ['horn', 'buoy'],
+  overcast_day: ['gust', 'strain'],
+  desert_night: ['gust', 'strain'],
 };
 
 export function createTacticalAudioEngine(initial: AudioSettings): TacticalAudioEngine {

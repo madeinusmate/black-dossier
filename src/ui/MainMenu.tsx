@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { UiSound } from '../audio/audioEngine';
 import { CAMPAIGN_MISSIONS } from '../missions';
-import { UNLOCKED_MISSION_INDEX, type CampaignSaveData } from '../persistence/saveStore';
+import { UNLOCKED_MISSION_INDEX, type CampaignSaveData, type MissionRecord } from '../persistence/saveStore';
 import { artUrl, assetUrl } from '../render/assets';
 import type { CapabilityReport } from '../render/capability';
 import type { MissionDefinition } from '../sim/types';
@@ -21,8 +21,16 @@ interface MainMenuProps {
   initialView?: 'root' | 'campaign';
 }
 
-const DOSSIER_TILTS = [-1.6, 1.1, -0.8];
-const PHOTO_TILTS = [1.4, -1.2, 0.8];
+const DOSSIER_TILTS = [-1.6, 1.1, -0.8, 0.7, -1.2, 1.4];
+const PHOTO_TILTS = [1.4, -1.2, 0.8, -0.6, 1.1, -1.5];
+
+const CHAPTER_ORDER = [
+  { id: 'ch_open', title: 'I · The Open City' },
+  { id: 'ch_listening', title: 'II · The Listening Year' },
+  { id: 'ch_closure', title: 'III · The Closure' },
+  { id: 'ch_hot', title: 'IV · The Hot Years' },
+  { id: 'ch_flood', title: 'V · The Flood' },
+];
 
 const MenuCard: React.FC<{
   label: string;
@@ -47,6 +55,56 @@ const MenuCard: React.FC<{
     </div>
   </button>
 );
+
+const DossierButton: React.FC<{
+  mission: MissionDefinition;
+  missionIndex: number;
+  unlocked: boolean;
+  record: MissionRecord | undefined;
+  onSelect: () => void;
+  onHover: () => void;
+}> = ({ mission, missionIndex, unlocked, record, onSelect, onHover }) => {
+  const status = !unlocked ? 'Sealed' : record?.completed ? 'Completed' : 'Ready';
+  const tilt = DOSSIER_TILTS[missionIndex % DOSSIER_TILTS.length] ?? 0;
+  const photoTilt = PHOTO_TILTS[missionIndex % PHOTO_TILTS.length] ?? 0;
+  const tab = `DOSSIER ${String(mission.index).padStart(2, '0')} · ${mission.year}`;
+  return (
+    <button
+      type="button"
+      disabled={!unlocked}
+      data-tab={tab}
+      className={`bd-folder desk-dossier bd-fade-up${record?.completed ? ' is-complete' : unlocked ? ' is-ready' : ' is-sealed'}`}
+      style={{ '--tilt': `${tilt}deg`, animationDelay: `${missionIndex * 70}ms` } as React.CSSProperties}
+      onMouseEnter={() => unlocked && onHover()}
+      onClick={onSelect}
+    >
+      <div className="bd-photo desk-dossier-photo" style={{ '--photo-tilt': `${photoTilt}deg` } as React.CSSProperties}>
+        <span className="bd-clip" />
+        <img src={assetUrl(mission.art.illustration)} alt="" draggable={false} />
+      </div>
+      <div className="bd-type desk-dossier-code">{mission.codeName}</div>
+      <div className="bd-stencil-alt desk-dossier-title">{mission.title}</div>
+      <div className="bd-type desk-dossier-place">{mission.location}</div>
+      <div className="desk-dossier-foot">
+        {record?.completed ? (
+          <div className="bd-type desk-dossier-record">
+            <MedalIcon tier={record.bestMedal} size={32} />
+            <div>
+              Best {record.bestScore} pts
+              <br />
+              {formatFiledTime(record.bestTimeSec)}
+            </div>
+          </div>
+        ) : (
+          <div className="bd-type desk-dossier-pending">{unlocked ? 'Open for deployment' : 'Sealed until earlier files are cleared'}</div>
+        )}
+        <span className={`bd-stamp desk-stamp-clear desk-dossier-stamp${record?.completed ? ' green' : unlocked ? ' desk-stamp-ready' : ''}`}>
+          {status}
+        </span>
+      </div>
+    </button>
+  );
+};
 
 const formatFiledTime = (totalSeconds: number): string => {
   const minutes = Math.floor(totalSeconds / 60);
@@ -152,57 +210,38 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         <div className="desk-ops bd-fade-up">
           <div className="desk-ops-head">
             <div className="bd-stencil desk-ops-title">Operations on file</div>
-            <div className="bd-type desk-ops-note">All three operations are open. Finished files stay available for replay.</div>
+            <div className="bd-type desk-ops-note">
+              All {CAMPAIGN_MISSIONS.length} operations are open. Finished files stay available for replay.
+            </div>
           </div>
-          <div className="desk-ops-row" role="group" aria-label="Operations on file">
-            {CAMPAIGN_MISSIONS.map((mission, missionIndex) => {
-              const unlocked = mission.index <= Math.max(save.unlockedMissionIndex, UNLOCKED_MISSION_INDEX);
-              const record = save.missionRecords[mission.id];
-              const status = !unlocked ? 'Sealed' : record?.completed ? 'Completed' : 'Ready';
-              const tilt = DOSSIER_TILTS[missionIndex % DOSSIER_TILTS.length] ?? 0;
-              const photoTilt = PHOTO_TILTS[missionIndex % PHOTO_TILTS.length] ?? 0;
-              return (
-                <button
-                  key={mission.id}
-                  type="button"
-                  disabled={!unlocked}
-                  data-tab={`DOSSIER 0${mission.index} · ${mission.year}`}
-                  className={`bd-folder desk-dossier bd-fade-up${record?.completed ? ' is-complete' : unlocked ? ' is-ready' : ' is-sealed'}`}
-                  style={{ '--tilt': `${tilt}deg`, animationDelay: `${missionIndex * 90}ms` } as React.CSSProperties}
-                  onMouseEnter={() => unlocked && sound('paper')}
-                  onClick={() => {
-                    sound('stamp');
-                    onSelectMission(mission);
-                  }}
-                >
-                  <div className="bd-photo desk-dossier-photo" style={{ '--photo-tilt': `${photoTilt}deg` } as React.CSSProperties}>
-                    <span className="bd-clip" />
-                    <img src={assetUrl(mission.art.illustration)} alt="" draggable={false} />
-                  </div>
-                  <div className="bd-type desk-dossier-code">{mission.codeName}</div>
-                  <div className="bd-stencil-alt desk-dossier-title">{mission.title}</div>
-                  <div className="bd-type desk-dossier-place">{mission.location}</div>
-                  <div className="desk-dossier-foot">
-                    {record?.completed ? (
-                      <div className="bd-type desk-dossier-record">
-                        <MedalIcon tier={record.bestMedal} size={32} />
-                        <div>
-                          Best {record.bestScore} pts
-                          <br />
-                          {formatFiledTime(record.bestTimeSec)}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="bd-type desk-dossier-pending">{unlocked ? 'Open for deployment' : 'Sealed until earlier files are cleared'}</div>
-                    )}
-                    <span className={`bd-stamp desk-stamp-clear desk-dossier-stamp${record?.completed ? ' green' : unlocked ? ' desk-stamp-ready' : ''}`}>
-                      {status}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {CHAPTER_ORDER.map((chapter) => {
+            const missions = CAMPAIGN_MISSIONS.filter((mission) => mission.chapterId === chapter.id);
+            if (missions.length === 0) return null;
+            return (
+              <section key={chapter.id} className="desk-chapter" aria-label={chapter.title}>
+                <div className="bd-stencil-alt desk-chapter-title">{chapter.title}</div>
+                <div className="desk-ops-row" role="group" aria-label={chapter.title}>
+                  {missions.map((mission) => {
+                    const missionIndex = CAMPAIGN_MISSIONS.indexOf(mission);
+                    return (
+                      <DossierButton
+                        key={mission.id}
+                        mission={mission}
+                        missionIndex={missionIndex}
+                        unlocked={mission.index <= Math.max(save.unlockedMissionIndex, UNLOCKED_MISSION_INDEX)}
+                        record={save.missionRecords[mission.id]}
+                        onSelect={() => {
+                          sound('stamp');
+                          onSelectMission(mission);
+                        }}
+                        onHover={() => sound('paper')}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
           <button type="button" className="bd-btn desk-back" onClick={() => { sound('paper'); setView('root'); }}>
             Back to the desk
           </button>

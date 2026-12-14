@@ -1043,7 +1043,8 @@ export const updateOperatives = (
       const speedBase = running ? profile.runSpeed : profile.walkSpeed;
       const stanceMult = op.stance === 'prone' ? 0.42 : 1.0;
       const carryMult = op.carryingBodyId ? profile.carrySpeedMultiplier : 1.0;
-      const waterMult = op.inWater ? 0.65 : 1.0;
+      const underfoot = getFloorZoneAt(world, op.pos.x, op.pos.z, op.floor);
+      const waterMult = op.inWater || underfoot?.surface === 'wade' ? 0.72 : 1.0;
       // A truck keeps rolling, slower than a man on foot.
       const driveMult = driving ? 0.78 : 1;
       const speed = speedBase * stanceMult * carryMult * waterMult * driveMult;

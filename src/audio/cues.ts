@@ -52,13 +52,13 @@ export const UI_SOUNDS = {
 
 const FOOTSTEPS: Record<SurfaceType, Foley> = {
   asphalt: 'stone', cobble: 'stone', concrete: 'stone', wood: 'plank', interior: 'plank',
-  grass: 'grass', dirt: 'dirt', roof: 'metal', metal: 'metal', water: 'water', snow: 'snow', ice: 'ice',
+  grass: 'grass', dirt: 'dirt', roof: 'metal', metal: 'metal', water: 'water', wade: 'water', snow: 'snow', ice: 'ice',
 };
 
 const STRIKE: Partial<Record<SurfaceType, Foley>> = {
   asphalt: 'strikeStone', cobble: 'strikeStone', concrete: 'strikeStone', roof: 'strikeMetal',
   wood: 'strikeWood', interior: 'strikeWood', metal: 'strikeMetal',
-  grass: 'strikeSoft', dirt: 'strikeSoft', snow: 'strikeSnow', ice: 'strikeSnow', water: 'strikeWater',
+  grass: 'strikeSoft', dirt: 'strikeSoft', snow: 'strikeSnow', ice: 'strikeSnow', water: 'strikeWater', wade: 'strikeWater',
 };
 
 /** Bolt-actions get a separate action tick. Suppressed bolts stay quiet and close. */

@@ -122,6 +122,7 @@ const surfaceSlot = (surface: SurfaceType, isBuilding: boolean, isConcreteBlock:
     case 'interior':
       return isBuilding && isConcreteBlock ? 'planks' : 'stone';
     case 'water':
+    case 'wade':
       return 'dirt';
     default:
       return 'stone';
@@ -393,7 +394,7 @@ export const bakeTerrainMaps = (world: WorldState, quality: 'low' | 'medium' | '
     const [fx, fz] = toPx(120, originZ);
     s2.fillStyle = 'rgb(0,255,0)';
     s2.fillRect(fx, fz, cw - fx, ch);
-  } else if (m.weather === 'harbour_mist') {
+  } else if (m.weather === 'harbour_mist' || m.weather === 'lagoon_night') {
     // Kowloon cobblestone/granite waterfront continues seamlessly off the east edge (no green cliff seam at x=168!)
     const [ex, ez] = toPx(m.mapWidth - 4, -8);
     s1.save();

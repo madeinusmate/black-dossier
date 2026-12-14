@@ -128,6 +128,8 @@ export const createWorldFromMission = (
     missionDef: mission,
     tick: 0,
     simTimeSec: 0,
+    firedBeatIds: [],
+    navEpoch: 0,
     rngState: seed >>> 0,
     status: 'active',
     failureReason: null,
@@ -252,6 +254,8 @@ export const createCheckpoint = (world: WorldState, label: string): CheckpointSn
   const payload = {
     tick: world.tick,
     simTimeSec: world.simTimeSec,
+    firedBeatIds: world.firedBeatIds,
+    navEpoch: world.navEpoch,
     rngState: world.rngState,
     status: world.status,
     failureReason: world.failureReason,
@@ -296,6 +300,8 @@ export const restoreCheckpoint = (world: WorldState): boolean => {
     const parsed = JSON.parse(world.checkpoint.data) as Partial<WorldState>;
     world.tick = parsed.tick ?? 0;
     world.simTimeSec = parsed.simTimeSec ?? 0;
+    world.firedBeatIds = parsed.firedBeatIds ?? [];
+    world.navEpoch = (parsed.navEpoch ?? 0) + 1;
     world.rngState = parsed.rngState ?? 195205;
     world.status = 'active';
     world.failureReason = null;

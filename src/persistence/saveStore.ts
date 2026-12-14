@@ -4,8 +4,8 @@ import type { PixelArtMode } from '../render/pixelPipeline';
 import type { MedalTier, MissionResult } from '../sim/types';
 
 export const SAVE_SCHEMA_VERSION = 1;
-/** Every operation on file is open from the start. */
-export const UNLOCKED_MISSION_INDEX = 3;
+/** Every operation on file is open from the start, through Bornholmer. */
+export const UNLOCKED_MISSION_INDEX = 13;
 const DB_NAME = 'black_dossier_campaign_db';
 const STORE_NAME = 'campaign_state';
 const RECORD_KEY = 'primary_save';
@@ -40,7 +40,7 @@ export interface MissionRecord {
 export interface CampaignSaveData {
   schemaVersion: number;
   updatedAt: number;
-  unlockedMissionIndex: number; // 1..3
+  unlockedMissionIndex: number;
   missionRecords: Record<string, MissionRecord>;
   unlockedArchiveIds: string[];
   settings: UserSettings;
@@ -237,7 +237,7 @@ export const applyMissionResultToSave = (
   };
 
   const nextUnlock = result.success
-    ? Math.max(save.unlockedMissionIndex, Math.min(3, missionIndex + 1))
+    ? Math.max(save.unlockedMissionIndex, Math.min(UNLOCKED_MISSION_INDEX, missionIndex + 1))
     : save.unlockedMissionIndex;
 
   const unlockedArchives = result.success

@@ -39,7 +39,7 @@ export const createTerrainMaterial = (
   details.anisotropy = Math.min(4, anisotropy);
 
   const snowy = weather === 'arctic_snow';
-  const harbour = weather === 'harbour_mist';
+  const harbour = weather === 'harbour_mist' || weather === 'lagoon_night';
 
   const tBase = lib.texture(snowy ? 'snow' : 'grass');
   const tStone = lib.texture('concrete');

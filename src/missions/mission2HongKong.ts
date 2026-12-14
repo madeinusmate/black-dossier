@@ -64,10 +64,12 @@ const SHELTER_MOLE_POLY: Array<[number, number]> = [
 export const MISSION_2_HONG_KONG: MissionDefinition = {
   schemaVersion: 1,
   id: 'm2_hong_kong_1956',
-  index: 2,
+  index: 4,
   codeName: 'OPERATION JADE HARBOUR',
   title: 'Hong Kong — 1956',
   year: '1956',
+  chapterId: 'ch_listening',
+  chapterTitle: 'II · The Listening Year',
   location: 'Victoria Harbour & Kowloon Wharf, Hong Kong',
   opposition: 'Foreign intelligence syndicate',
   weather: 'harbour_mist',

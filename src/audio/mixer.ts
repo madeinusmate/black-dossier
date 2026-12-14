@@ -209,8 +209,10 @@ export function createMixer(context: AudioContext, initial: AudioSettings) {
       fadeOut(bed.source, bed.gain, 1.2);
       bed = undefined;
     }
-    const openTrim = !weather || ending ? .2 : weather === 'arctic_snow' ? .62 : weather === 'harbour_mist' ? 1.12 : .94;
-    const tightTrim = !weather || ending ? .2 : weather === 'harbour_mist' ? .7 : weather === 'arctic_snow' ? .78 : .88;
+    const wet = weather === 'harbour_mist' || weather === 'lagoon_night';
+    const dry = weather === 'arctic_snow' || weather === 'desert_night';
+    const openTrim = !weather || ending ? .2 : dry ? .62 : wet ? 1.12 : .94;
+    const tightTrim = !weather || ending ? .2 : wet ? .7 : dry ? .78 : .88;
     openIn.gain.setTargetAtTime(openTrim, now, .16);
     tightIn.gain.setTargetAtTime(tightTrim, now, .16);
     if (!weather) return;

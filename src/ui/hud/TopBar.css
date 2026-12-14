@@ -544,6 +544,18 @@
   min-width: 0;
 }
 
+.tb-date {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  color: #c4b48a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 168px;
+}
+
 .tb-time {
   font-family: var(--font-mono);
   font-size: 13px;
