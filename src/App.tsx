@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertOctagon } from 'lucide-react';
-import { createTacticalAudioEngine, type TacticalAudioEngine } from './audio/audioEngine';
+import { createTacticalAudioEngine, musicIsOn, withMusicToggled, type TacticalAudioEngine } from './audio/audioEngine';
 import { CAMPAIGN_MISSIONS } from './missions';
 import {
   applyMissionResultToSave,
@@ -154,6 +154,10 @@ export const App: React.FC = () => {
     persistSave({ ...save, settings: nextSettings });
   };
 
+  const handleToggleMusic = (): void => {
+    handleSettingsChange({ ...save.settings, audio: withMusicToggled(save.settings.audio) });
+  };
+
   const handleResetSave = (): void => {
     resetCampaignSave(capabilities.recommendedQuality).then((clean) => {
       setSave(clean);
@@ -227,6 +231,8 @@ export const App: React.FC = () => {
           onOpenArchive={() => setShowArchive(true)}
           onOpenSettings={() => setShowSettings(true)}
           onOpenCampaignSummary={() => setShowCampaignSummary(true)}
+          musicOn={musicIsOn(save.settings.audio)}
+          onToggleMusic={handleToggleMusic}
           initialView={menuView}
           onUiSound={(kind) => audioRef.current?.playUi(kind)}
         />

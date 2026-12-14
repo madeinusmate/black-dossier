@@ -183,7 +183,7 @@ describe('mixer settings persistence', () => {
   it('keeps the schema and adds independent mixer defaults', () => {
     expect(SAVE_SCHEMA_VERSION).toBe(1);
     expect(defaults).toEqual({
-      muted: false, masterVolume: 0.75, musicVolume: 0.6, sfxVolume: 0.85, ambienceVolume: 0.8, uiVolume: 0.75,
+      muted: false, masterVolume: 0.75, musicVolume: 0.6, musicEnabled: true, sfxVolume: 0.85, ambienceVolume: 0.8, uiVolume: 0.75,
     });
   });
 
@@ -200,14 +200,19 @@ describe('mixer settings persistence', () => {
 
   it('round-trips distinct levels with the rest of the settings', () => {
     const save = createDefaultSaveData('low');
-    save.settings.audio = { muted: true, masterVolume: .15, musicVolume: .25, sfxVolume: .35, ambienceVolume: .45, uiVolume: .55 };
+    save.settings.audio = { muted: true, masterVolume: .15, musicVolume: .25, musicEnabled: true, sfxVolume: .35, ambienceVolume: .45, uiVolume: .55 };
     const result = validateAndMigrateSaveData(JSON.parse(JSON.stringify(save)));
     expect(result).toMatchObject({ recovered: false, migratedFrom: null, data: { schemaVersion: 1, settings: save.settings } });
   });
 
+  it('keeps a silenced music bus without wiping the level', () => {
+    expect(load({ musicVolume: 0.4, musicEnabled: false })).toMatchObject({ musicVolume: 0.4, musicEnabled: false });
+    expect(load({ musicVolume: 0.4 })).toMatchObject({ musicEnabled: true });
+  });
+
   it('clamps finite values and ignores invalid ones', () => {
     expect(load({ masterVolume: 1.5, musicVolume: -.25, sfxVolume: 2, uiVolume: -.001 })).toEqual({
-      muted: false, masterVolume: 1, musicVolume: 0, sfxVolume: 1, ambienceVolume: 1, uiVolume: 0,
+      muted: false, masterVolume: 1, musicVolume: 0, musicEnabled: true, sfxVolume: 1, ambienceVolume: 1, uiVolume: 0,
     });
     expect(load({ masterVolume: NaN, musicVolume: Infinity, sfxVolume: -Infinity, ambienceVolume: NaN, uiVolume: '0.2' })).toEqual(defaults);
     expect(load({})).toEqual(defaults);
