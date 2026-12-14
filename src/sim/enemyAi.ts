@@ -8,15 +8,16 @@ import { fireEnemyWeaponAtOperative } from './combat';
 import { angleBetweenXZ, angleDiff, CLIMB_HOLD_SEC, clamp, dist2D, floorToY, rotateTowards, strideScale, WALK_CYCLE_PER_METRE } from './math';
 import { findMultiFloorPath, navCellCount } from './navigation';
 import type { SeededRng } from './rng';
-import { emitFootstep, emitSoundEvent, getBestSoundForEnemy } from './sound';
+import { climbKindAt, emitClimb, emitFootstep, emitSoundEvent, getBestSoundForEnemy } from './sound';
 import { evaluateEnemyVisionOfOperative, hasLineOfSight } from './vision';
-import type {
-  AlertState,
-  EnemyState,
-  FloorId,
-  OperativeState,
-  Vec3,
-  WorldState,
+import {
+  FLOOR_HEIGHT,
+  type AlertState,
+  type EnemyState,
+  type FloorId,
+  type OperativeState,
+  type Vec3,
+  type WorldState,
 } from './types';
 
 const setAlertState = (
@@ -165,20 +166,31 @@ const moveEnemyAlongPath = (
   const nearDoor = findBlockingDoorNear(world, enemy.pos.x, enemy.pos.z, enemy.floor, 1.3);
   if (nearDoor && nearDoor.state === 'closed') {
     nearDoor.state = 'open';
+    world.events.push({
+      type: 'door',
+      doorState: nearDoor.state,
+      pos: { x: nearDoor.x, y: floorToY(nearDoor.floor), z: nearDoor.z },
+      floor: nearDoor.floor,
+    });
   }
 
   if (wp.floor !== enemy.floor) {
-    if (enemy.climbTimer <= 0) enemy.climbTimer = CLIMB_HOLD_SEC;
+    if (enemy.climbTimer <= 0) {
+      enemy.climbTimer = CLIMB_HOLD_SEC;
+      emitClimb(world, enemy.id, 'enemy', enemy.pos, enemy.floor, climbKindAt(world, enemy.pos.x, enemy.pos.z, enemy.floor, wp.floor));
+    }
     enemy.climbTimer -= dt;
     enemy.facing = rotateTowards(enemy.facing, angleBetweenXZ(enemy.pos.x, enemy.pos.z, wp.x, wp.z), 8 * dt);
     enemy.walkCycle += dt * 2.4;
     if (enemy.climbTimer > 0) return false;
     enemy.climbTimer = 0;
+    const from = enemy.floor;
     enemy.floor = wp.floor;
     enemy.pos.x = wp.x;
     enemy.pos.y = floorToY(wp.floor);
     enemy.pos.z = wp.z;
     enemy.pathIndex += 1;
+    emitClimb(world, enemy.id, 'enemy', enemy.pos, enemy.floor, climbKindAt(world, enemy.pos.x, enemy.pos.z, from, enemy.floor));
     return false;
   }
 
@@ -302,13 +314,28 @@ export const updateEnemyAI = (
 ): void => {
   // Update facility alarm & radio jammer timers
   if (world.alarmTimer > 0) {
+    const before = world.alarmTimer;
     world.alarmTimer = Math.max(0, world.alarmTimer - dt);
-    if (world.alarmTimer === 0) {
-      world.facilityAlarm = false;
+    if (world.alarmTimer === 0) world.facilityAlarm = false;
+    else if (before < 54 && Math.floor(before / 6) !== Math.floor(world.alarmTimer / 6)) {
+      const panel = world.interactables.find((item) => item.type === 'alarm_panel');
+      world.events.push({
+        type: 'sound',
+        category: 'alarm',
+        text: 'siren',
+        pos: panel?.pos ?? { x: world.missionDef.mapWidth / 2, y: 0, z: world.missionDef.mapDepth / 2 },
+        floor: panel?.floor ?? 0,
+      });
     }
   }
   if (world.radioJammedTimer > 0) {
+    const before = world.radioJammedTimer;
     world.radioJammedTimer = Math.max(0, world.radioJammedTimer - dt);
+    const center = world.radioJamCenter;
+    if (center && world.radioJammedTimer > 0 && before < 24 && Math.floor(before / 5) !== Math.floor(world.radioJammedTimer / 5)) {
+      const floor = Math.max(0, Math.min(2, Math.round(center.y / FLOOR_HEIGHT))) as FloorId;
+      world.events.push({ type: 'sound', text: 'jam', pos: center, floor });
+    }
   }
 
   for (let i = 0; i < world.enemies.length; i++) {

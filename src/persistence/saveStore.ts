@@ -59,7 +59,10 @@ export const createDefaultSettings = (recommendedQuality: GraphicsQuality = 'hig
     muted: false,
     masterVolume: 0.75,
     musicVolume: 0.6,
+    musicEnabled: true,
     sfxVolume: 0.85,
+    ambienceVolume: 0.8,
+    uiVolume: 0.75,
   },
   graphicsQuality: recommendedQuality,
   pixelArt: 'classic',
@@ -77,6 +80,22 @@ export const createDefaultSaveData = (recommendedQuality: GraphicsQuality = 'hig
   settings: createDefaultSettings(recommendedQuality),
 });
 
+const readUnitVolume = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : null;
+
+const readAudio = (raw: Partial<AudioSettings>, defaults: AudioSettings): AudioSettings => {
+  const effects = readUnitVolume(raw.sfxVolume);
+  return {
+    muted: Boolean(raw.muted ?? defaults.muted),
+    masterVolume: readUnitVolume(raw.masterVolume) ?? defaults.masterVolume,
+    musicVolume: readUnitVolume(raw.musicVolume) ?? defaults.musicVolume,
+    musicEnabled: typeof raw.musicEnabled === 'boolean' ? raw.musicEnabled : defaults.musicEnabled,
+    sfxVolume: effects ?? defaults.sfxVolume,
+    ambienceVolume: readUnitVolume(raw.ambienceVolume) ?? effects ?? defaults.ambienceVolume,
+    uiVolume: readUnitVolume(raw.uiVolume) ?? effects ?? defaults.uiVolume,
+  };
+};
+
 export const validateAndMigrateSaveData = (
   raw: unknown,
   recommendedQuality: GraphicsQuality = 'high',
@@ -88,12 +107,15 @@ export const validateAndMigrateSaveData = (
 
   const obj = raw as Record<string, unknown>;
   const version = typeof obj.schemaVersion === 'number' ? obj.schemaVersion : 0;
+  const rawSettings = (obj.settings ?? {}) as Partial<UserSettings>;
+  const audio = readAudio(rawSettings.audio ?? {}, defaults.settings.audio);
 
   if (version <= 0 || version > SAVE_SCHEMA_VERSION) {
     // Migrate legacy v0 if missionRecords exist, otherwise safe recovery
     if (version === 0 && obj.missionRecords && typeof obj.missionRecords === 'object') {
       const migrated: CampaignSaveData = {
         ...defaults,
+        settings: { ...defaults.settings, audio },
         unlockedMissionIndex: UNLOCKED_MISSION_INDEX,
         missionRecords: obj.missionRecords as Record<string, MissionRecord>,
         unlockedArchiveIds: Array.isArray(obj.unlockedArchiveIds)
@@ -129,9 +151,6 @@ export const validateAndMigrateSaveData = (
     }
   }
 
-  const rawSettings = (obj.settings ?? {}) as Partial<UserSettings>;
-  const rawAudio = (rawSettings.audio ?? {}) as Partial<AudioSettings>;
-
   const merged: CampaignSaveData = {
     schemaVersion: SAVE_SCHEMA_VERSION,
     updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
@@ -146,21 +165,7 @@ export const validateAndMigrateSaveData = (
         )
       : defaults.unlockedArchiveIds,
     settings: {
-      audio: {
-        muted: Boolean(rawAudio.muted ?? defaults.settings.audio.muted),
-        masterVolume:
-          typeof rawAudio.masterVolume === 'number'
-            ? rawAudio.masterVolume
-            : defaults.settings.audio.masterVolume,
-        musicVolume:
-          typeof rawAudio.musicVolume === 'number'
-            ? rawAudio.musicVolume
-            : defaults.settings.audio.musicVolume,
-        sfxVolume:
-          typeof rawAudio.sfxVolume === 'number'
-            ? rawAudio.sfxVolume
-            : defaults.settings.audio.sfxVolume,
-      },
+      audio,
       graphicsQuality:
         rawSettings.graphicsQuality === 'low' ||
         rawSettings.graphicsQuality === 'medium' ||

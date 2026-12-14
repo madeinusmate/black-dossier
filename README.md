@@ -52,6 +52,8 @@ The simulation is strict on purpose.
 
 Finish every primary objective, then extract the people who are still alive. Optional objectives, time, casualties, evidence, and intelligence decide the medal. Checkpoints are written at insertion and after each primary objective.
 
+Sound starts on the first click or keypress. Headphones help locate footsteps relative to the camera. Closed doors, walls and floors muffle the field mix. Planning softens the scene without muting orders. Options has separate controls for music, field effects, ambience and interface sounds, plus master volume and mute. None of these settings change what guards hear.
+
 ## The campaign
 
 Missions are played in order. The places are real. The operations, syndicates, and named people are fiction, and the game says so in each briefing.
@@ -147,6 +149,12 @@ pnpm typecheck     # tsc --noEmit
 
 Mission content is data. A new map is a `MissionDefinition`: zones, walls, patrols, and objectives. Geometry is validated when the tests load the campaign.
 
+### Sound design
+
+All playback uses local files in `public/assets/audio`. There are no runtime ElevenLabs requests, keys or voice lines. `src/audio/cues.ts` maps simulation events to spatial effects. `src/audio/mixer.ts` keeps three 72-second, 80 BPM score layers in sync, crossfades them by threat level and ducks the score for radio, alarms, impacts and musical cues. Each mission has a separate looping stereo soundscape with occasional off-centre details.
+
+The shipped files are ready to play. To re-cut effects or ambience, run `python3 scripts/build_sound_bank.py` with NumPy, SciPy, SoundFile (MP3 support), curl and FFmpeg (libmp3lame). This build-only connector downloads source recordings from the ElevenLabs public library into the ignored `scripts/previews/elevenlabs` cache. It writes `foley.mp3`, its matching `src/audio/regions.json` timing index and three weather loops. Keep the index and sprite together. The score and five musical cues are separate renders.
+
 ## Contributing
 
 Issues and pull requests are welcome.
@@ -170,9 +178,13 @@ The game code, original art, and mission content in this repository are released
 
 Copyright (c) 2026 Stefano Cantù
 
-Fonts and libraries below stay under their own licenses. The MIT grant does not replace those terms.
+Third-party audio, fonts and libraries stay under their own terms. The MIT grant does not replace those terms.
 
 ## Third-party notices
+
+Sound effects and soundscapes: [ElevenLabs · elevenlabs.io](https://elevenlabs.io/sound-effects), edited and layered for Black Dossier. The source list is in `scripts/build_sound_bank.py`. Check the [ElevenLabs usage terms](https://help.elevenlabs.io/hc/en-us/articles/13313564601361-Can-I-publish-the-content-I-generate-on-the-platform) before commercial release; the game does not establish commercial clearance for those recordings.
+
+The original score uses [VS Chamber Orchestra 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/SFZ) instrument samples by Sam Gossner and Simon Dalzell, with sample editing by Elan Hickler (CC0).
 
 Type is loaded from Google Fonts. The font files are not in this repository.
 

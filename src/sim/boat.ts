@@ -1,7 +1,7 @@
 import { getFloorZoneAt, isPointWalkableOnFloor } from './collision';
 import { angleBetweenXZ, dist2D, floorToY } from './math';
 import { findMultiFloorPath } from './navigation';
-import type { FloorId, OperativeState, PathNode, Vec3, VehicleEntity, WorldState } from './types';
+import type { FloorId, OperativeState, PathNode, SimEvent, Vec3, VehicleEntity, WorldState } from './types';
 
 /** Commandos rebreather: one minute submerged, then he has to leave the water. */
 export const DIVE_OXYGEN_SEC = 60;
@@ -31,10 +31,10 @@ const SEATS: Array<[number, number]> = [
   [-0.02, 0],
 ];
 
-const tell = (world: WorldState, op: OperativeState, text: string): void => {
+const tell = (world: WorldState, op: OperativeState, text: string, boatAction?: SimEvent['boatAction']): void => {
   op.lastFeedback = text;
   op.feedbackTimer = 3.2;
-  world.events.push({ type: 'feedback', entityId: op.id, text: `${op.codename}: ${text}` });
+  world.events.push({ type: 'feedback', entityId: op.id, pos: op.pos, floor: op.floor, boatAction, text: `${op.codename}: ${text}` });
 };
 
 const isWaterPoint = (world: WorldState, x: number, z: number): boolean => {
@@ -226,7 +226,7 @@ export const launchInflatableBoat = (world: WorldState, op: OperativeState, clic
     disembarkPos: null,
   };
   world.vehicles.push(boat);
-  tell(world, op, 'Inflatable boat launched. Anyone can board it.');
+  tell(world, op, 'Inflatable boat launched. Anyone can board it.', 'launch');
   return true;
 };
 
@@ -245,7 +245,7 @@ export const packInflatableBoat = (world: WorldState, op: OperativeState, boat: 
   }
   world.vehicles = world.vehicles.filter((v) => v.id !== boat.id);
   op.abilityCharges.deploy_boat = 1;
-  tell(world, op, 'Boat deflated and packed.');
+  tell(world, op, 'Boat deflated and packed.', 'pack');
   return true;
 };
 
@@ -272,7 +272,7 @@ export const boardInflatableBoat = (world: WorldState, op: OperativeState, boat:
   op.pathIndex = 0;
   op.pendingCommand = null;
   op.targetPos = null;
-  tell(world, op, 'Aboard the inflatable.');
+  tell(world, op, 'Aboard the inflatable.', 'board');
   return true;
 };
 
@@ -333,7 +333,7 @@ export const steerInflatable = (world: WorldState, op: OperativeState, dest: Vec
     disembarkInflatable(world, boat);
     return true;
   }
-  tell(world, op, landing ? 'Making for the shore.' : 'Boat underway.');
+  tell(world, op, landing ? 'Making for the shore.' : 'Boat underway.', 'steer');
   return true;
 };
 
@@ -373,7 +373,7 @@ const disembarkInflatable = (world: WorldState, boat: VehicleEntity): void => {
     rider.pathIndex = 0;
     rider.pendingCommand = null;
     rider.targetPos = null;
-    tell(world, rider, 'Ashore.');
+    tell(world, rider, 'Ashore.', 'land');
   }
 };
 
@@ -402,13 +402,14 @@ export const sinkInflatableBoat = (
     rider.pendingCommand = null;
     rider.inWater = true;
     if (canSurviveInWater(rider)) {
-      tell(world, rider, 'The boat is gone. Stay under.');
+      tell(world, rider, 'The boat is gone. Stay under.', 'sink');
     } else {
       drown(rider);
     }
   }
   world.events.push({
     type: 'feedback',
+    boatAction: 'sink',
     pos: boat.pos,
     floor: boat.floor,
     text: 'The inflatable boat sank.',
