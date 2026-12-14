@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTacticalAudioEngine } from '../src/audio/audioEngine';
+import { createTacticalAudioEngine, musicIsOn, withMusicToggled } from '../src/audio/audioEngine';
 import { createMixer, delayUntilGrid } from '../src/audio/mixer';
 import { createEventCursor, scoreEvents, spatialize } from '../src/audio/cues';
 import regions from '../src/audio/regions.json';
@@ -22,6 +22,16 @@ describe('tactical audio', () => {
     expect(delayUntilGrid(.74, beat)).toBe(0);
     expect(delayUntilGrid(1, bar)).toBeCloseTo(2);
     expect(delayUntilGrid(-.04, beat)).toBeCloseTo(.04);
+  });
+
+  it('toggles the music bus and restores a zeroed level', () => {
+    const audio = createDefaultSettings().audio;
+    expect(musicIsOn(audio)).toBe(true);
+    const silenced = withMusicToggled(audio);
+    expect(silenced).toMatchObject({ musicEnabled: false, musicVolume: 0.6 });
+    expect(musicIsOn(silenced)).toBe(false);
+    expect(withMusicToggled(silenced)).toMatchObject({ musicEnabled: true, musicVolume: 0.6 });
+    expect(withMusicToggled({ ...audio, musicVolume: 0, musicEnabled: true }).musicVolume).toBe(0.6);
   });
 
   it('consumes pending orders, new ticks and checkpoint restores once without draining the simulation', () => {
@@ -344,7 +354,7 @@ describe('tactical audio', () => {
     const previous = globalThis.fetch;
     globalThis.fetch = (async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })) as unknown as typeof fetch;
     const mixer = createMixer(context as unknown as AudioContext, {
-      muted: false, masterVolume: 1, musicVolume: 1, sfxVolume: 1, ambienceVolume: 1, uiVolume: 1,
+      muted: false, masterVolume: 1, musicVolume: 1, musicEnabled: true, sfxVolume: 1, ambienceVolume: 1, uiVolume: 1,
     });
     try {
       mixer.play({ name: 'stone', bus: 'field', level: .4, cooldown: .01 });

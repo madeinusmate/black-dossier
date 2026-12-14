@@ -8,10 +8,19 @@ export interface AudioSettings {
   muted: boolean;
   masterVolume: number;
   musicVolume: number;
+  /** False silences the music bus and leaves the level for the next time it is switched on. */
+  musicEnabled: boolean;
   sfxVolume: number;
   ambienceVolume: number;
   uiVolume: number;
 }
+
+export const musicIsOn = (audio: AudioSettings): boolean => audio.musicEnabled && audio.musicVolume > 0;
+
+export const withMusicToggled = (audio: AudioSettings): AudioSettings =>
+  musicIsOn(audio)
+    ? { ...audio, musicEnabled: false }
+    : { ...audio, musicEnabled: true, musicVolume: audio.musicVolume > 0 ? audio.musicVolume : 0.6 };
 
 export type Snapshot = 'live' | 'planning' | 'paused';
 

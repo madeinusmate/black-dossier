@@ -141,7 +141,7 @@ export function createMixer(context: AudioContext, initial: AudioSettings) {
     set(master, next.muted ? 0 : next.masterVolume);
     set(sliders.field, next.sfxVolume);
     // Default 0.6 music / 0.8 ambience lands a gunfight near -24 LUFS, bed under the shots.
-    set(sliders.music, next.musicVolume, 1.1);
+    set(sliders.music, next.musicEnabled === false ? 0 : next.musicVolume, 1.1);
     set(sliders.ambience, next.ambienceVolume, .94);
     set(sliders.ui, next.uiVolume);
   };
@@ -234,7 +234,7 @@ export function createMixer(context: AudioContext, initial: AudioSettings) {
     if (settings.muted || !settings.masterVolume || controller.signal.aborted) return;
     if (cue.bus === 'field' && !settings.sfxVolume) return;
     if (cue.bus === 'ui' && !settings.uiVolume) return;
-    if (cue.bus === 'music' && !settings.musicVolume) return;
+    if (cue.bus === 'music' && (settings.musicEnabled === false || !settings.musicVolume)) return;
     if (cue.bus === 'ambience' && !settings.ambienceVolume) return;
     const key = `${cue.bus}:${cue.group ?? cue.name}`;
     const now = context.currentTime;

@@ -17,6 +17,8 @@ interface MainMenuProps {
   onOpenArchive: () => void;
   onOpenSettings: () => void;
   onOpenCampaignSummary: () => void;
+  musicOn: boolean;
+  onToggleMusic: () => void;
   onUiSound?: (kind: UiSound) => void;
   initialView?: 'root' | 'campaign';
 }
@@ -121,6 +123,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenArchive,
   onOpenSettings,
   onOpenCampaignSummary,
+  musicOn,
+  onToggleMusic,
   onUiSound,
   initialView = 'root',
 }) => {
@@ -261,15 +265,29 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       )}
 
       <footer className="bd-type desk-credit">
-        Made by{' '}
-        <a href="https://x.com/madeinusmate" target="_blank" rel="noreferrer">
-          @madeinusmate
-        </a>
-        {' — '}
-        <a href="https://github.com/madeinusmate/black-dossier" target="_blank" rel="noreferrer">
-          Proudly OSS
-        </a>
-        {' — Inspired by Commandos: Behind the enemy lines'}
+        <span className="desk-credit-copy">
+          Made by{' '}
+          <a href="https://x.com/madeinusmate" target="_blank" rel="noreferrer">
+            @madeinusmate
+          </a>
+          {' — '}
+          <a href="https://github.com/madeinusmate/black-dossier" target="_blank" rel="noreferrer">
+            Proudly OSS
+          </a>
+          {' — Inspired by Commandos: Behind the enemy lines'}
+        </span>
+        <button
+          type="button"
+          className={`desk-music${musicOn ? '' : ' is-off'}`}
+          aria-pressed={musicOn}
+          onClick={() => {
+            sound('click');
+            onToggleMusic();
+          }}
+        >
+          <span>Music</span>
+          <span className="desk-music-state">{musicOn ? 'On' : 'Off'}</span>
+        </button>
       </footer>
     </div>
   );
