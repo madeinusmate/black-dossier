@@ -242,7 +242,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </section>
             );
           })}
-          <button type="button" className="bd-btn desk-back" onClick={() => setView('root')}>
+          <button type="button" className="bd-btn desk-back" onClick={() => { sound('paper'); setView('root'); }}>
             Back to the desk
           </button>
         </div>

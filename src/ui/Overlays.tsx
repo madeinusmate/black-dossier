@@ -461,7 +461,11 @@ export const SettingsModal: React.FC<{
   const [confirmReset, setConfirmReset] = useState(false);
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="bd-paper lined" style={{ width: 'min(620px, 94vw)', padding: '30px 36px', transform: 'rotate(-0.4deg)' }} onClick={(e) => e.stopPropagation()}>
+      <div
+        className="bd-paper lined scroll-thin"
+        style={{ width: 'min(620px, 94vw)', maxHeight: 'calc(100vh - 48px)', padding: '30px 36px', transform: 'rotate(-0.4deg)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="bd-type" style={{ fontSize: 12, letterSpacing: '0.2em', color: '#6a5232' }}>
           FORM 27-B · EQUIPMENT REQUISITION
         </div>
@@ -477,7 +481,9 @@ export const SettingsModal: React.FC<{
           [
             ['masterVolume', 'Master volume'],
             ['musicVolume', 'Music'],
-            ['sfxVolume', 'Effects & ambience'],
+            ['sfxVolume', 'Field effects'],
+            ['ambienceVolume', 'Ambience'],
+            ['uiVolume', 'Interface'],
           ] as const
         ).map(([key, label]) => (
           <label key={key} className="bd-type" style={{ display: 'grid', gridTemplateColumns: '170px 1fr 50px', alignItems: 'center', gap: 12, fontSize: 13, margin: '8px 0', color: '#1d140b' }}>
@@ -488,12 +494,24 @@ export const SettingsModal: React.FC<{
               min={0}
               max={1}
               step={0.05}
+              aria-label={label}
               value={settings.audio[key]}
               onChange={(e) => onChange({ ...settings, audio: { ...settings.audio, [key]: Number(e.target.value) } })}
             />
             <span>{Math.round(settings.audio[key] * 100)}%</span>
           </label>
         ))}
+        <div className="bd-type" style={{ fontSize: 12, lineHeight: 1.45, marginTop: 4, color: '#4a3a28' }}>
+          Sound effects:{' '}
+          <a
+            href="https://elevenlabs.io/sound-effects"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
+          >
+            ElevenLabs · elevenlabs.io
+          </a>
+        </div>
 
         <div className="bd-stencil-alt" style={{ fontSize: 16, color: '#8a1c12', marginTop: 14 }}>
           Graphics

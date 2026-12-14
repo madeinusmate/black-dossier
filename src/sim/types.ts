@@ -1097,6 +1097,10 @@ export interface SimEvent {
   floor?: FloorId;
   category?: SoundCategory;
   alertState?: AlertState;
+  doorState?: DoorState;
+  boatAction?: 'launch' | 'pack' | 'board' | 'steer' | 'land' | 'sink';
+  weaponId?: string;
+  abilityId?: string;
   text?: string;
   entityId?: string;
 }

@@ -120,6 +120,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    const unlock = (): void => audioRef.current?.unlock();
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
     loadCampaignSave(capabilities.recommendedQuality).then((loaded) => {
       if (!active) return;
       setSave(loaded.data);
@@ -128,6 +131,8 @@ export const App: React.FC = () => {
     });
     return () => {
       active = false;
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
       audioRef.current?.dispose();
     };
   }, [capabilities.recommendedQuality]);
@@ -143,6 +148,9 @@ export const App: React.FC = () => {
 
   const handleSettingsChange = (nextSettings: UserSettings): void => {
     audioRef.current?.updateSettings(nextSettings.audio);
+    if (save.settings.audio.uiVolume !== nextSettings.audio.uiVolume || save.settings.audio.muted !== nextSettings.audio.muted) {
+      audioRef.current?.playUi('click');
+    }
     persistSave({ ...save, settings: nextSettings });
   };
 
@@ -212,31 +220,15 @@ export const App: React.FC = () => {
           capabilities={capabilities}
           storageWarning={storageWarning}
           onSelectMission={(m) => {
-            audioRef.current?.playUiClick();
             setActiveMission(m);
             setScreen('briefing');
           }}
-          onOpenManual={() => {
-            audioRef.current?.playUiClick();
-            setShowManual(true);
-          }}
-          onOpenArchive={() => {
-            audioRef.current?.playUiClick();
-            setShowArchive(true);
-          }}
-          onOpenSettings={() => {
-            audioRef.current?.playUiClick();
-            setShowSettings(true);
-          }}
-          onOpenCampaignSummary={() => {
-            audioRef.current?.playUiClick();
-            setShowCampaignSummary(true);
-          }}
+          onOpenManual={() => setShowManual(true)}
+          onOpenArchive={() => setShowArchive(true)}
+          onOpenSettings={() => setShowSettings(true)}
+          onOpenCampaignSummary={() => setShowCampaignSummary(true)}
           initialView={menuView}
-          onUiSound={(k) => {
-            audioRef.current?.unlock();
-            audioRef.current?.playUi(k);
-          }}
+          onUiSound={(kind) => audioRef.current?.playUi(kind)}
         />
       )}
 
@@ -244,15 +236,13 @@ export const App: React.FC = () => {
         <MissionBriefingAndSquad
           key={`${activeMission.id}_${briefingTab}`}
           initialTab={briefingTab}
-          onUiSound={(k) => audioRef.current?.playUi(k)}
+          onUiSound={(kind) => audioRef.current?.playUi(kind)}
           mission={activeMission}
           onBack={() => {
-            audioRef.current?.playUiClick();
+            audioRef.current?.playUi('paper');
             setScreen('menu');
           }}
           onDeploy={(squad) => {
-            audioRef.current?.unlock();
-            audioRef.current?.playUiClick();
             setDeployedSquad(squad);
             setLastResult(null);
             setMissionInstanceKey((k) => k + 1);
@@ -287,16 +277,19 @@ export const App: React.FC = () => {
           record={save.missionRecords[activeMission.id]}
           hasCheckpoint={lastResult.hasCheckpoint}
           onRestoreCheckpoint={() => {
+            audioRef.current?.playUi('type');
             setLastResult(null);
             setRestoreCheckpointCounter((c) => c + 1);
           }}
           onRetryMission={() => {
+            audioRef.current?.playUi('stamp');
             setLastResult(null);
             setMissionInstanceKey((k) => k + 1);
           }}
           onNextMission={
             nextMission
               ? () => {
+                  audioRef.current?.playUi('paper');
                   setLastResult(null);
                   setActiveMission(nextMission);
                   setScreen('briefing');
@@ -304,11 +297,13 @@ export const App: React.FC = () => {
               : undefined
           }
           onCampaignSummary={() => {
+            audioRef.current?.playUi('paper');
             setLastResult(null);
             setScreen('menu');
             setShowCampaignSummary(true);
           }}
           onReturnMenu={() => {
+            audioRef.current?.playUi('paper');
             setLastResult(null);
             setScreen('menu');
           }}

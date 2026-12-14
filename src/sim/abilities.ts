@@ -359,6 +359,8 @@ export const completeActiveAction = (
 
   world.events.push({
     type: 'ability',
+    abilityId: act.abilityId,
+    weaponId: act.abilityId === 'distraction_shot' ? op.weapon.id : undefined,
     pos: op.pos,
     floor: op.floor,
     entityId: op.id,
@@ -597,7 +599,7 @@ export const completeActiveAction = (
       const door = world.doors.find((dr) => dr.id === act.targetEntityId);
       if (door && door.state === 'locked') {
         door.state = 'open';
-        world.events.push({ type: 'door', pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
+        world.events.push({ type: 'door', doorState: door.state, pos: { x: door.x, y: floorToY(door.floor), z: door.z }, floor: door.floor });
         setOperativeFeedback(op, `Unlocked ${door.name}`);
       }
       break;

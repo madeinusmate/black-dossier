@@ -83,6 +83,44 @@ export const footstepHearing = (surface: SurfaceType, running: boolean): { radiu
   return running ? { radius: 9, intensity: 0.85 } : { radius: 3.8, intensity: 0.48 };
 };
 
+export const climbKindAt = (
+  world: WorldState,
+  x: number,
+  z: number,
+  from: FloorId,
+  to: FloorId,
+): WorldState['missionDef']['floorLinks'][number]['type'] | undefined => {
+  const link = world.missionDef.floorLinks.find((item) => {
+    const joins = (item.fromFloor === from && item.toFloor === to) || (item.fromFloor === to && item.toFloor === from);
+    if (!joins) return false;
+    return dist2D(x, z, item.fromPos.x, item.fromPos.z) < 2.4 || dist2D(x, z, item.toPos.x, item.toPos.z) < 2.4;
+  });
+  return link?.type;
+};
+
+export const emitClimb = (
+  world: WorldState,
+  sourceId: string,
+  sourceSide: 'player' | 'enemy',
+  pos: Vec3,
+  floor: FloorId,
+  kind: WorldState['missionDef']['floorLinks'][number]['type'] | undefined,
+): SoundEvent => {
+  const ladder = kind === 'ladder' || kind === 'climb_wall';
+  const note = kind === 'water_ramp' ? 'water' : ladder ? 'metal:run' : 'wood';
+  return emitSoundEvent(
+    world,
+    sourceId,
+    sourceSide,
+    'footstep',
+    pos,
+    floor,
+    ladder ? 9.5 : kind === 'water_ramp' ? 7 : 5.5,
+    ladder ? 0.92 : 0.62,
+    note,
+  );
+};
+
 export const emitFootstep = (
   world: WorldState,
   sourceId: string,
@@ -106,6 +144,31 @@ export const emitFootstep = (
   );
 };
 
+export const transmitThroughBarriers = (
+  world: WorldState,
+  source: Vec3,
+  floor: FloorId,
+  listener: Vec3,
+  strength = 1,
+): number => {
+  const walls = wallsNear(world, source.x, source.z, listener.x, listener.z);
+  for (const wall of walls) {
+    if (wall.floor !== floor) continue;
+    if (segmentsIntersect(source.x, source.z, listener.x, listener.z, wall.x1, wall.z1, wall.x2, wall.z2)) {
+      strength *= clamp(1 - wall.soundAttenuation, 0.15, 0.95);
+    }
+  }
+
+  for (const door of world.doors) {
+    if (door.floor !== floor || door.state === 'open') continue;
+    const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
+    if (segmentsIntersect(source.x, source.z, listener.x, listener.z, seg.x1, seg.z1, seg.x2, seg.z2)) {
+      strength *= clamp(1 - door.soundAttenuationWhenClosed, 0.25, 0.95);
+    }
+  }
+  return strength;
+};
+
 export const evaluateSoundAtListener = (
   world: WorldState,
   event: SoundEvent,
@@ -127,31 +190,7 @@ export const evaluateSoundAtListener = (
     strength *= Math.pow(0.45, floorDiff);
   }
 
-  // Wall & closed-door attenuation along the acoustic ray
-  const checkFloor = event.floor;
-  const walls = wallsNear(
-    world,
-    Math.min(event.pos.x, listenerPos.x),
-    Math.min(event.pos.z, listenerPos.z),
-    Math.max(event.pos.x, listenerPos.x),
-    Math.max(event.pos.z, listenerPos.z),
-  );
-  for (let i = 0; i < walls.length; i++) {
-    const w = walls[i]!;
-    if (w.floor !== checkFloor) continue;
-    if (segmentsIntersect(event.pos.x, event.pos.z, listenerPos.x, listenerPos.z, w.x1, w.z1, w.x2, w.z2)) {
-      strength *= clamp(1 - w.soundAttenuation, 0.15, 0.95);
-    }
-  }
-
-  for (let i = 0; i < world.doors.length; i++) {
-    const door = world.doors[i];
-    if (!door || door.floor !== checkFloor || door.state === 'open') continue;
-    const seg = getDoorSegment(door.x, door.z, door.orientation, door.width);
-    if (segmentsIntersect(event.pos.x, event.pos.z, listenerPos.x, listenerPos.z, seg.x1, seg.z1, seg.x2, seg.z2)) {
-      strength *= clamp(1 - door.soundAttenuationWhenClosed, 0.25, 0.95);
-    }
-  }
+  strength = transmitThroughBarriers(world, event.pos, event.floor, listenerPos, strength);
 
   if (strength < 0.14) return null;
 

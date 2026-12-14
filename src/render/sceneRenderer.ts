@@ -90,6 +90,7 @@ export interface TacticalSceneRenderer {
   syncWorld: (world: WorldState, dt: number) => void;
   setViewFloor: (floor: FloorId) => void;
   getViewFloor: () => FloorId;
+  getCameraTarget: () => Readonly<Vec3>;
   setViewMode: (mode: ViewMode) => void;
   getViewMode: () => ViewMode;
   setShowVisionCones: (show: boolean) => void;
@@ -2257,6 +2258,7 @@ export const createTacticalSceneRenderer = (
     syncWorld,
     setViewFloor: (floor) => setViewMode(floor >= 1 ? 1 : 0),
     getViewFloor: () => (viewMode === 'auto' ? 0 : viewMode),
+    getCameraTarget: () => cameraTarget,
     setViewMode,
     getViewMode: () => viewMode,
     setShowVisionCones: (show) => {

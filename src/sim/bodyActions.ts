@@ -72,6 +72,16 @@ export const beginBodyAction = (world: WorldState, op: OperativeState, order: Bo
   };
 };
 
+const rustle = (world: WorldState, op: OperativeState, text: string): void => {
+  world.events.push({
+    type: 'feedback',
+    text,
+    pos: { ...op.pos },
+    floor: op.floor,
+    entityId: op.id,
+  });
+};
+
 export const finishBodyAction = (world: WorldState, op: OperativeState): void => {
   const action = op.activeAction;
   if (!action?.bodyOrder) return;
@@ -86,6 +96,7 @@ export const finishBodyAction = (world: WorldState, op: OperativeState): void =>
   switch (order.type) {
     case 'restrain':
       body.restrained = true;
+      rustle(world, op, 'restrain');
       setOperativeFeedback(op, `Restrained ${body.name}`);
       break;
     case 'loot_body': {
@@ -97,6 +108,7 @@ export const finishBodyAction = (world: WorldState, op: OperativeState): void =>
         message += ' + Intel dossier!';
         world.events.push({ type: 'intel', pos: body.pos, floor: body.floor, text: 'Recovered enemy intelligence!' });
       }
+      rustle(world, op, 'loot');
       setOperativeFeedback(op, message);
       break;
     }
@@ -105,12 +117,14 @@ export const finishBodyAction = (world: WorldState, op: OperativeState): void =>
       op.carryingBodyId = body.id;
       body.carriedByOperativeId = op.id;
       body.pos = { ...op.pos };
+      rustle(world, op, 'carry');
       setOperativeFeedback(op, `Carrying ${body.name}`);
       break;
     case 'drop_body':
       body.pos = { ...order.pos, y: floorToY(op.floor) };
       body.carriedByOperativeId = null;
       op.carryingBodyId = null;
+      rustle(world, op, 'drop');
       setOperativeFeedback(op, 'Body placed on ground');
       break;
     case 'hide_body': {
@@ -120,6 +134,7 @@ export const finishBodyAction = (world: WorldState, op: OperativeState): void =>
       body.pos = { ...spot.pos };
       body.carriedByOperativeId = null;
       op.carryingBodyId = null;
+      rustle(world, op, 'hide');
       setOperativeFeedback(op, `Concealed in ${spot.name}`);
       break;
     }
