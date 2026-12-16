@@ -41,7 +41,7 @@ export const FIELD_MANUAL_SECTIONS: ManualSection[] = [
       },
       {
         heading: 'Camera & Multi-Floor View',
-        detail: 'Fixed isometric camera (no rotation). Pan with WASD, Arrow Keys, Middle-Mouse Drag, screen edges, or by clicking the notebook minimap (show or hide it with the MAP label on the top bar, or N). Zoom with the Mouse Wheel. Buildings cut away automatically when your operatives step inside; PageUp / PageDown force the upper or ground floor view and Home returns to automatic cutaway.',
+        detail: 'Four isometric viewpoints. [ turns the map counter-clockwise and ] turns it clockwise, ninety degrees a tap, or use the turn buttons on the top bar. Pan with WASD, Arrow Keys, Middle-Mouse Drag, screen edges, or by clicking the notebook minimap (show or hide it with the MAP label on the top bar, or N). Zoom with the Mouse Wheel. Buildings cut away automatically when your operatives step inside; PageUp / PageDown force the upper or ground floor view and Home returns to automatic cutaway.',
       },
       {
         heading: 'Examine (Key: B)',

@@ -45,7 +45,7 @@ import {
   type VisionConeVisual,
 } from './overlays';
 import { createCharacterSpriteFactory, sheetForEnemy, sheetForOperative, type CharacterSprite, type CharacterSpriteFactory } from './characterSprites';
-import { ISO_DIST, ISO_ELEVATION, ISO_FOG_BASELINE, ISO_OFFSET } from './isoCamera';
+import { fillIsoOffset, ISO_DIST, ISO_ELEVATION, ISO_FOG_BASELINE, ISO_YAW_BASE, screenBasis } from './isoCamera';
 import { floorChangeAt } from '../sim/navigation';
 import { convertToShadowCaster } from './paintedSprites';
 import { createPixelPipeline, type PixelArtMode, type PixelGrade } from './pixelPipeline';
@@ -107,6 +107,10 @@ export interface TacticalSceneRenderer {
   getPixelScale: () => number;
   panCamera: (dx: number, dz: number) => void;
   dragCamera: (dx: number, dy: number) => void;
+  /** +1 turns the map clockwise, -1 counter-clockwise. Each call steps one of four views. */
+  rotateMap: (direction: 1 | -1) => void;
+  getViewQuarter: () => number;
+  getViewYaw: () => number;
   zoomCamera: (delta: number, clientX?: number, clientY?: number) => void;
   focusCameraOn: (x: number, z: number) => void;
   pickAtScreen: (clientX: number, clientY: number, world: WorldState) => PickResult | null;
@@ -304,6 +308,11 @@ export const createTacticalSceneRenderer = (
   let targetFrustum = 14;
   const cameraTarget = new THREE.Vector3(24, 0, 24);
   const cameraGoal = new THREE.Vector3(24, 0, 24);
+  const isoOffset = fillIsoOffset(ISO_YAW_BASE, new THREE.Vector3());
+  /** 0–3. Increasing turns the map clockwise, so the camera orbits the other way. */
+  let viewQuarter = 0;
+  let viewYaw = ISO_YAW_BASE;
+  let yawGoal = ISO_YAW_BASE;
   let activeMission: MissionDefinition | null = null;
   let viewMode: ViewMode = 'auto';
   let showVisionCones = true;
@@ -572,7 +581,8 @@ export const createTacticalSceneRenderer = (
     camera.top = frustumHalfHeight;
     camera.bottom = -frustumHalfHeight;
     camera.updateProjectionMatrix();
-    camera.position.copy(cameraTarget).add(ISO_OFFSET);
+    fillIsoOffset(viewYaw, isoOffset);
+    camera.position.copy(cameraTarget).add(isoOffset);
     camera.lookAt(cameraTarget);
     const right = snapRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
     const up = snapUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
@@ -808,6 +818,9 @@ export const createTacticalSceneRenderer = (
 
   const loadWorld = async (world: WorldState, onProgress?: (p: LoadProgress) => void): Promise<void> => {
     clearWorld();
+    viewQuarter = 0;
+    viewYaw = ISO_YAW_BASE;
+    yawGoal = ISO_YAW_BASE;
     const token = ++loadToken;
     const report = (step: string, fraction: number): void => onProgress?.({ step, fraction });
     const stale = (): boolean => token !== loadToken || !lib;
@@ -1284,7 +1297,7 @@ export const createTacticalSceneRenderer = (
     if (v.ring) {
       v.ring.visible = shown && op.alive && op.selected;
       v.ring.position.set(v.pos.x, v.pos.y + 0.06, v.pos.z);
-      v.ring.rotation.y = Math.PI / 4;
+      v.ring.rotation.y = viewYaw;
       const ringReach = driving ? 2.8 : op.stance === 'prone' ? 1.27 : 1;
       v.ring.scale.set(ringReach, 1, ringReach * 0.86);
     }
@@ -2004,8 +2017,17 @@ export const createTacticalSceneRenderer = (
     }
   };
 
+  const stepViewYaw = (dt: number): void => {
+    const blend = 1 - Math.exp(-dt * 8);
+    viewYaw += (yawGoal - viewYaw) * blend;
+    if (Math.abs(yawGoal - viewYaw) < 0.0006) viewYaw = yawGoal;
+  };
+
   const syncWorld = (world: WorldState, dt: number): void => {
     if (!renderer || !env) return;
+    stepViewYaw(dt);
+    spriteFactory?.setViewYaw(viewYaw);
+    env.setViewYaw(viewYaw);
     time += dt;
     frameAccum += dt;
     frameCount += 1;
@@ -2281,19 +2303,28 @@ export const createTacticalSceneRenderer = (
     setPixelArt,
     getPixelScale: () => pipeline.getPixelScale(),
     panCamera: (dx, dz) => {
-      const scale = Math.SQRT1_2 * frustumHalfHeight / 15;
-      cameraGoal.x += (dx - dz) * scale;
-      cameraGoal.z -= (dx + dz) * scale;
+      const basis = screenBasis(viewYaw);
+      const scale = frustumHalfHeight / 15;
+      cameraGoal.x += (basis.rightX * dx + basis.upX * dz) * scale;
+      cameraGoal.z += (basis.rightZ * dx + basis.upZ * dz) * scale;
       clampCameraGoal();
     },
     dragCamera: (dx, dy) => {
-      const scale = Math.SQRT1_2 / pxPerMeter();
+      const basis = screenBasis(viewYaw);
+      const scale = 1 / pxPerMeter();
       const depth = dy / Math.sin(ISO_ELEVATION);
-      cameraGoal.x = cameraTarget.x - (dx + depth) * scale;
-      cameraGoal.z = cameraTarget.z + (dx - depth) * scale;
+      cameraGoal.x = cameraTarget.x + (-basis.rightX * dx + basis.upX * depth) * scale;
+      cameraGoal.z = cameraTarget.z + (-basis.rightZ * dx + basis.upZ * depth) * scale;
       clampCameraGoal();
       cameraTarget.copy(cameraGoal);
     },
+    rotateMap: (direction) => {
+      const step = direction < 0 ? -1 : 1;
+      viewQuarter = (viewQuarter + step + 4) % 4;
+      yawGoal -= step * (Math.PI / 2);
+    },
+    getViewQuarter: () => viewQuarter,
+    getViewYaw: () => viewYaw,
     zoomCamera: (delta, clientX, clientY) => {
       if (delta === 0) return;
       const limit = overviewFrustumLimit();
@@ -2303,11 +2334,12 @@ export const createTacticalSceneRenderer = (
       targetFrustum = THREE.MathUtils.clamp(next, MIN_FRUSTUM, limit);
       if (anchored) {
         const rect = anchored.getBoundingClientRect();
-        const scale = Math.SQRT2 * (previous - targetFrustum) / rect.height;
+        const basis = screenBasis(viewYaw);
+        const shift = (2 * (previous - targetFrustum)) / rect.height;
         const right = clientX - rect.left - rect.width / 2;
-        const depth = (clientY - rect.top - rect.height / 2) / Math.sin(ISO_ELEVATION);
-        cameraGoal.x += (right + depth) * scale;
-        cameraGoal.z += (depth - right) * scale;
+        const down = (clientY - rect.top - rect.height / 2) / Math.sin(ISO_ELEVATION);
+        cameraGoal.x += (basis.rightX * right - basis.upX * down) * shift;
+        cameraGoal.z += (basis.rightZ * right - basis.upZ * down) * shift;
       }
       clampCameraGoal();
     },

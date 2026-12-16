@@ -9,6 +9,8 @@ const modules = import.meta.glob('../render/architecture/elements/*.ts', { eager
   { element?: ArchitectureElement }
 >;
 
+const GAP = 10;
+
 const loadElements = (): ArchitectureElement[] => {
   const seen = new Set<string>();
   const elements: ArchitectureElement[] = [];
@@ -18,7 +20,32 @@ const loadElements = (): ArchitectureElement[] => {
     seen.add(element.id);
     elements.push(element);
   }
-  return elements.sort((a, b) => a.id.localeCompare(b.id));
+  return elements.sort((a, b) => a.place.localeCompare(b.place) || a.id.localeCompare(b.id));
+};
+
+const layoutYard = (
+  elements: ArchitectureElement[],
+): { slots: Array<{ element: ArchitectureElement; x: number; z: number }>; width: number; depth: number } => {
+  const places: string[] = [];
+  for (const element of elements) {
+    if (!places.includes(element.place)) places.push(element.place);
+  }
+  const slots: Array<{ element: ArchitectureElement; x: number; z: number }> = [];
+  let z = 0;
+  let width = 40;
+  for (const place of places) {
+    const row = elements.filter((element) => element.place === place);
+    let x = 0;
+    let rowDepth = 8;
+    for (const element of row) {
+      slots.push({ element, x, z });
+      x += Math.max(8, element.footprint.w) + GAP;
+      rowDepth = Math.max(rowDepth, element.footprint.d);
+    }
+    width = Math.max(width, x);
+    z += rowDepth + GAP * 2;
+  }
+  return { slots, width, depth: Math.max(z, 40) };
 };
 
 export const ArchitectureYard = () => {
@@ -37,8 +64,8 @@ export const ArchitectureYard = () => {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#8d97a1');
-    scene.fog = new THREE.Fog('#8d97a1', 80, 420);
-    const camera = new THREE.PerspectiveCamera(42, mount.clientWidth / mount.clientHeight, 0.1, 800);
+    scene.fog = new THREE.Fog('#8d97a1', 140, 1600);
+    const camera = new THREE.PerspectiveCamera(42, mount.clientWidth / mount.clientHeight, 0.1, 2500);
     camera.position.set(40, 28, 56);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 2, 0);
@@ -51,21 +78,21 @@ export const ArchitectureYard = () => {
     sun.shadow.mapSize.set(2048, 2048);
     scene.add(sun);
 
-    const cols = 10;
-    const pitch = 32;
+    const layout = layoutYard(elements);
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(cols * pitch + 40, Math.ceil(elements.length / cols) * pitch + 40),
+      new THREE.PlaneGeometry(layout.width + 30, layout.depth + 30),
       lib.standard('concrete', { tint: '#9aa098', roughness: 0.95 }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
-    ground.position.set(((cols - 1) * pitch) / 2, 0, ((Math.ceil(Math.max(elements.length, 1) / cols) - 1) * pitch) / 2);
+    ground.position.set(layout.width / 2, 0, layout.depth / 2);
     scene.add(ground);
+    controls.target.set(layout.width / 2, 2, layout.depth / 2);
+    camera.position.set(layout.width / 2 + 36, 42, layout.depth + 48);
+    controls.update();
 
     const roots: THREE.Group[] = [];
-    elements.forEach((element, index) => {
-      const col = index % cols;
-      const row = Math.floor(index / cols);
+    layout.slots.forEach(({ element, x, z }) => {
       let model: THREE.Group;
       try {
         model = element.build(lib);
@@ -73,7 +100,7 @@ export const ArchitectureYard = () => {
         console.error(element.id, error);
         return;
       }
-      model.position.set(col * pitch, 0, row * pitch);
+      model.position.set(x, 0, z);
       model.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.isMesh) {

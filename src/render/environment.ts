@@ -23,7 +23,7 @@ import { markUnitPixels } from './characters';
 import { convertToShadowCaster, createPaintedSpriteFactory, spriteForProp } from './paintedSprites';
 import { createRng } from '../sim/rng';
 import { buildPropVisual, buildWireBetween, type PropVisual } from './props';
-import { ISO_VIEW_QUATERNION } from './isoCamera';
+import { fillViewQuaternion, ISO_VIEW_QUATERNION } from './isoCamera';
 import { getTerrainField, sampleShoreDistance, sampleTerrainHeight, shoreDressing, WORLD_MARGIN } from './terrain';
 
 export type BuildingViewState = 'exterior' | 'upper' | 'ground';
@@ -49,6 +49,8 @@ interface DoorVisual {
   woodMat: THREE.Material;
   steelMat: THREE.Material;
   lockLamp: THREE.Object3D;
+  lockBadge: THREE.Object3D;
+  badgeSpin: number;
   openAmount: number;
 }
 
@@ -80,6 +82,7 @@ export interface EnvironmentVisual {
   interactables: Map<string, InteractableVisual>;
   vehicles: Map<string, VehicleVisual>;
   update: (world: WorldState, time: number, dt: number) => void;
+  setViewYaw: (yaw: number) => void;
 }
 
 const OVERHANG = 0.45;
@@ -1086,7 +1089,7 @@ const buildDoorVisual = (
   g.add(lockLamp);
   return {
     object: g,
-    visual: { door, leaves, woodMat, steelMat, lockLamp, openAmount: door.state === 'open' ? 1 : 0 },
+    visual: { door, leaves, woodMat, steelMat, lockLamp, lockBadge: badge, badgeSpin: ang, openAmount: door.state === 'open' ? 1 : 0 },
   };
 };
 
@@ -2886,7 +2889,22 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   }
   mergeInto(root, pebbles, pebbleMat, lib);
 
-  return { root, buildings, looseWalls, props, lamps, interactables, vehicles, update };
+  let appliedYaw = Number.NaN;
+  const viewQuat = new THREE.Quaternion();
+  const badgeSpinQuat = new THREE.Quaternion();
+  const yawAxis = new THREE.Vector3(0, 1, 0);
+  const setViewYaw = (yaw: number): void => {
+    if (yaw === appliedYaw) return;
+    appliedYaw = yaw;
+    fillViewQuaternion(yaw, viewQuat);
+    sprites.setViewYaw(yaw);
+    for (const door of doorVisuals) {
+      badgeSpinQuat.setFromAxisAngle(yawAxis, door.badgeSpin);
+      door.lockBadge.quaternion.copy(viewQuat).premultiply(badgeSpinQuat);
+    }
+  };
+
+  return { root, buildings, looseWalls, props, lamps, interactables, vehicles, update, setViewYaw };
 };
 
 const cutFloorOpen = (g: THREE.Group | undefined, open: boolean): void => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertOctagon } from 'lucide-react';
 import { createTacticalAudioEngine, musicIsOn, withMusicToggled, type TacticalAudioEngine } from './audio/audioEngine';
 import { CAMPAIGN_MISSIONS } from './missions';
@@ -16,7 +16,6 @@ import { detectCapabilities } from './render/capability';
 import { createWorldFromMission, type SquadDeploySpec } from './sim/engine';
 import { computeMissionResult } from './sim/scoring';
 import type { MissionDefinition, MissionResult } from './sim/types';
-import { ArchitectureYard } from './ui/ArchitectureYard';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { MainMenu } from './ui/MainMenu';
 import { MissionBriefingAndSquad } from './ui/MissionBriefingAndSquad';
@@ -25,6 +24,10 @@ import { FieldManualModal, HistoricalArchiveModal, SettingsModal } from './ui/Ov
 import { CampaignSummaryModal, ResultsScreen } from './ui/ResultsAndCampaignModal';
 
 type AppScreen = 'menu' | 'briefing' | 'mission';
+
+const ArchitectureYard = import.meta.env.DEV
+  ? lazy(() => import('./ui/ArchitectureYard').then((mod) => ({ default: mod.ArchitectureYard })))
+  : null;
 
 export const App: React.FC = () => {
   const capabilities = useMemo(() => detectCapabilities(), []);
@@ -177,8 +180,12 @@ export const App: React.FC = () => {
     setLastResult({ result, hasCheckpoint });
   };
 
-  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('yard')) {
-    return <ArchitectureYard />;
+  if (import.meta.env.DEV && ArchitectureYard && new URLSearchParams(window.location.search).has('yard')) {
+    return (
+      <Suspense fallback={null}>
+        <ArchitectureYard />
+      </Suspense>
+    );
   }
 
   // WebGL2 Capability Compatibility Guard (PRD 2.3 & 18.19)

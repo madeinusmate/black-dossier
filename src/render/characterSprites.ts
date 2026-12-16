@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { EnemyArchetype, FactionId, OperativeRole } from '../sim/types';
 import { getCharacterImage, type CharacterSheetName } from './assets';
 import { markUnitPixelsFlat } from './characters';
-import { ISO_ELEVATION, ISO_VIEW_QUATERNION } from './isoCamera';
+import { fillViewQuaternion, ISO_ELEVATION, ISO_VIEW_QUATERNION, ISO_YAW_BASE } from './isoCamera';
 import type { MaterialLibrary } from './materials';
 
 // Atlas layout written by scripts/build_character_sprites.py
@@ -63,12 +63,12 @@ export const sheetForEnemy = (archetype: EnemyArchetype, faction: FactionId): { 
   return { sheet: `${prefix}_${kind}` as CharacterSheetName, tint: null };
 };
 
-/** Picks the sheet row (0 toward viewer … 4 away) and mirroring for a sim facing seen from the fixed camera. */
-export const spriteDirection = (facing: number): { row: number; mirrored: boolean } => {
+/** Picks the sheet row (0 toward viewer … 4 away) and mirroring for a sim facing seen from the current view. */
+export const spriteDirection = (facing: number, yaw: number = ISO_YAW_BASE): { row: number; mirrored: boolean } => {
   const vx = Math.cos(facing);
   const vz = Math.sin(facing);
-  const sx = (vx - vz) * Math.SQRT1_2;
-  const sy = (vx + vz) * Math.SQRT1_2;
+  const sx = vx * Math.sin(yaw) - vz * Math.cos(yaw);
+  const sy = vx * Math.cos(yaw) + vz * Math.sin(yaw);
   const octant = (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8;
   switch (octant) {
     case 0:
@@ -131,11 +131,18 @@ const setUv = (geo: THREE.PlaneGeometry, row: number, col: number, mirrored: boo
 
 export interface CharacterSpriteFactory {
   create: (sheet: CharacterSheetName, opts?: { tint?: string | null; silhouetteColor?: string; scale?: number }) => CharacterSprite | null;
+  setViewYaw: (yaw: number) => void;
 }
 
 export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpriteFactory => {
   const textures = new Map<CharacterSheetName, THREE.Texture>();
   const materials = new Map<string, THREE.MeshLambertMaterial>();
+  let viewYaw = ISO_YAW_BASE;
+  const viewQuat = fillViewQuaternion(viewYaw, new THREE.Quaternion());
+  const yawQuat = new THREE.Quaternion();
+  const rollQuat = new THREE.Quaternion();
+  const groundUp = new THREE.Vector3();
+  const yAxis = new THREE.Vector3(0, 1, 0);
   // Not the unit-pixel shader and no alphaTest: those write the outline mask and ink a hard rectangle.
   const shadowMat = new THREE.MeshBasicMaterial({
     map: lib.track(makeContactShadowTexture()),
@@ -193,7 +200,7 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
       for (let i = 0; i < normals.count; i++) normals.setXYZ(i, LOCAL_UP.x, LOCAL_UP.y, LOCAL_UP.z);
       lib.track(cardGeo);
       const cardPivot = new THREE.Group();
-      cardPivot.quaternion.copy(ISO_VIEW_QUATERNION);
+      cardPivot.quaternion.copy(viewQuat);
       root.add(cardPivot);
       const card = new THREE.Mesh(cardGeo, mat);
       cardPivot.add(card);
@@ -212,7 +219,7 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
       // Yaw before the ground tilt. XYZ order stands the ellipse on edge.
       shadow.rotation.order = 'YXZ';
       shadow.rotation.x = -Math.PI / 2;
-      shadow.rotation.y = Math.PI / 4;
+      shadow.rotation.y = viewYaw;
       // After the opaque ground. A negative order is painted over by the terrain.
       shadow.renderOrder = 2;
       shadow.castShadow = false;
@@ -240,8 +247,6 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
         });
       }
       root.scale.setScalar(scale);
-      // Screen-up direction on the ground, for anchoring lying frames
-      const groundUp = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
       let silhouetteWanted = false;
 
       const update = (input: SpriteFrameInput): void => {
@@ -255,7 +260,7 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
           mirrored = input.seed % 2 === 1;
           lying = input.pose !== 'carried';
         } else {
-          ({ row, mirrored } = spriteDirection(input.facing));
+          ({ row, mirrored } = spriteDirection(input.facing, viewYaw));
           if (input.pose === 'walk') {
             col = Math.sin(input.phase * 2) >= 0 ? 1 : 2;
           } else {
@@ -273,13 +278,13 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
         const toss = input.toss ?? 0;
         const cock = toss <= 0 ? 0 : toss < 0.58 ? toss / 0.58 : Math.max(0, 1 - (toss - 0.58) / 0.42);
         const release = toss <= 0.58 ? 0 : (toss - 0.58) / 0.42;
-        // Screen axes of the fixed camera. A single cosine of facing is zero for some throws, so the lean vanished.
+        // Screen axes of the current view. A single cosine of facing is zero for some throws, so the lean vanished.
         const faceX = Math.cos(input.facing);
         const faceZ = Math.sin(input.facing);
-        const screenAcross = (faceX - faceZ) * Math.SQRT1_2;
-        const screenDepth = (faceX + faceZ) * Math.SQRT1_2;
+        const screenAcross = faceX * Math.sin(viewYaw) - faceZ * Math.cos(viewYaw);
+        const screenDepth = faceX * Math.cos(viewYaw) + faceZ * Math.sin(viewYaw);
         const reach = release * 0.78 - cock * 0.46;
-        const heading = Math.cos(input.facing + Math.PI / 4);
+        const heading = Math.cos(input.facing - viewYaw + Math.PI / 2);
         const carried = input.pose === 'carried';
         const deform = walking || carried || bend > 0 || load > 0 || toss > 0;
         if (!lying && (deform || deformed)) {
@@ -309,8 +314,11 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
           setUv(flatGeo, row, col, mirrored);
           const crawling = input.pose === 'prone' && input.moving;
           const crawl = crawling ? Math.sin(input.phase * 2) : 0;
-          // Roll the whole body around its length. A vertex nudge on this flat card does not read.
-          flat.quaternion.setFromAxisAngle(groundUp, crawl * 0.42);
+          // The flat card is baked for the authored yaw. Swing it with the view, then roll along its length.
+          groundUp.set(-Math.cos(viewYaw), 0, -Math.sin(viewYaw));
+          yawQuat.setFromAxisAngle(yAxis, ISO_YAW_BASE - viewYaw);
+          rollQuat.setFromAxisAngle(groundUp, crawl * 0.42);
+          flat.quaternion.copy(rollQuat).multiply(yawQuat);
           const along = ((anchorY - CELL / 2) * PX) / SIN_ELEV;
           const inch = crawl * 0.1;
           flat.position.set(
@@ -333,6 +341,8 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
         }
         card.visible = !lying;
         flat.visible = lying;
+        cardPivot.quaternion.copy(viewQuat);
+        shadow.rotation.y = viewYaw;
         const shadowScale = shadowScaleFor(input.pose);
         shadow.visible = !carried;
         shadow.scale.set(shadowScale.across, shadowScale.along, 1);
@@ -349,6 +359,10 @@ export const createCharacterSpriteFactory = (lib: MaterialLibrary): CharacterSpr
           if (silhouettes[1]) silhouettes[1].visible = visible && flat.visible;
         },
       };
+    },
+    setViewYaw: (yaw) => {
+      viewYaw = yaw;
+      fillViewQuaternion(yaw, viewQuat);
     },
   };
 };

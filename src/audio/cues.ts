@@ -9,7 +9,7 @@ export type Report = keyof typeof reports;
 export type Stinger = 'intel' | 'objective' | 'exposed' | 'resolved' | 'lost';
 export type UiSound = keyof typeof UI_SOUNDS;
 export type Bus = 'music' | 'field' | 'ambience' | 'ui';
-export type ListeningPoint = Vec3 & { world?: WorldState };
+export type ListeningPoint = Vec3 & { world?: WorldState; yaw?: number };
 
 export type Cue = ({ name: Foley; bus: Exclude<Bus, 'music'> } | { name: Stinger; bus: 'music' }) & {
   level: number;
@@ -91,7 +91,8 @@ function isReport(id?: string): id is Report {
 
 export function spatialize(event: SimEvent, listener: ListeningPoint) {
   const source = event.pos ?? listener;
-  const right = (source.x - listener.x - (source.z - listener.z)) * Math.SQRT1_2;
+  const yaw = listener.yaw ?? Math.PI / 4;
+  const right = (source.x - listener.x) * Math.sin(yaw) - (source.z - listener.z) * Math.cos(yaw);
   const height = (event.floor === undefined ? source.y : event.floor * FLOOR_HEIGHT) - listener.y;
   const distance = Math.hypot(source.x - listener.x, source.z - listener.z, height);
   const floors = Math.abs(height) / FLOOR_HEIGHT;

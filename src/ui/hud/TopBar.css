@@ -593,6 +593,30 @@
   min-width: 0;
 }
 
+.tb-turn {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 100%;
+}
+
+.tb-turn-glyph {
+  width: 16px;
+  height: 16px;
+  color: #ead9b0;
+}
+
+.tb-rose {
+  width: 0;
+  height: 0;
+  align-self: center;
+  flex: 0 0 auto;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid #ead9b0;
+  border-left: 4px solid transparent;
+  transition: transform 0.42s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+
 .tb-switch {
   position: relative;
   display: grid;

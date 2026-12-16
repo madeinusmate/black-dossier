@@ -13,6 +13,8 @@ interface TopBarProps {
   examineMode: boolean;
   syncMode: boolean;
   viewMode: ViewMode;
+  viewQuarter: number;
+  onRotateMap: (direction: 1 | -1) => void;
   planning: boolean;
   onSelectOperative: (id: string, additive: boolean) => void;
   onFocusOperative: (id: string) => void;
@@ -104,6 +106,18 @@ const flagTokensFor = (operative: OperativeState): FlagToken[] => {
   return tokens;
 };
 
+const TurnMark: React.FC<{ direction: 1 | -1 }> = ({ direction }) => (
+  <svg className="tb-turn-glyph" viewBox="0 0 16 16" aria-hidden="true">
+    <path
+      d={direction > 0 ? 'M4.8 5.2a4.1 4.1 0 1 1-1.15 3.5' : 'M11.2 5.2a4.1 4.1 0 1 0 1.15 3.5'}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    />
+    <path d={direction > 0 ? 'M3.4 3.5h3.1v3.1' : 'M12.6 3.5H9.5v3.1'} fill="none" stroke="currentColor" strokeWidth="1.6" />
+  </svg>
+);
+
 const iconFrame = (dim: boolean): React.CSSProperties => ({
   width: 'var(--dial-size)',
   height: 'var(--dial-size)',
@@ -149,6 +163,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   examineMode,
   syncMode,
   viewMode,
+  viewQuarter,
+  onRotateMap,
   planning,
   onSelectOperative,
   onFocusOperative,
@@ -327,6 +343,39 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="tb-tools" role="toolbar" aria-label="Field controls">
+        <div className="tb-turn" role="group" aria-label="Map rotation">
+          <button
+            type="button"
+            className="tb-switch"
+            title="Turn the map counter-clockwise ([)"
+            aria-label="Turn the map counter-clockwise"
+            aria-keyshortcuts="["
+            onClick={() => onRotateMap(-1)}
+          >
+            <TurnMark direction={-1} />
+            <span className="tb-legend" aria-hidden>
+              [
+            </span>
+          </button>
+          <span
+            className="tb-rose"
+            style={{ transform: `rotate(${viewQuarter * 90}deg)` }}
+            title={`View ${viewQuarter + 1} of 4`}
+          />
+          <button
+            type="button"
+            className="tb-switch"
+            title="Turn the map clockwise (])"
+            aria-label="Turn the map clockwise"
+            aria-keyshortcuts="]"
+            onClick={() => onRotateMap(1)}
+          >
+            <TurnMark direction={1} />
+            <span className="tb-legend" aria-hidden>
+              ]
+            </span>
+          </button>
+        </div>
         <button
           type="button"
           className={`tb-switch tb-plan${planning ? ' is-on' : ''}`}

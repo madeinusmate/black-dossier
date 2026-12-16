@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { PropKind } from '../sim/types';
 import { getSpriteImage, type PropSpriteName } from './assets';
-import { ISO_ELEVATION, ISO_VIEW_QUATERNION } from './isoCamera';
+import { fillViewQuaternion, ISO_ELEVATION, ISO_VIEW_QUATERNION, ISO_YAW_BASE } from './isoCamera';
 import type { MaterialLibrary } from './materials';
 
 interface SpriteDef {
@@ -99,6 +99,7 @@ const SIN_ELEV = Math.sin(ISO_ELEVATION);
 
 export interface PaintedSpriteFactory {
   create: (name: PropSpriteName, x: number, y: number, z: number, scale: number, seed: number) => THREE.Object3D | null;
+  setViewYaw: (yaw: number) => void;
 }
 
 const makePropShadowTexture = (): THREE.CanvasTexture => {
@@ -122,6 +123,9 @@ const makePropShadowTexture = (): THREE.CanvasTexture => {
 export const createPaintedSpriteFactory = (lib: MaterialLibrary, anisotropy: number): PaintedSpriteFactory => {
   const materials = new Map<PropSpriteName, THREE.MeshLambertMaterial>();
   const geometries = new Map<string, THREE.PlaneGeometry>();
+  const cards: Array<{ mesh: THREE.Mesh; shadow: THREE.Mesh; radial: number }> = [];
+  let appliedYaw = ISO_YAW_BASE;
+  const viewQuat = ISO_VIEW_QUATERNION.clone();
   // Radial falloff on MeshBasic, with no alphaTest and no unit-pixel shader, so the outline pass does not ink a box.
   const shadowMat = lib.track(
     new THREE.MeshBasicMaterial({
@@ -182,19 +186,20 @@ export const createPaintedSpriteFactory = (lib: MaterialLibrary, anisotropy: num
       root.position.set(x, y, z);
       root.userData.paintedSprite = name;
       const mesh = new THREE.Mesh(geometryFor(name, img, mirrored), mat);
-      mesh.quaternion.copy(ISO_VIEW_QUATERNION);
+      mesh.quaternion.copy(viewQuat);
       mesh.scale.setScalar(scale);
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       root.add(mesh);
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
       // Painted base sits baseR toward the camera; the ellipse lies on that ground point.
-      const reach = SPRITE_DEFS[name].baseR * scale * Math.SQRT1_2;
-      shadow.position.set(reach, 0.035, reach);
+      const radial = SPRITE_DEFS[name].baseR * scale;
+      shadow.position.set(Math.cos(appliedYaw) * radial, 0.035, Math.sin(appliedYaw) * radial);
       // Yaw before the ground tilt. XYZ order would stand the quad on edge.
       shadow.rotation.order = 'YXZ';
       shadow.rotation.x = -Math.PI / 2;
-      shadow.rotation.y = Math.PI / 4;
+      shadow.rotation.y = appliedYaw;
+      cards.push({ mesh, shadow, radial });
       // After the opaque ground. A negative order is painted over by the terrain.
       const span = Math.max(0.72, SPRITE_DEFS[name].baseR * 2.15) * scale;
       shadow.scale.set(span / 0.55, span / 0.55, 1);
@@ -203,6 +208,18 @@ export const createPaintedSpriteFactory = (lib: MaterialLibrary, anisotropy: num
       shadow.receiveShadow = false;
       root.add(shadow);
       return root;
+    },
+    setViewYaw: (yaw) => {
+      if (yaw === appliedYaw) return;
+      appliedYaw = yaw;
+      fillViewQuaternion(yaw, viewQuat);
+      const towardX = Math.cos(yaw);
+      const towardZ = Math.sin(yaw);
+      for (const card of cards) {
+        card.mesh.quaternion.copy(viewQuat);
+        card.shadow.position.set(towardX * card.radial, 0.035, towardZ * card.radial);
+        card.shadow.rotation.y = yaw;
+      }
     },
   };
 };

@@ -190,6 +190,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const [showCones, setShowCones] = useState(settings.showVisionConesDefault);
   const [showDiagnostics, setShowDiagnostics] = useState(settings.showDiagnostics);
   const [viewMode, setViewMode] = useState<ViewMode>('auto');
+  const [viewQuarter, setViewQuarter] = useState(0);
   const [activeAbilityId, setActiveAbilityId] = useState<string | null>(null);
   const [gunDrawn, setGunDrawn] = useState(false);
   const [syncMode, setSyncMode] = useState(false);
@@ -247,6 +248,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       setToasts([]);
       setCursor('default');
       setViewMode('auto');
+      setViewQuarter(0);
       setLoading({ step: 'Briefing the squad', fraction: 0 });
       renderer
         .loadWorld(world, (p) => setLoading({ step: p.step, fraction: p.fraction }))
@@ -392,7 +394,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       const floor = renderer.getViewMode() === 'auto'
         ? world.operatives.find(op => op.selected && op.alive && !op.extracted)?.floor ?? 0
         : renderer.getViewFloor();
-      audio.processSimEvents(events, { x, y: floor * FLOOR_HEIGHT, z, world }, delay);
+      audio.processSimEvents(events, { x, y: floor * FLOOR_HEIGHT, z, world, yaw: renderer.getViewYaw() }, delay);
     };
 
     const onResize = (): void => renderer.resize();
@@ -930,6 +932,13 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         if (lead) focusOperative(lead.id);
         return;
       }
+      if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+        e.preventDefault();
+        const direction = e.code === 'BracketRight' ? 1 : -1;
+        rendererRef.current?.rotateMap(direction);
+        setViewQuarter((quarter) => (quarter + direction + 4) % 4);
+        return;
+      }
       if (e.code === 'KeyM') {
         setShowMap((m) => !m);
         return;
@@ -1267,6 +1276,11 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             examineMode={examineMode}
             syncMode={syncMode}
             viewMode={viewMode}
+            viewQuarter={viewQuarter}
+            onRotateMap={(direction) => {
+              rendererRef.current?.rotateMap(direction);
+              setViewQuarter((quarter) => (quarter + direction + 4) % 4);
+            }}
             onSelectOperative={(id, additive) => {
               selectOperatives(world, [id], additive);
               audio.playUi('click');
