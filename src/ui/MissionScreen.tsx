@@ -1383,7 +1383,14 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         </div>
       )}
 
-      {showMap && <TacticalMapModal world={world} initialFloor={lead?.floor ?? 0} onClose={() => setShowMap(false)} />}
+      {showMap && (
+        <TacticalMapModal
+          world={world}
+          initialFloor={lead?.floor ?? 0}
+          onNavigate={(x, z) => rendererRef.current?.focusCameraOn(x, z)}
+          onClose={() => setShowMap(false)}
+        />
+      )}
 
       {paused && !overlayOpen && (
         <PauseMenu

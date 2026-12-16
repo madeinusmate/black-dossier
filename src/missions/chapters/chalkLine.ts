@@ -1,3 +1,4 @@
+import { buildRegion, forest } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -54,7 +55,7 @@ const LATRINE_POLY: Array<[number, number]> = [
  * The recess flap (south wall of the conference tent) is locked, opens at 90s, locks at 280s.
  * The latrine mouth on the tent's north wall has no door, so the shut flap cannot soft-lock the folio.
  */
-export const MISSION_CHALK_LINE: MissionDefinition = {
+export const MISSION_CHALK_LINE: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_chalk_line',
   index: 2,
@@ -85,13 +86,13 @@ export const MISSION_CHALK_LINE: MissionDefinition = {
     tacticalNotes: [
       'A shot ends the mission. Suppressed rounds count. Do not bring a rifle you mean to fire.',
       'The recess flap starts locked. A few minutes after insertion it is unwatched and open, then it closes again. The latrine trench on the west, and the cut behind the tent, still reach the table.',
-      'Three teams insert south of the chalk: the west gravel, the south track beside the extract, and the trench mouth.',
+      'Three teams insert south of the chalk: the west gravel, the road east of the orchard, and the trench mouth.',
       'North of the chalk, a body left in the open is an incident. South of the line, or a body stowed in a hide, is not.',
       'Dawn sits the delegates down. The wrong sheet cannot still be on the table. Extract is south of the chalk.',
     ],
     primarySummary: [
       'Take the folio off the table in the recess',
-      'Extract south of the chalk',
+      'Extract at the eastern convoy bend south of the chalk',
     ],
     secondarySummary: ['Finish without the sentries raising an alarm'],
   },
@@ -101,7 +102,7 @@ export const MISSION_CHALK_LINE: MissionDefinition = {
       id: 'dz_west',
       code: 'A',
       label: 'South-west gravel',
-      description: 'White gravel south of the chalk, in the shadow of the liaison tents. The trench mouth is west of you.',
+      description: 'At the far end of the trench, west of the orchard. Follow the low ground north.',
       pos: { x: 46, y: F0, z: 116 },
       floor: 0,
       facing: N,
@@ -112,7 +113,7 @@ export const MISSION_CHALK_LINE: MissionDefinition = {
       id: 'dz_south',
       code: 'B',
       label: 'South track',
-      description: 'Open gravel south of the chalk, beside the extraction. North, when the flap is unwatched, is the recess.',
+      description: 'The south convoy track. Head northwest past the orchard for the conference tents.',
       pos: { x: 78, y: F0, z: 114 },
       floor: 0,
       facing: N,
@@ -389,7 +390,7 @@ export const MISSION_CHALK_LINE: MissionDefinition = {
     {
       id: 'obj_chalk_extract',
       title: 'Extract South of the Chalk',
-      description: 'Every survivor south of the chalk, once the folio is off the table and before the delegates sit down.',
+      description: 'Get the squad to the eastern convoy bend, beyond the creek and south of the chalk.',
       kind: 'primary',
       type: 'extract',
       status: 'locked',
@@ -561,4 +562,32 @@ export const MISSION_CHALK_LINE: MissionDefinition = {
     { kind: 'stain', radius: 1.1, points: [[86, 50], [20, 100]] },
   ],
   art: { illustration: 'assets/art/mission_panmunjom.webp', exposure: 1.05, moonlight: true },
-};
+}, {
+  size: [568, 432], ground: 'dirt', palette: forest,
+  drops: { A: [34,332], B: [206,394], C: [16,218] }, exit: [539,356],
+  directions: 'Work north along the trench or take the gravel road to the conference tents. After the exchange, follow the creek to either ford and meet the convoy at the eastern bend.',
+  land: [
+    ['grass',2.2,[0,130],[70,148],[154,281],[96,364],[0,391]],
+    ['grass',2.9,[286,0],[568,0],[568,120],[474,96],[422,126],[318,85]],
+    ['dirt',1.4,[368,314],[490,322],[568,388],[568,432],[400,432]],
+  ],
+  bands: [
+    ['dirt',15,0.06,[16,118],[16,222],[42,279],[34,338]],
+    ['water',22,-1,[286,0],[286,114],[334,188],[334,268],[294,346],[294,432]],
+    ['wade',18,0.1,[270,86],[300,86]], ['wood',8,0.8,[306,230],[360,230]],
+    ['wade',22,0.1,[270,363],[322,363]],
+  ],
+  roads: [
+    ['dirt',8,[78,124],[88,186],[162,227],[162,322],[206,394],[298,363],[490,363],[560,344]],
+    ['dirt',6,[166,86],[286,86],[392,108],[432,230],[531,230],[540,356]],
+    ['dirt',4,[34,332],[104,246],[162,227],[340,230],[432,230],[490,363]],
+  ],
+  blocks: [
+    ['camp',186,9,'Liaison Camp'], ['relay',314,14,'Hill Exchange'], ['farm',447,24,'Pine Farm'],
+    ['lodge',182,121,'Tickets Office','supply'], ['quarry',448,129,'Gravel Cut'],
+    ['camp',46,137,'Neutral Delegation','rest'], ['farm',61,255,'Threshing Floor'],
+    ['relay',193,254,'Field Post'], ['camp',348,146,'East Pickets'],
+    ['depot',354,254,'Rations Depot'], ['lodge',444,263,'Convoy Hut','supply'],
+    ['farm',71,344,'Plum Orchard','quiet'], ['camp',344,365,'Rear Camp'],
+  ],
+});

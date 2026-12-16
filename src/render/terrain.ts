@@ -39,35 +39,136 @@ const fieldCache = new WeakMap<MissionDefinition, TerrainField>();
 
 const clampToPlayable = (v: number, max: number): number => Math.min(max - 0.25, Math.max(0.25, v));
 
-const topGroundZoneAt = (zones: ReadonlyArray<Omit<FloorZone, 'currentLighting'>>, x: number, z: number): Omit<FloorZone, 'currentLighting'> | null => {
-  for (let i = zones.length - 1; i >= 0; i--) {
+/** Tile size for the static floor-zone index. Small enough that a cell rarely holds more than the zones covering that spot. */
+const ZONE_CELL = 4;
+
+interface GroundZoneGrid {
+  cols: number;
+  rows: number;
+  cell: number;
+  offsets: Uint32Array;
+  indices: Uint32Array;
+}
+
+/**
+ * Floor-0 zones whose rectangle may cover each playable tile, stored in definition order.
+ * Margin samples query the clamped inset, which lands in this same grid.
+ */
+const buildGroundZoneGrid = (
+  zones: ReadonlyArray<Omit<FloorZone, 'currentLighting'>>,
+  mapWidth: number,
+  mapDepth: number,
+): GroundZoneGrid => {
+  const cell = ZONE_CELL;
+  const cols = Math.max(1, Math.floor(mapWidth / cell) + 1);
+  const rows = Math.max(1, Math.floor(mapDepth / cell) + 1);
+  const cellCount = cols * rows;
+  const counts = new Uint32Array(cellCount);
+  const spanC0 = new Int32Array(zones.length);
+  const spanR0 = new Int32Array(zones.length);
+  const spanC1 = new Int32Array(zones.length);
+  const spanR1 = new Int32Array(zones.length);
+  const listed = new Uint8Array(zones.length);
+
+  for (let i = 0; i < zones.length; i++) {
     const zone = zones[i]!;
-    if (zone.floor === 0 && pointInFloorZone(x, z, zone)) return zone;
+    if (zone.floor !== 0) continue;
+    const maxX = zone.x + zone.w;
+    const maxZ = zone.z + zone.d;
+    if (!(maxX >= zone.x) || !(maxZ >= zone.z)) continue;
+    let c0 = Math.floor(zone.x / cell);
+    let c1 = Math.floor(maxX / cell);
+    let r0 = Math.floor(zone.z / cell);
+    let r1 = Math.floor(maxZ / cell);
+    if (c1 < 0 || r1 < 0 || c0 >= cols || r0 >= rows) continue;
+    if (c0 < 0) c0 = 0;
+    if (r0 < 0) r0 = 0;
+    if (c1 >= cols) c1 = cols - 1;
+    if (r1 >= rows) r1 = rows - 1;
+    listed[i] = 1;
+    spanC0[i] = c0;
+    spanR0[i] = r0;
+    spanC1[i] = c1;
+    spanR1[i] = r1;
+    for (let r = r0; r <= r1; r++) {
+      const row = r * cols;
+      for (let c = c0; c <= c1; c++) counts[row + c]!++;
+    }
   }
-  return null;
+
+  const offsets = new Uint32Array(cellCount + 1);
+  for (let i = 0; i < cellCount; i++) offsets[i + 1] = offsets[i]! + counts[i]!;
+  const indices = new Uint32Array(offsets[cellCount]!);
+  // Copy the prefix starts. Filling must not alias `offsets`.
+  const cursor = new Uint32Array(offsets.subarray(0, cellCount));
+
+  for (let i = 0; i < zones.length; i++) {
+    if (!listed[i]) continue;
+    const c0 = spanC0[i]!;
+    const c1 = spanC1[i]!;
+    const r0 = spanR0[i]!;
+    const r1 = spanR1[i]!;
+    for (let r = r0; r <= r1; r++) {
+      const row = r * cols;
+      for (let c = c0; c <= c1; c++) {
+        const at = row + c;
+        indices[cursor[at]!] = i;
+        cursor[at]!++;
+      }
+    }
+  }
+
+  return { cols, rows, cell, offsets, indices };
+};
+
+/** Scratch for the hot sample loop so a ground resolve does not allocate. */
+let resolvedZone: Omit<FloorZone, 'currentLighting'> | null = null;
+let resolvedElevation: number | null = null;
+
+/**
+ * Highest floor-0 zone at (x, z). When `needElevation` is set, also the highest
+ * authored elevation there (a later zone may own the surface and not the height).
+ */
+const resolveGroundAt = (
+  zones: ReadonlyArray<Omit<FloorZone, 'currentLighting'>>,
+  grid: GroundZoneGrid,
+  x: number,
+  z: number,
+  needElevation: boolean,
+): void => {
+  const c = Math.min(grid.cols - 1, Math.max(0, Math.floor(x / grid.cell)));
+  const r = Math.min(grid.rows - 1, Math.max(0, Math.floor(z / grid.cell)));
+  const at = r * grid.cols + c;
+  const start = grid.offsets[at]!;
+  const end = grid.offsets[at + 1]!;
+  const ids = grid.indices;
+  resolvedZone = null;
+  resolvedElevation = null;
+  for (let i = end - 1; i >= start; i--) {
+    const zone = zones[ids[i]!]!;
+    if (!pointInFloorZone(x, z, zone)) continue;
+    if (resolvedZone === null) resolvedZone = zone;
+    if (!needElevation) return;
+    if (resolvedElevation === null && zone.elevation !== undefined) resolvedElevation = zone.elevation;
+    if (resolvedElevation !== null) return;
+  }
 };
 
 /** Continuous scenic biome rule outside the playable rectangle so no edge ever shows. */
 const sampleExtendedSurface = (
   mission: MissionDefinition,
   zones: ReadonlyArray<Omit<FloorZone, 'currentLighting'>>,
+  grid: GroundZoneGrid,
   x: number,
   z: number,
 ): { surface: FloorZone['surface']; elevation: number; isPier: boolean; isBuilding: boolean } => {
   const inside = x >= 0 && z >= 0 && x <= mission.mapWidth && z <= mission.mapDepth;
   if (inside) {
-    const zTop = topGroundZoneAt(zones, x, z);
+    resolveGroundAt(zones, grid, x, z, true);
+    const zTop = resolvedZone;
     const surface = zTop?.surface ?? (mission.weather === 'arctic_snow' ? 'snow' : 'grass');
-    let elevation = 0;
-    let hasAuthoredElev = false;
-    for (let i = 0; i < zones.length; i++) {
-      const zn = zones[i]!;
-      if (zn.floor !== 0 || zn.elevation === undefined) continue;
-      if (pointInFloorZone(x, z, zn)) {
-        elevation = zn.elevation;
-        hasAuthoredElev = true;
-      }
-    }
+    let elevation = resolvedElevation ?? 0;
+    const hasAuthoredElev = resolvedElevation !== null;
     if (!hasAuthoredElev) {
       if (surface === 'wood') elevation = 0.52;
       else if (surface === 'water') elevation = -1.6;
@@ -86,7 +187,8 @@ const sampleExtendedSurface = (
   // Outside playable bounds: continue the boundary zone naturally into scenic mountains/harbour/fjord
   const cx = clampToPlayable(x, mission.mapWidth);
   const cz = clampToPlayable(z, mission.mapDepth);
-  const edgeZone = topGroundZoneAt(zones, cx, cz);
+  resolveGroundAt(zones, grid, cx, cz, false);
+  const edgeZone = resolvedZone;
   const edgeSurface = edgeZone?.surface ?? (mission.weather === 'arctic_snow' ? 'snow' : 'grass');
 
   if (mission.weather === 'harbour_mist') {
@@ -245,13 +347,14 @@ export const getTerrainField = (mission: MissionDefinition): TerrainField => {
 
   const seed = mission.index * 37 + 11;
   const zones = mission.floorZones;
+  const zoneGrid = buildGroundZoneGrid(zones, mission.mapWidth, mission.mapDepth);
 
   for (let r = 0; r < rows; r++) {
     const z = originZ + r * FIELD_STEP;
     const row = r * cols;
     for (let c = 0; c < cols; c++) {
       const x = originX + c * FIELD_STEP;
-      const sample = sampleExtendedSurface(mission, zones, x, z);
+      const sample = sampleExtendedSurface(mission, zones, zoneGrid, x, z);
       const isWater = sample.surface === 'water';
       if (isWater) {
         waterMask[row + c] = 1;

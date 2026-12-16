@@ -1,3 +1,4 @@
+import { buildRegion, park } from './districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../sim/types';
 import { arcPoints, circleZone, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from './levelKit';
 import { poleLine, prop, scatter } from './propKit';
@@ -33,7 +34,7 @@ const EAST_DITCH_POLY: Array<[number, number]> = [
   [154, 62],
 ];
 
-export const MISSION_1_BERLIN: MissionDefinition = {
+export const MISSION_1_BERLIN: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm1_berlin_1952',
   index: 1,
@@ -58,20 +59,20 @@ export const MISSION_1_BERLIN: MissionDefinition = {
   recommendedRoles: ['green_beret', 'sapper', 'medic', 'spy', 'sniper', 'engineer'],
   briefing: {
     summary:
-      'Courier KESTREL is held in the upper detention wing of a Lichtenberg security compound, and the Warsaw Pact cipher ledger sits in the command office across the same hall. Three teams insert separately around the sector: the rolling parkland woods on the west, the raised tramway boulevard on the north, and the sunken drainage ditch on the east. Free Kestrel, take the ledger, and extract along the north-west track. A gunshot, or a second call on the radio, seals the gates and brings the garrison out.',
+      'Courier KESTREL is held in the upper detention wing of a Lichtenberg security compound, and the Warsaw Pact cipher ledger sits in the East Telegraph Office across the canal. Three teams insert separately around the sector: the rolling parkland woods on the west, the raised tramway boulevard on the north, and the sunken drainage ditch on the east. Free Kestrel, take the ledger, and extract at the southwest rail siding. A gunshot, or a second call on the radio, seals the gates and brings the garrison out.',
     historicalContext:
       'By 1952, Berlin stood as the most active intelligence crossroads in Europe. Before the construction of the Berlin Wall in 1961, Allied and Soviet-bloc agencies waged a silent war of abductions, dead drops, and wiretaps across ruined quarters and sector checkpoints.',
     tacticalNotes: [
       'The three teams insert out of sight of one another: A in the west woods, B along the north tramway embankment, C down in the east drainage ditch.',
       'The rounded perimeter wall has more than one weakness: wire on the west, the checkpoint gate on the north, and a watched breach from the eastern ditch.',
-      'Kestrel and the ledger are on the upper floor in opposite wings. Keys are carried on the compound, or an Engineer can bypass locks.',
+      'Kestrel is upstairs in detention. The ledger is upstairs across the canal. Keys are carried on the compound, or an Engineer can bypass locks.',
       'The cobblestone fountain courtyard is lit from the watchtower and lamps fed by the west substation transformer bank.',
       'If the garrison radio gets a message out, the north gate and admin doors lock down and a reaction squad sweeps in.',
     ],
     primarySummary: [
       'Rescue Agent Kestrel from the detention cell (upper floor, west wing)',
-      'Recover the cipher ledger from the command office (upper floor, east wing)',
-      'Extract the squad at the north-west track',
+      'Recover the cipher ledger from the East Telegraph Office (upper floor)',
+      'Extract the squad at the southwest rail siding',
     ],
     secondarySummary: [
       'Burn the interrogation files in the ground-floor archive',
@@ -108,7 +109,7 @@ export const MISSION_1_BERLIN: MissionDefinition = {
       id: 'dz_east',
       code: 'C',
       label: 'East drainage ditch',
-      description: 'Sunken culvert trough below the eastern wall breach. Move when the sentry turns away.',
+      description: 'Outer culvert beside Wiesenweg. Follow the embankment south to the telegraph office.',
       pos: { x: 162, y: F0, z: 30 },
       floor: 0,
       facing: W,
@@ -248,7 +249,7 @@ export const MISSION_1_BERLIN: MissionDefinition = {
     thing('radio_berlin', 'radio_console', 'Compound Radio', 110, 34, 0, 'The garrison set. Kill it before anyone fires.', { objectiveTag: 'obj_berlin_radio', radius: 1.5 }),
     thing('ev_files_berlin', 'evidence_files', 'Interrogation Files', 80, 34, 0, 'Kestrel\'s file is in this cabinet.', { objectiveTag: 'obj_berlin_records' }),
     thing('captive_kestrel', 'captive', 'Agent Kestrel', 78, 34, 1, 'In the west cell. The elite on this floor has the key.', { objectiveTag: 'obj_berlin_rescue', radius: 1.5 }),
-    thing('intel_cipher_berlin', 'intel_doc', 'Cipher Ledger', 108, 34, 1, 'Command office, east wing.', {
+    thing('intel_cipher_berlin', 'intel_doc', 'Cipher Ledger', 108, 34, 1, 'Upstairs at the East Telegraph Office.', {
       objectiveTag: 'obj_berlin_cipher',
       intelReveals: ['en_b_sniper', 'en_b_elite1', 'en_b_east2', 'en_b_radio'],
     }),
@@ -307,8 +308,8 @@ export const MISSION_1_BERLIN: MissionDefinition = {
   ],
   objectives: [
     { id: 'obj_berlin_rescue', title: 'Rescue Agent Kestrel', description: 'Free the courier from the upper-floor cell in the west wing.', kind: 'primary', type: 'rescue', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 78, y: F1, z: 34 }, targetFloor: 1, condition: { kind: 'interactable_state', entityIds: ['captive_kestrel'], requiredState: 'rescued' }, scoreWeight: 40 },
-    { id: 'obj_berlin_cipher', title: 'Recover Cipher Ledger', description: 'Take the ledger from the command office in the east wing.', kind: 'primary', type: 'intel', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 108, y: F1, z: 34 }, targetFloor: 1, condition: { kind: 'interactable_state', entityIds: ['intel_cipher_berlin'], requiredState: 'looted' }, scoreWeight: 35 },
-    { id: 'obj_berlin_extract', title: 'Extract at the North-West Track', description: 'Get every survivor to the track once Kestrel is free and the ledger is taken.', kind: 'primary', type: 'extract', status: 'locked', dependencies: ['obj_berlin_rescue', 'obj_berlin_cipher'], hiddenUntilUnlocked: false, targetPos: { x: 16, y: F0, z: 10 }, targetFloor: 0, condition: { kind: 'extract_all_alive' }, scoreWeight: 25 },
+    { id: 'obj_berlin_cipher', title: 'Recover Cipher Ledger', description: 'Take the ledger from the East Telegraph Office upstairs.', kind: 'primary', type: 'intel', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 108, y: F1, z: 34 }, targetFloor: 1, condition: { kind: 'interactable_state', entityIds: ['intel_cipher_berlin'], requiredState: 'looted' }, scoreWeight: 35 },
+    { id: 'obj_berlin_extract', title: 'Extract at the Southwest Rail Siding', description: 'Get every survivor to the track once Kestrel is free and the ledger is taken.', kind: 'primary', type: 'extract', status: 'locked', dependencies: ['obj_berlin_rescue', 'obj_berlin_cipher'], hiddenUntilUnlocked: false, targetPos: { x: 16, y: F0, z: 10 }, targetFloor: 0, condition: { kind: 'extract_all_alive' }, scoreWeight: 25 },
     { id: 'obj_berlin_records', title: 'Burn the Interrogation Files', description: 'Optional. The archive cabinet on the ground floor.', kind: 'secondary', type: 'evidence', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 80, y: F0, z: 34 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['ev_files_berlin'], requiredState: 'looted' }, scoreWeight: 15 },
     { id: 'obj_berlin_radio', title: 'Disable the Radio', description: 'Optional. Do it before a fight, or the garrison gets the call.', kind: 'secondary', type: 'sabotage', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 110, y: F0, z: 34 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['radio_berlin'], requiredState: 'inactive' }, scoreWeight: 15 },
     { id: 'obj_berlin_no_alarm', title: 'No Alarm', description: 'Optional. Finish with the radio net still quiet.', kind: 'secondary', type: 'evidence', status: 'active', dependencies: [], hiddenUntilUnlocked: false, condition: { kind: 'no_alarms_triggered' }, scoreWeight: 15 },
@@ -356,11 +357,11 @@ export const MISSION_1_BERLIN: MissionDefinition = {
       once: true,
       event: 'objective_completed',
       targetId: 'obj_berlin_rescue',
-      actions: [{ kind: 'radio_message', sender: 'KESTREL', text: 'I can walk. The ledger is in the office across the hall, and the track is north-west of the wall.', priority: 'info' }],
+      actions: [{ kind: 'radio_message', sender: 'KESTREL', text: 'I can walk. The ledger went east by tram. Meet me at the southwest siding.', priority: 'info' }],
     },
   ],
   initialMarkers: [
-    { id: 'mk_b_ext', type: 'extraction', label: 'North-West Track', pos: { x: 16, y: F0, z: 10 }, floor: 0, confirmed: true },
+    { id: 'mk_b_ext', type: 'extraction', label: 'Southwest Rail Siding', pos: { x: 16, y: F0, z: 10 }, floor: 0, confirmed: true },
     { id: 'mk_b_sup_a', type: 'resupply', label: 'West Dead-Drop', pos: { x: 18, y: F0, z: 90 }, floor: 0, confirmed: true },
     { id: 'mk_b_sup_b', type: 'resupply', label: 'North Bank Cache', pos: { x: 72, y: F0, z: 6 }, floor: 0, confirmed: true },
     { id: 'mk_b_sup_c', type: 'resupply', label: 'East Ditch Cache', pos: { x: 158, y: F0, z: 42 }, floor: 0, confirmed: true },
@@ -468,4 +469,35 @@ export const MISSION_1_BERLIN: MissionDefinition = {
     { kind: 'puddle', radius: 1.2, points: [[74, 62], [114, 78]] },
     { kind: 'stain', radius: 1.3, points: [[60, 30], [40, 56]] },
   ],
-};
+}, {
+  size: [560, 416], ground: 'grass', palette: park,
+  address: ['East Telegraph Office', 'intel_cipher_berlin', 'upper'],
+  exit: [36, 388], drops: { C: [542, 38] },
+  directions: 'Follow the tram tracks east to the canal. Cross by the freight depot or take the park footbridge. The ledger is upstairs at East Telegraph Office. Regroup at the southwest rail siding.',
+  land: [
+    ['grass', 2.1, [0,146],[64,154],[137,224],[121,298],[34,335],[0,302]],
+    ['dirt', 0.14, [532,0],[560,0],[560,170],[536,185],[524,98]],
+  ],
+  bands: [
+    ['water', 17,-1.5, [326,0],[326,118],[304,174],[304,262],[336,340],[336,416]],
+    ['concrete', 14,0.8, [300,84],[348,84]], ['wood', 7,0.7, [286,238],[326,238]],
+    ['concrete', 11,0.8, [310,345],[354,345]],
+    ['cobble', 8,0.4, [40,364],[40,416]],
+  ],
+  roads: [
+    ['asphalt', 11, [168,9],[236,9],[276,46],[292,84],[552,84]],
+    ['rail', 6, [24,408],[142,325],[207,325],[278,345],[550,345]],
+    ['dirt', 5, [12,120],[28,193],[137,232],[286,238],[399,238],[442,202],[540,202]],
+    ['cobble', 8, [196,16],[196,124],[170,191],[170,271],[134,324],[38,386]],
+    ['asphalt', 8, [436,10],[436,200],[454,248],[454,389]],
+  ],
+  blocks: [
+    ['terrace',206,78,'Tram Works'], ['depot',346,8,'Canal Depot'], ['tenement',444,10,'Wiesenweg','rest'],
+    ['station',348,98,'Cable Yard'], ['civic',448,117,'East Telegraph Office'],
+    ['lodge',54,136,'Park Lodge','supply'], ['arcade',192,161,'Old Brewery','lookout'],
+    ['freight',354,245,'Rolling Mill'], ['market',460,218,'Sunday Market'],
+    ['farm',16,252,'Allotments','rest'], ['tenement',194,248,'Brick Court'],
+    ['station',176,348,'Switch House'], ['depot',454,348,'Boxcar Siding','supply'],
+    ['camp',352,349,'Night Repair Crew'], ['relay',82,346,'Signalmen’s Row'],
+  ],
+});

@@ -1,3 +1,4 @@
+import { buildRegion, forest } from '../districts/landscape';
 import type { MissionDefinition, PropDef } from '../../sim/types';
 import { arcPoints, curvedWall, door, patrol, polyZone, seg, shell, thing } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -48,7 +49,7 @@ const PIT_POLY: Array<[number, number]> = [
   [70, 66],
 ];
 
-export const MISSION_GAUGE_PIT: MissionDefinition = {
+export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_gauge_pit',
   index: 12,
@@ -76,13 +77,13 @@ export const MISSION_GAUGE_PIT: MissionDefinition = {
       'On the night of 20 August 1968, Warsaw Pact troops crossed into Czechoslovakia. Chop was a real gauge-change yard, broad gauge from the east and European gauge to the west, and one of the rail gates the columns used. The invasion is why the dawn deadline exists. The squad is not the army. The wagon and the film are fiction.',
     tacticalNotes: [
       'Three inserts: the west embankment outside the fence, the shadow under the gantry, and the south service lane.',
-      'The points are an engineer panel at the switch cabin. The winch is a sapper panel at the pit. The winch walks the wagon once, and only after the points are thrown.',
+      'The points are an engineer panel at East Switch Cabin. The winch is a sapper panel at the pit. The winch walks the wagon once, and only after the points are thrown.',
       'The western spur gate stays locked until the wagon is across. The crate is on that spur. When the winch reverses, the spur shuts, and a crate still out there fails the night.',
       'The wagon on the eastern broad-gauge track is the archive. Blowing it ends the mission. The truck on the east road does not drive.',
       'Dawn on the 21st locks the yard to military traffic. Extract at the west gate. That gate is not the spur.',
     ],
     primarySummary: [
-      'Throw the points at the switch cabin',
+      'Throw the points at East Switch Cabin',
       'Run the winch and walk the wagon onto the western spur',
       'Take the film crate off the spur',
       'Extract at the west gate',
@@ -106,7 +107,7 @@ export const MISSION_GAUGE_PIT: MissionDefinition = {
       id: 'dz_gantry',
       code: 'B',
       label: 'Gantry shadow',
-      description: 'Dark under the crane gantry, south of the pit. The points and the winch are north of you.',
+      description: 'Behind the far gantry. The points are northwest, past the freight office.',
       pos: { x: 126, y: 0, z: 94 },
       floor: 0,
       facing: N,
@@ -117,7 +118,7 @@ export const MISSION_GAUGE_PIT: MissionDefinition = {
       id: 'dz_south',
       code: 'C',
       label: 'South service lane',
-      description: 'Service lane along the south of the yard. A long walk to the spur, out of the gantry lights.',
+      description: 'Service lane by the south footbridge. Cross west to the spur or follow the sidings east.',
       pos: { x: 108, y: 0, z: 112 },
       floor: 0,
       facing: N,
@@ -367,7 +368,7 @@ export const MISSION_GAUGE_PIT: MissionDefinition = {
     {
       id: 'obj_gauge_points',
       title: 'Throw the points',
-      description: 'Circuit sets the points at the switch cabin so the winch can walk the wagon onto the western spur.',
+      description: 'Circuit sets the points at East Switch Cabin so the winch can walk the wagon onto the western spur.',
       kind: 'primary',
       type: 'sabotage',
       status: 'active',
@@ -640,4 +641,33 @@ export const MISSION_GAUGE_PIT: MissionDefinition = {
     { kind: 'stain', radius: 1.3, points: [[98, 68], [156, 62]] },
   ],
   art: { illustration: 'assets/art/mission_chop.webp', exposure: 1.04, moonlight: true },
-};
+}, {
+  size: [620, 402], ground: 'dirt', palette: forest,
+  address: ['East Switch Cabin', 'points_chop', 'ground'], drops: { B: [584,312], C: [318,380] },
+  directions: 'The points are at East Switch Cabin across the freight loop. Leave a team near the western winch. The central road crosses the drainage channel at the engine sheds.',
+  land: [
+    ['grass',1.5,[0,141],[107,143],[164,300],[115,402],[0,402]],
+    ['grass',1.6,[281,0],[620,0],[620,78],[418,106],[270,62]],
+    ['concrete',0.6,[234,198],[554,198],[595,308],[500,358],[338,332],[253,275]],
+  ],
+  bands: [
+    ['water',15,-1,[307,0],[307,130],[331,192],[331,290],[282,402]],
+    ['concrete',10,0.8,[283,95],[334,95]], ['concrete',17,1.1,[313,222],[354,222]],
+    ['wood',8,0.7,[282,355],[324,355]], ['dirt',18,1.8,[94,144],[197,220],[255,352]],
+  ],
+  roads: [
+    ['rail',6,[176,30],[267,30],[307,95],[536,95],[596,160],[596,281],[512,336],[364,336],[331,222],[205,222],[143,157],[143,121]],
+    ['rail',5,[176,58],[262,58],[310,96],[529,96],[571,162],[571,268],[504,304],[355,304]],
+    ['dirt',9,[176,106],[224,106],[276,156],[294,222],[566,222]],
+    ['dirt',6,[39,128],[138,234],[159,354],[340,354],[489,387]],
+  ],
+  blocks: [
+    ['depot',189,125,'West Freight'], ['station',345,16,'Staff Platform'],
+    ['relay',477,13,'Line Relay'], ['foundry',343,120,'Engine Sheds'],
+    ['station',477,128,'East Switch Cabin'], ['freight',206,242,'Coal Wharf'],
+    ['depot',377,232,'Bonded Freight'], ['freight',472,232,'East Gantry','supply'],
+    ['quarry',40,227,'Ballast Pit'], ['camp',57,315,'Track Gang'],
+    ['depot',168,324,'Tie Stores'], ['farm',355,331,'Orchards','rest'],
+    ['lodge',506,329,'Signal Lodge','quiet'], ['relay',188,18,'Yard Telephone'],
+  ],
+});

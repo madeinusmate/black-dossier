@@ -1,3 +1,4 @@
+import { buildRegion, park } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -32,7 +33,7 @@ const watcher = (id: string, name: string, x: number, z: number) =>
 
 const CARRIED = 'The confirmation has been carried to the reviewing stand.';
 
-export const MISSION_DIESEL_HALL: MissionDefinition = {
+export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_diesel_hall',
   index: 9,
@@ -82,7 +83,7 @@ export const MISSION_DIESEL_HALL: MissionDefinition = {
       id: 'dz_west',
       code: 'A',
       label: 'West lane',
-      description: 'Beside the hall, off the avenue. The north door, the corridor, and the freight door are the certain path.',
+      description: 'South of River Houses. Cross the stone bridge and follow the lane north to the hall.',
       pos: { x: 14, y: F0, z: 74 },
       floor: 0,
       facing: N,
@@ -104,7 +105,7 @@ export const MISSION_DIESEL_HALL: MissionDefinition = {
       id: 'dz_yard',
       code: 'C',
       label: 'Freight yard',
-      description: 'South of the hall, off the parade. The freight door opens onto this yard, and the lanes reach it without a door.',
+      description: 'Beside Transfer Hall. Follow the freight road west to the stone bridge.',
       pos: { x: 50, y: F0, z: 114 },
       floor: 0,
       facing: E,
@@ -307,7 +308,7 @@ export const MISSION_DIESEL_HALL: MissionDefinition = {
     {
       id: 'obj_diesel_extract',
       title: 'Extract off the Parade',
-      description: 'The freight yard, south of the hall. The corridor and the freight door are the certain way. The lanes reach the same yard.',
+      description: 'Take the corridor to the freight door, then follow the tracks southeast past the repair shed.',
       kind: 'primary',
       type: 'extract',
       status: 'locked',
@@ -468,4 +469,32 @@ export const MISSION_DIESEL_HALL: MissionDefinition = {
     { kind: 'stain', radius: 1.5, points: [[96, 108], [88, 32]] },
   ],
   art: { illustration: 'assets/art/mission_moscow.webp', exposure: 1.12, moonlight: false },
-};
+}, {
+  size: [588, 400], ground: 'concrete', palette: park,
+  drops: { A: [24,338], B: [542,56], C: [260,372] }, exit: [556,360],
+  directions: 'The three approaches meet at the parade hall in the northwest. Leave the hall by the freight vestibule and follow the sidings southeast to the end of the line.',
+  land: [
+    ['grass',1.3,[181,5],[428,0],[379,156],[221,189]],
+    ['cobble',0.36,[10,234],[137,174],[322,206],[363,270],[155,375],[0,400]],
+  ],
+  bands: [
+    ['water',18,-1,[0,237],[122,237],[260,172],[412,172],[452,134],[588,134]],
+    ['concrete',14,1,[123,208],[123,262]], ['concrete',10,1,[287,146],[287,196]],
+    ['wood',7,0.75,[519,112],[519,162]],
+  ],
+  roads: [
+    ['asphalt',14,[168,29],[327,29],[444,55],[581,55]],
+    ['rail',6,[35,120],[121,174],[155,174],[290,242],[454,242],[556,336]],
+    ['asphalt',9,[124,121],[124,288],[22,338]], ['cobble',7,[288,32],[288,190],[260,372]],
+    ['asphalt',9,[120,313],[369,313],[521,360],[577,360]],
+  ],
+  blocks: [
+    ['tenement',181,27,'Printers Court'], ['civic',318,75,'Pioneer Hall'], ['arcade',441,50,'Book Arcade','rest'],
+    ['terrace',13,153,'River Houses'], ['station',184,97,'Tram Depot'], ['depot',492,162,'East Barracks'],
+    ['civic',35,248,'Cinema','quiet'], ['market',153,249,'Flower Square'],
+    ['foundry',306,184,'Engine Shop'], ['freight',402,184,'Parcel Office','lookout'],
+    ['tenement',323,252,'Canal Court'], ['depot',423,254,'Paint Stores'],
+    ['station',120,330,'Transfer Hall','supply'], ['freight',320,330,'Freight Yard'],
+    ['foundry',435,324,'Repair Shed'],
+  ],
+});

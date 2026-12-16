@@ -194,4 +194,13 @@ describe('Panmunjom chalk line', () => {
     expect(getHighestAlertState(world)).toBe('unaware');
     expect(world.stats.detections).toBe(0);
   }, 30000);
+
+  it('dresses the armistice ground as huts and Nissen sheds, not Berlin brick', () => {
+    const district = MISSION_CHALK_LINE.buildings.filter((b) => b.id.startsWith('district_'));
+    expect(district.some((b) => b.style === 'quonset')).toBe(true);
+    expect(district.some((b) => b.wallMaterial === 'plaster' && b.wallColor === '#d9d2bc')).toBe(true);
+    expect(district.filter((b) => b.name.startsWith('Pine Farm')).every((b) => b.wallMaterial === 'planks')).toBe(true);
+    expect(district.filter((b) => b.name.startsWith('Gravel Cut')).every((b) => b.roofMaterial === 'corrugated')).toBe(true);
+    expect(district.some((b) => b.style === 'mietskaserne' || b.style === 'rail_shed' || b.style === 'civic_block')).toBe(false);
+  });
 });

@@ -16,6 +16,7 @@ import { detectCapabilities } from './render/capability';
 import { createWorldFromMission, type SquadDeploySpec } from './sim/engine';
 import { computeMissionResult } from './sim/scoring';
 import type { MissionDefinition, MissionResult } from './sim/types';
+import { ArchitectureYard } from './ui/ArchitectureYard';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { MainMenu } from './ui/MainMenu';
 import { MissionBriefingAndSquad } from './ui/MissionBriefingAndSquad';
@@ -175,6 +176,10 @@ export const App: React.FC = () => {
     persistSave(nextSave);
     setLastResult({ result, hasCheckpoint });
   };
+
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('yard')) {
+    return <ArchitectureYard />;
+  }
 
   // WebGL2 Capability Compatibility Guard (PRD 2.3 & 18.19)
   if (capabilities.fatalReason) {

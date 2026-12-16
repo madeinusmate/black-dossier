@@ -322,6 +322,7 @@ export const drawSketchMap = (
   const t = computeSketchTransform(world, opts);
   const rng = createRng(world.missionDef.index * 101 + opts.floor);
   const s = t.scale;
+  const overview = !opts.detailed && s < 0.6;
   const inkJitter = opts.detailed ? 0.7 : 0.16;
   const frameWidth = opts.detailed ? 1.4 : 1.7;
   const framePasses = opts.detailed ? 2 : 1;
@@ -355,6 +356,12 @@ export const drawSketchMap = (
 
   for (const z of world.floorZones) {
     if (z.floor !== 0) continue;
+    if (z.isShadow && z.surface === 'grass') {
+      traceMapZone(z);
+      ctx.fillStyle = 'rgba(61, 103, 62, 0.13)';
+      ctx.fill();
+      continue;
+    }
     if (z.surface === 'water') {
       ctx.save();
       traceMapZone(z);
@@ -378,7 +385,7 @@ export const drawSketchMap = (
       traceMapZone(z);
       ctx.fillStyle = 'rgba(130, 178, 212, 0.32)';
       ctx.fill();
-    } else if ((z.surface === 'concrete' || z.surface === 'wood' || z.surface === 'cobble' || z.surface === 'grass') && (z.polygon || z.cornerRadius)) {
+    } else if ((z.surface === 'concrete' || z.surface === 'wood' || z.surface === 'cobble' || z.surface === 'grass' || z.surface === 'wade') && (z.polygon || z.cornerRadius)) {
       traceMapZone(z);
       ctx.fillStyle = z.surface === 'wood' ? 'rgba(165, 132, 88, 0.45)' : 'rgba(225, 212, 180, 0.72)';
       ctx.fill();
@@ -407,16 +414,22 @@ export const drawSketchMap = (
     if (z.floor !== opts.floor) continue;
     if (z.surface === 'interior' || (opts.floor === 1 && z.surface === 'roof')) {
       const [x, y] = t.toCanvas(z.x, z.z);
-      hatchRect(ctx, x, y, z.w * s, z.d * s, opts.detailed ? 6 : 5);
+      if (overview) {
+        ctx.fillStyle = 'rgba(48, 46, 52, 0.42)';
+        ctx.fillRect(x, y, z.w * s, z.d * s);
+      } else hatchRect(ctx, x, y, z.w * s, z.d * s, opts.detailed ? 6 : 5);
     }
   }
 
   // Walls & fences
   for (const w of world.walls) {
     if (w.floor !== opts.floor) continue;
+    if (overview && (w.buildingId || w.lowCover)) continue;
     const [x1, y1] = t.toCanvas(w.x1, w.z1);
     const [x2, y2] = t.toCanvas(w.x2, w.z2);
-    if (w.material === 'fence') {
+    if (overview) {
+      pencilLine(ctx, rng, x1, y1, x2, y2, 0.8, GRAPHITE_LIGHT, 1, 0);
+    } else if (w.material === 'fence') {
       const len = Math.hypot(x2 - x1, y2 - y1);
       const n = Math.max(1, Math.floor(len / 6));
       ctx.strokeStyle = GRAPHITE;
@@ -432,7 +445,7 @@ export const drawSketchMap = (
         ctx.stroke();
       }
     } else {
-      const wallWidth = w.lowCover ? 1.15 : opts.detailed ? 2.0 : 2.35;
+      const wallWidth = Math.min(w.lowCover ? 1.15 : 2, Math.max(0.65, s));
       const wallPasses = opts.detailed ? (w.lowCover ? 1 : 2) : 1;
       pencilLine(ctx, rng, x1, y1, x2, y2, wallWidth, GRAPHITE, wallPasses, inkJitter);
     }
@@ -441,21 +454,22 @@ export const drawSketchMap = (
   // Doors
   for (const d of world.doors) {
     if (d.floor !== opts.floor) continue;
+    if (overview && d.state !== 'locked') continue;
     const [x, y] = t.toCanvas(d.x, d.z);
-    const doorSize = opts.detailed ? 5 : 4.5;
+    const doorSize = Math.min(5, Math.max(2, 2.8 * s));
     ctx.fillStyle = d.state === 'locked' ? RED : d.state === 'open' ? 'rgba(236,226,196,1)' : GRAPHITE;
     ctx.fillRect(x - doorSize / 2, y - doorSize / 2, doorSize, doorSize);
   }
 
   // Props: trees, rocks
-  for (const p of world.missionDef.props) {
+  if (!overview) for (const p of world.missionDef.props) {
     if (p.floor !== opts.floor) continue;
     const [x, y] = t.toCanvas(p.x, p.z);
-    const tree = p.kind === 'oak' || p.kind === 'pine' || p.kind === 'snow_pine';
+    const tree = p.kind === 'oak' || p.kind === 'pine' || p.kind === 'snow_pine' || p.kind === 'palm_tree' || p.kind === 'banyan_tree';
     const shrub = p.kind === 'bush';
     const rock = p.kind === 'rock' || p.kind === 'boulder' || p.kind === 'crate_stack' || p.kind === 'radome';
     if (!tree && !shrub && !rock) continue;
-    const radius = tree ? Math.max(2.5, 1.3 * p.scale * s) : shrub ? Math.max(2, 0.9 * p.scale * s) : Math.max(2, p.collisionRadius * s);
+    const radius = Math.max(0.8, (tree ? 1.3 * p.scale : shrub ? 0.9 * p.scale : p.collisionRadius) * s);
     const color = shrub ? GRAPHITE_LIGHT : GRAPHITE;
     const stroke = tree ? 1 : shrub ? 0.9 : 1.4;
     if (opts.detailed) scribbleCircle(ctx, rng, x, y, radius, color, stroke);
@@ -468,8 +482,26 @@ export const drawSketchMap = (
     }
   }
 
+  // District names go in the gutter along the north edge of each block.
+  if (opts.detailed && s >= 0.75) {
+    ctx.save();
+    ctx.font = 'bold 11px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#efe4c6';
+    ctx.fillStyle = '#4d4233';
+    for (const mk of world.markers) {
+      if (mk.type !== 'waypoint' || !mk.id.startsWith('district_')) continue;
+      const [x, y] = t.toCanvas(mk.pos.x, mk.pos.z - 33);
+      ctx.strokeText(mk.label, x, y + 3, 80 * s);
+      ctx.fillText(mk.label, x, y + 3, 80 * s);
+    }
+    ctx.restore();
+  }
+
   // Stairs, ladders, and climbs. A boxed mark, so they don't disappear into the wall ink.
   for (const link of world.missionDef.floorLinks) {
+    if (overview) break;
     if (link.fromFloor !== opts.floor && link.toFloor !== opts.floor) continue;
     const pos = link.fromFloor === opts.floor ? link.fromPos : link.toPos;
     const [x, y] = t.toCanvas(pos.x, pos.z);
@@ -512,7 +544,7 @@ export const drawSketchMap = (
   const ex = world.missionDef.extractionPoint;
   if (ex.floor === opts.floor) {
     const [x, y] = t.toCanvas(ex.pos.x, ex.pos.z);
-    const r = ex.radius * s * 0.6;
+    const r = Math.max(opts.detailed ? 6 : 3.5, ex.radius * s * 0.6);
     ctx.strokeStyle = GREEN;
     ctx.lineWidth = 2.4;
     ctx.beginPath();

@@ -1,3 +1,4 @@
+import { buildRegion, tropical } from './districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../sim/types';
 import { arcPoints, circleZone, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from './levelKit';
 import { poleLine, prop } from './propKit';
@@ -61,7 +62,7 @@ const SHELTER_MOLE_POLY: Array<[number, number]> = [
   [123, 106.5],
 ];
 
-export const MISSION_2_HONG_KONG: MissionDefinition = {
+export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm2_hong_kong_1956',
   index: 4,
@@ -98,7 +99,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
     ],
     primarySummary: [
       'Take the cipher crate out of the bonded godown',
-      'Destroy the pier radio relay',
+      'Destroy the radio relay at Salt Pier',
       'Destroy the roof dish on the casemate',
       'Extract the squad at the west headland',
     ],
@@ -137,7 +138,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
       id: 'dz_hk_alley',
       code: 'C',
       label: 'Shophouse alley',
-      description: 'Lantern-lit Kowloon backstreet beside the eastern arcade. The service door leads straight toward the casemate.',
+      description: 'Lantern-lit Kowloon backstreet beside the eastern arcade. Take the road north past the freight sheds to Salt Pier.',
       pos: { x: 158, y: F0, z: 26 },
       floor: 0,
       facing: W,
@@ -243,7 +244,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
   ],
   interactables: [
     thing('cargo_hk', 'cargo_crate', 'Cipher Crate', 76, 26, 0, 'The stolen cipher hardware, inside Bonded Godown No. 4.', { radius: 1.6 }),
-    thing('comms_relay_hk', 'comms_tower', 'Pier Radio Relay', 122, 34, 0, 'Syndicate VHF relay on the eastern quay. Must be blown with C4.', { radius: 1.6 }),
+    thing('comms_relay_hk', 'comms_tower', 'Pier Radio Relay', 122, 34, 0, 'Syndicate VHF relay at Salt Pier. Must be blown with C4.', { radius: 1.6 }),
     thing('dish_hk', 'radar_dish', 'Casemate Roof Dish', 122, 16, 1, 'Offshore tracking dish atop the casemate.', { radius: 1.6 }),
     thing('manifest_hk', 'intel_doc', 'Harbourmaster Manifest', 80, 18, 1, 'Names the night watch, control tower sniper, and patrols.', { intelReveals: ['en_hk_sniper', 'en_hk_officer', 'en_hk_dog'] }),
     thing('lotus_hk', 'captive', 'Lotus', 66, 18, 1, 'Our Kowloon informant, held in the locked upper office.', { radius: 1.4 }),
@@ -292,7 +293,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
   ],
   objectives: [
     { id: 'obj_hk_cargo', title: 'Take the Cipher Crate', description: 'The hardware is inside Bonded Godown No. 4.', kind: 'primary', type: 'intercept', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 76, y: F0, z: 26 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['cargo_hk'], requiredState: 'looted' }, scoreWeight: 30 },
-    { id: 'obj_hk_relay', title: 'Destroy the Pier Relay', description: 'The set on the eastern quay has to come down. It will be loud.', kind: 'primary', type: 'destroy', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 122, y: F0, z: 34 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['comms_relay_hk'], requiredState: 'destroyed' }, scoreWeight: 25 },
+    { id: 'obj_hk_relay', title: 'Destroy the Pier Relay', description: 'The set at Salt Pier has to come down. It will be loud.', kind: 'primary', type: 'destroy', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 122, y: F0, z: 34 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['comms_relay_hk'], requiredState: 'destroyed' }, scoreWeight: 25 },
     { id: 'obj_hk_dish', title: 'Destroy the Roof Dish', description: 'The dish atop the coastal casemate.', kind: 'primary', type: 'destroy', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 122, y: F1, z: 16 }, targetFloor: 1, condition: { kind: 'interactable_state', entityIds: ['dish_hk'], requiredState: 'destroyed' }, scoreWeight: 25 },
     { id: 'obj_hk_extract', title: 'Extract at the West Headland', description: 'Everyone still alive, up on the banyan hillside.', kind: 'primary', type: 'extract', status: 'locked', dependencies: ['obj_hk_cargo', 'obj_hk_relay', 'obj_hk_dish'], hiddenUntilUnlocked: false, targetPos: { x: 16, y: F0, z: 14 }, targetFloor: 0, condition: { kind: 'extract_all_alive' }, scoreWeight: 20 },
     { id: 'obj_hk_lotus', title: 'Free Lotus', description: 'She is in the locked office above the godown floor.', kind: 'secondary', type: 'rescue', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 66, y: F1, z: 18 }, targetFloor: 1, condition: { kind: 'interactable_state', entityIds: ['lotus_hk'], requiredState: 'rescued' }, scoreWeight: 15 },
@@ -442,4 +443,31 @@ export const MISSION_2_HONG_KONG: MissionDefinition = {
     { kind: 'stain', radius: 1.1, points: [[44, 20]] },
     { kind: 'puddle', radius: 1.3, points: [[154, 36]] },
   ],
-};
+}, {
+  size: [594, 432], ground: 'grass', palette: tropical,
+  address: ['Salt Pier', 'comms_relay_hk', 'yard'], drops: { C: [568,390] },
+  directions: 'The relay is across the typhoon basin at Salt Pier. A causeway joins the south shore to the east warehouses. The warehouse road leads back around the head of the bay to the casemate.',
+  land: [
+    ['water',-2,[168,43],[227,60],[262,127],[349,153],[442,129],[489,164],[594,164],[594,226],[457,220],[392,277],[253,266],[188,213],[0,214],[0,120],[168,120]],
+    ['grass',3.2,[302,0],[594,0],[594,85],[486,85],[412,110],[328,69]],
+    ['cobble',0.6,[0,260],[184,247],[198,356],[362,371],[326,432],[0,432]],
+  ],
+  bands: [
+    ['concrete',16,0.9,[527,145],[527,246]], ['wood',10,0.7,[190,39],[190,99]],
+    ['wood',11,0.7,[130,236],[130,165]], ['concrete',24,0.6,[411,280],[478,234],[594,234]],
+  ],
+  roads: [
+    ['asphalt',9,[168,20],[270,20],[322,44],[462,44],[527,93],[527,151]],
+    ['cobble',7,[4,300],[167,300],[242,343],[406,343],[475,322],[580,322]],
+    ['dirt',5,[522,235],[457,299],[457,342],[568,390]],
+  ],
+  blocks: [
+    ['terrace',256,30,'Banyan Ridge'], ['arcade',353,62,'Silk Lane','supply'],
+    ['freight',437,72,'Tea Wharf'], ['lodge',495,3,'Pilot House','lookout'],
+    ['market',14,230,'Ferry Market'], ['station',114,232,'Old Ferry Hall'],
+    ['tenement',10,321,'Laundry Lane'], ['arcade',117,340,'Lantern Walk'],
+    ['docks',238,275,'Slipway'], ['depot',343,282,'Ropewalk'],
+    ['freight',464,245,'Salt Pier'], ['market',251,358,'Night Bazaar','supply'],
+    ['terrace',360,355,'Cotton Row'], ['arcade',466,354,'Tailor Alley','rest'],
+  ],
+});

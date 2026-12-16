@@ -1,3 +1,4 @@
+import { buildRegion, tropical } from '../districts/landscape';
 import type { MissionDefinition, WallSegment } from '../../sim/types';
 import { door, patrol, polyZone, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop, scatter } from '../propKit';
@@ -69,7 +70,7 @@ const caneRow = (id: string, z: number, x0: number, x1: number, gaps: number[]) 
   return walls;
 };
 
-export const MISSION_CANE_REEL: MissionDefinition = {
+export const MISSION_CANE_REEL: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_cane_reel',
   index: 10,
@@ -93,7 +94,7 @@ export const MISSION_CANE_REEL: MissionDefinition = {
   maxSquadSize: 6,
   recommendedRoles: ['recon', 'sapper', 'green_beret', 'spy', 'engineer', 'medic'],
   briefing: {
-    summary: `${ANDERSON} A shot on a missile ends the night. The legal rifle targets are the radar crew. Hawkeye exposes one film reel from the single cane blind after the radar generator is dead. A sunken ditch along the east edge reaches that generator and never crosses the missile pad. Extract north through the tree line.`,
+    summary: `${ANDERSON} A shot on a missile ends the night. The legal rifle targets are the radar crew. Hawkeye exposes one film reel from the single cane blind after the radar generator is dead. A sunken ditch along the east edge reaches that generator and never crosses the missile pad. Extract through the northeast tree line beyond the river.`,
     historicalContext:
       '27 October 1962, Black Saturday. Major Rudolf Anderson Jr. was shot down over eastern Cuba in his U-2. Missile sites in the cane, including around Sagua la Grande, were real. Your site is fiction in that cane, that night. You do not shoot down the aircraft.',
     tacticalNotes: [
@@ -115,7 +116,7 @@ export const MISSION_CANE_REEL: MissionDefinition = {
       id: 'dz_cane',
       code: 'A',
       label: 'Cane edge',
-      description: 'West edge of the cane, in a lane between the rows. Hawkeye starts toward the one blind.',
+      description: 'South of the mill on the west verge. The cart track runs north to the cane rows.',
       pos: { x: 14, y: F0, z: 43 },
       floor: 0,
       facing: E,
@@ -126,7 +127,7 @@ export const MISSION_CANE_REEL: MissionDefinition = {
       id: 'dz_tree',
       code: 'B',
       label: 'Far tree line',
-      description: 'Palms along the north edge, far from the cane drop. The extract track is west of here.',
+      description: 'Palms east of the weigh house. The rail causeway crosses the river to the north.',
       pos: { x: 120, y: F0, z: 12 },
       floor: 0,
       facing: S,
@@ -413,4 +414,34 @@ export const MISSION_CANE_REEL: MissionDefinition = {
     { kind: 'puddle', radius: 1.4, points: [[158, 70], [158, 96]] },
     { kind: 'stain', radius: 1.2, points: [[86, 48], [98, 54], [108, 60]] },
   ],
-};
+}, {
+  size: [580, 410], ground: 'grass', palette: tropical,
+  exit: [542,23], drops: { A: [22,369], B: [360,354] },
+  directions: 'Follow the rail cut north from the mill to the cane rows. After exposing the reel, take the river road to the north bridge or follow the rail causeway east to the palms.',
+  land: [
+    ['dirt',1.2,[0,138],[136,130],[185,193],[138,312],[16,385],[0,357]],
+    ['grass',2.2,[211,0],[383,0],[412,168],[345,229],[252,182]],
+    ['grass',1.6,[438,88],[580,76],[580,384],[450,353],[425,240]],
+  ],
+  bands: [
+    ['water',17,-1,[421,0],[421,123],[404,219],[424,299],[424,410]],
+    ['wood',9,0.72,[392,78],[446,78]], ['concrete',15,0.75,[384,284],[446,284]],
+    ['dirt',13,0.12,[158,120],[158,207],[198,312],[201,410]],
+    ['dirt',12,0.15,[210,222],[322,222],[405,199]],
+  ],
+  roads: [
+    ['rail',5,[62,124],[62,210],[98,284],[433,284],[562,210]],
+    ['dirt',7,[169,10],[259,10],[306,78],[450,78],[542,23]],
+    ['dirt',6,[22,369],[38,239],[38,123]], ['dirt',6,[474,398],[474,271],[524,193],[542,23]],
+    ['dirt',5,[115,324],[212,338],[360,354],[392,284]],
+  ],
+  blocks: [
+    ['farm',184,30,'Palm Nursery'], ['camp',300,6,'West Clearing'],
+    ['lodge',449,92,'River House','supply'], ['farm',205,126,'Cane Cutters'],
+    ['relay',309,123,'Radio Farm'], ['quarry',448,181,'Limestone Cut'],
+    ['freight',68,142,'Sugar Mill'], ['farm',48,214,'Cane Rows'],
+    ['depot',212,213,'Molasses Stores'], ['camp',310,212,'Field Camp'],
+    ['farm',58,336,'South Plantation','rest'], ['station',243,334,'Weigh House','rest'],
+    ['lodge',488,322,'Hillside Villa'], ['relay',435,6,'Hilltop Post','quiet'],
+  ],
+});

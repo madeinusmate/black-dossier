@@ -487,7 +487,20 @@ export interface BuildingDef {
     | 'guardhouse'
     | 'quonset'
     | 'colonial_shophouse'
-    | 'coastal_casemate';
+    | 'coastal_casemate'
+    | 'mietskaserne'
+    | 'rail_shed'
+    | 'civic_block'
+    | 'casbah'
+    | 'plattenbau'
+    | 'pump_hall'
+    | 'dam_hall'
+    | 'calle'
+    | 'ringstrasse'
+    | 'ring_hall'
+    | 'stalinist'
+    | 'pit_shed'
+    | 'sugar_mill';
   roofColor: string;
   wallColor: string;
   roof?: RoofStyle;

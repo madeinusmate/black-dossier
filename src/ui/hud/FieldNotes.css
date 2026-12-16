@@ -785,6 +785,7 @@
 }
 
 .fn-map-slot canvas {
+  cursor: crosshair;
   position: absolute;
   inset: 8px;
   width: calc(100% - 16px);
