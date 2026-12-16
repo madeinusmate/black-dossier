@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MISSION_SECTOR_COIN } from '../src/missions/chapters/sectorCoin';
+import { MISSION_1_BERLIN } from '../src/missions/mission1Berlin';
 import { validateMissionDefinition } from '../src/missions/schema';
 import { getFloorZoneAt, isPointWalkableOnFloor } from '../src/sim/collision';
 import { createWorldFromMission, stepWorld } from '../src/sim/engine';
@@ -144,5 +145,20 @@ describe('Sector Coin — Vienna', () => {
     expect(world.doors.find((d) => d.id === 'door_booth')!.state).toBe('locked');
     expect(world.status).toBe('active');
     expect(world.failureReason).toBeNull();
+  });
+
+  it('dresses the canal blocks as Vienna stucco, not Berlin brick', () => {
+    const district = MISSION_SECTOR_COIN.buildings.filter((b) => b.id.startsWith('district_'));
+    const cottages = district.filter((b) => b.name.startsWith('Tram Cottages'));
+    expect(cottages.every((b) => b.wallMaterial === 'plaster' && b.roofMaterial === 'tiles')).toBe(true);
+    expect(district.find((b) => b.name === 'Postal Hall')?.style).toBe('ring_hall');
+    expect(district.find((b) => b.name === 'Schwedenplatz Registry')?.style).toBe('ring_hall');
+    expect(district.filter((b) => b.name.startsWith('Tram Cottages')).every((b) => b.style === 'ringstrasse')).toBe(true);
+    expect(district.find((b) => b.name === 'South Baths')?.roofColor).toBe('#3f6b62');
+    expect(district.filter((b) => b.name.startsWith('Boathouse')).every((b) => b.wallMaterial === 'planks')).toBe(true);
+    expect(district.filter((b) => b.name.startsWith('Coal Stage')).some((b) => b.style === 'rail_shed' && b.wallMaterial === 'brick')).toBe(true);
+    const berlinCourt = MISSION_1_BERLIN.buildings.find((b) => b.name === 'Brick Court');
+    expect(berlinCourt?.wallMaterial).toBe('brick');
+    expect(berlinCourt?.roofMaterial).toBe('slate');
   });
 });

@@ -1,3 +1,4 @@
+import { buildRegion, park } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { arcPoints, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -49,7 +50,7 @@ const BANK_SHADOW: Array<[number, number]> = [
  * crosses the booth or the sewer, and crosses back to the steps. Dawn locks the booth.
  * The sewer stays open, and a marine can swim the canal.
  */
-export const MISSION_SECTOR_COIN: MissionDefinition = {
+export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_sector_coin',
   index: 3,
@@ -74,7 +75,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = {
   recommendedRoles: ['spy', 'green_beret', 'sapper', 'engineer', 'recon', 'medic'],
   briefing: {
     summary:
-      'A liaison minute-book is in a Soviet-sector office on the Schwedenplatz side of the canal. The squad inserts on the far bank: sewer mouth, canal-bank shadow, or the café alley. Take the book and extract on the far canal steps, so the crossing is made twice. The booth can be talked through until dawn. After that it locks. Mirage’s coat fools Warsaw Pact regulars and nobody else. Officers and the dog still see through it. A marine can swim the canal. Everyone else uses the booth, or the sewer under it.',
+      'A liaison minute-book is in Schwedenplatz Registry on the north side of the canal. The squad inserts on the far bank: sewer mouth, canal-bank shadow, or the café alley. Take the book and extract on the far canal steps, so the crossing is made twice. The booth can be talked through until dawn. After that it locks. Mirage’s coat fools Warsaw Pact regulars and nobody else. Officers and the dog still see through it. A marine can swim the canal. Everyone else uses the booth, or the sewer under it.',
     historicalContext:
       'This mission is the night the administration of the city ends, 26–27 July 1955, when the last ratification takes effect on the 27th. Figl on the balcony was 15 May, and the treaty was not in force that day. Four-power rule of Vienna stops at dawn on the 27th. The raid is fiction.',
     tacticalNotes: [
@@ -84,7 +85,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = {
       'Coats hang on the laundry lines in the court. The booth hook holds the greatcoat Mirage wears. It fools regulars. The booth officer and the dog on the cobble see through it.',
       'The drinker in the café alley reports. He is not a target. The rumour on his table is optional.',
     ],
-    primarySummary: ['Take the liaison minute-book from the Schwedenplatz office', 'Extract on the far canal steps'],
+    primarySummary: ['Take the liaison minute-book from Schwedenplatz Registry', 'Extract on the far canal steps'],
     secondarySummary: ['Hear the drinker’s rumour', 'Darken the sewer', 'Finish without an alarm'],
   },
   insertionPoint: { pos: { x: 18, y: F0, z: 100 }, floor: 0, radius: 4 },
@@ -127,7 +128,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = {
   buildings: [
     {
       id: 'bldg_office',
-      name: 'Sector office',
+      name: 'Sector outpost',
       x: 108,
       z: 12,
       w: 26,
@@ -188,7 +189,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = {
       elevation: 0.42,
       buildingId: 'bldg_office',
       isRestricted: true,
-      label: 'Sector office',
+      label: 'Sector outpost',
     },
     {
       id: 'z_cafe',
@@ -329,7 +330,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = {
     {
       id: 'obj_coin_book',
       title: 'Take the liaison minute-book',
-      description: 'It is in the sector office on the Schwedenplatz side. After dawn the booth is no longer law, and a book still inside ends the raid.',
+      description: 'It is in Schwedenplatz Registry on the north bank. After dawn the booth is no longer law, and a book still inside ends the raid.',
       kind: 'primary',
       type: 'intel',
       status: 'active',
@@ -543,4 +544,32 @@ export const MISSION_SECTOR_COIN: MissionDefinition = {
     { kind: 'tracks', width: 1.6, points: [[150, 108], [150, 96], [142, 96]] },
   ],
   art: { illustration: 'assets/art/mission_vienna.webp', exposure: 1.04, moonlight: true },
-};
+}, {
+  size: [566, 408], ground: 'cobble', palette: park,
+  address: ['Schwedenplatz Registry', 'book_vienna', 'ground'],
+  directions: 'Stay on the north bank after the booth or sewer. Follow the tram line around the bend to Schwedenplatz Registry, then bring the book back to the western steps.',
+  land: [
+    ['grass',1.6,[186,123],[292,189],[387,264],[324,337],[168,285]],
+    ['grass',0.7,[0,303],[102,273],[175,324],[123,408],[0,408]],
+  ],
+  bands: [
+    ['water',22,-1.6,[168,62],[192,62],[246,108],[322,108],[414,198],[514,198],[578,218]],
+    ['cobble',6,0.27,[172,44],[200,44],[252,90],[334,90],[423,179],[524,179],[566,189]],
+  ],
+  roads: [
+    ['rail',5,[168,12],[316,12],[431,90],[552,90]],
+    ['cobble',7,[18,118],[18,220],[145,294],[284,296],[414,313],[559,295]],
+    ['asphalt',9,[155,120],[155,232],[215,280],[265,316],[265,403]],
+    ['cobble',6,[385,212],[430,266],[430,399]],
+    ['asphalt',8,[376,10],[442,58],[442,162]],
+  ],
+  blocks: [
+    ['civic',271,18,'Postal Hall'], ['tenement',452,9,'Tram Cottages'],
+    ['arcade',455,103,'Schwedenplatz Registry'], ['market',46,143,'Fish Market'],
+    ['terrace',180,143,'Canal Terraces'], ['station',276,160,'Coal Stage','supply'],
+    ['tenement',43,229,'Laundry Court'], ['market',183,222,'Nasch Lane'],
+    ['civic',324,228,'South Baths','lookout'], ['arcade',454,221,'Ferry Arcade'],
+    ['lodge',23,325,'Boathouse','rest'], ['depot',153,329,'Municipal Stores'],
+    ['terrace',311,333,'Linden Court'], ['tenement',467,318,'Founders Row'],
+  ],
+});

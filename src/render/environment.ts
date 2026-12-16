@@ -104,10 +104,26 @@ const defaultWallMaterial = (b: BuildingDef): NonNullable<BuildingDef['wallMater
   if (b.wallMaterial) return b.wallMaterial;
   switch (b.style) {
     case 'harbour_warehouse':
+    case 'mietskaserne':
+    case 'rail_shed':
       return 'brick';
     case 'guardhouse':
     case 'colonial_shophouse':
+    case 'civic_block':
+    case 'casbah':
       return 'plaster';
+    case 'plattenbau':
+    case 'pump_hall':
+    case 'dam_hall':
+      return 'concrete';
+    case 'calle':
+    case 'ringstrasse':
+    case 'ring_hall':
+    case 'stalinist':
+      return 'plaster';
+    case 'pit_shed':
+    case 'sugar_mill':
+      return 'brick';
     case 'watchtower':
       return 'planks';
     default:
@@ -357,9 +373,10 @@ const buildFlatRoof = (
   top: number,
   snowy: boolean,
   withDetails: boolean,
+  tint?: string,
 ): THREE.Group => {
   const g = new THREE.Group();
-  const slabMat = lib.standard('concrete', { tint: snowy ? '#cfd6de' : '#9a9a94', roughness: 0.95 });
+  const slabMat = lib.standard('concrete', { tint: snowy ? '#cfd6de' : tint ?? '#9a9a94', roughness: 0.95 });
   const slab = worldUvBox(rect.w + 0.3, 0.3, rect.d + 0.3, 3.5);
   lib.track(slab);
   const slabMesh = new THREE.Mesh(slab, slabMat);
@@ -375,7 +392,7 @@ const buildFlatRoof = (
   parapets.push(placeGeo(worldUvBox(rect.w + 0.3, ph, t, 2.5), rect.x + rect.w / 2, top + ph / 2, rect.z + rect.d + 0.02, 0));
   parapets.push(placeGeo(worldUvBox(t, ph, rect.d + 0.3, 2.5), rect.x - 0.02, top + ph / 2, rect.z + rect.d / 2, 0));
   parapets.push(placeGeo(worldUvBox(t, ph, rect.d + 0.3, 2.5), rect.x + rect.w + 0.02, top + ph / 2, rect.z + rect.d / 2, 0));
-  mergeInto(g, parapets, lib.standard('concrete', { tint: snowy ? '#e6ebf0' : '#8c8b84' }), lib);
+  mergeInto(g, parapets, lib.standard('concrete', { tint: snowy ? '#e6ebf0' : tint ?? '#8c8b84' }), lib);
 
   if (snowy) {
     const snow = worldUvBox(rect.w - 0.2, 0.12, rect.d - 0.2, 6);
@@ -401,6 +418,240 @@ const buildFlatRoof = (
   return g;
 };
 
+// Cornice, string course, clock, and tram-shed canopy. These sit on the wall
+// group, so a cut building still loses them with the floor.
+const addStoreyDress = (lib: MaterialLibrary, b: BuildingDef, group: THREE.Group, postH: number): void => {
+  if (b.style === 'plattenbau') {
+    const seamMat = lib.color('#d7d4cd', { roughness: 0.9 });
+    for (const frac of [0.36, 0.68]) {
+      const seam = new THREE.Mesh(worldUvBox(b.w + 0.1, 0.1, b.d + 0.1, 3), seamMat);
+      lib.track(seam.geometry);
+      seam.position.set(b.x + b.w / 2, postH * frac, b.z + b.d / 2);
+      group.add(seam);
+    }
+    return;
+  }
+  if (b.style === 'pump_hall') {
+    const pipeMat = lib.color('#6d5c48', { roughness: 0.4, metalness: 0.55 });
+    const alongX = b.w >= b.d;
+    const length = (alongX ? b.w : b.d) * 0.72;
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, length, 10), pipeMat);
+    lib.track(pipe.geometry);
+    if (alongX) pipe.rotation.z = Math.PI / 2;
+    else pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(alongX ? b.x + b.w / 2 : b.x - 0.4, 2.15, alongX ? b.z - 0.4 : b.z + b.d / 2);
+    group.add(pipe);
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 2.6, 12), lib.color('#8a7b68', { roughness: 0.65, metalness: 0.25 }));
+    lib.track(stack.geometry);
+    stack.position.set(b.x + b.w * 0.72, postH + 1.1, b.z + b.d * 0.28);
+    stack.castShadow = true;
+    group.add(stack);
+    return;
+  }
+  if (b.style === 'dam_hall') {
+    const steel = lib.color('#3e4a52', { roughness: 0.35, metalness: 0.65 });
+    const alongX = b.w >= b.d;
+    const span = alongX ? b.w : b.d;
+    const y = postH + 1.7;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(alongX ? span + 1.4 : 0.32, 0.26, alongX ? 0.32 : span + 1.4), steel);
+    lib.track(beam.geometry);
+    beam.position.set(alongX ? b.x + b.w / 2 : b.x + b.w + 1.5, y, alongX ? b.z + b.d + 1.5 : b.z + b.d / 2);
+    beam.castShadow = true;
+    group.add(beam);
+    const postGeo = new THREE.CylinderGeometry(0.14, 0.16, y, 8);
+    lib.track(postGeo);
+    for (const t of [0.18, 0.82]) {
+      const post = new THREE.Mesh(postGeo, steel);
+      post.position.set(alongX ? b.x + span * t : b.x + b.w + 1.5, y / 2, alongX ? b.z + b.d + 1.5 : b.z + span * t);
+      post.castShadow = true;
+      group.add(post);
+    }
+    return;
+  }
+  if (b.style === 'calle' && Math.max(b.w, b.d) >= 10) {
+    const width = Math.min(4.2, Math.max(b.w, b.d) * 0.35);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.08, 1.05), lib.color('#c4a574', { roughness: 0.82 }));
+    lib.track(deck.geometry);
+    deck.position.set(b.x + b.w / 2, 2.35, b.z + b.d + 0.5);
+    group.add(deck);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(width, 0.07, 0.07), lib.color('#3a3030', { roughness: 0.45, metalness: 0.35 }));
+    lib.track(rail.geometry);
+    rail.position.set(b.x + b.w / 2, 3.05, b.z + b.d + 0.98);
+    group.add(rail);
+    return;
+  }
+  if (b.style === 'stalinist') {
+    const plaster = lib.color('#efe8dc', { roughness: 0.84 });
+    const ribs = Math.max(3, Math.floor(b.w / 4.5));
+    const ribGeo = new THREE.BoxGeometry(0.28, postH, 0.16);
+    lib.track(ribGeo);
+    for (let i = 0; i <= ribs; i++) {
+      const rib = new THREE.Mesh(ribGeo, plaster);
+      rib.position.set(b.x + (b.w * i) / ribs, postH / 2, b.z + b.d + 0.1);
+      group.add(rib);
+    }
+    const cornice = new THREE.Mesh(worldUvBox(b.w + 0.6, 0.38, b.d + 0.6, 2.4), lib.color('#f4efe4', { roughness: 0.78 }));
+    lib.track(cornice.geometry);
+    cornice.position.set(b.x + b.w / 2, postH - 0.1, b.z + b.d / 2);
+    group.add(cornice);
+    return;
+  }
+  if (b.style === 'ringstrasse') {
+    const width = Math.max(3.2, b.w * 0.72);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, 1.15), lib.color('#e7d7bc', { roughness: 0.8 }));
+    lib.track(deck.geometry);
+    deck.position.set(b.x + b.w / 2, 2.7, b.z + b.d + 0.55);
+    group.add(deck);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(width, 0.08, 0.08), lib.color('#4a4038', { roughness: 0.4, metalness: 0.4 }));
+    lib.track(rail.geometry);
+    rail.position.set(b.x + b.w / 2, 3.45, b.z + b.d + 1.08);
+    group.add(rail);
+    return;
+  }
+  if (b.style === 'pit_shed') {
+    const steel = lib.color('#4a4038', { roughness: 0.45, metalness: 0.4 });
+    const y = Math.min(postH + 0.4, 6.2);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.8, 0.22, 0.28), steel);
+    lib.track(beam.geometry);
+    beam.position.set(b.x + b.w / 2, y, b.z - 1.2);
+    group.add(beam);
+    const postGeo = new THREE.CylinderGeometry(0.12, 0.14, y, 8);
+    lib.track(postGeo);
+    for (const t of [0.2, 0.8]) {
+      const post = new THREE.Mesh(postGeo, steel);
+      post.position.set(b.x + b.w * t, y / 2, b.z - 1.2);
+      group.add(post);
+    }
+    return;
+  }
+  if (b.style !== 'mietskaserne' && b.style !== 'civic_block' && b.style !== 'rail_shed') return;
+  const stone = b.style === 'civic_block' ? '#d9d0c0' : '#c4b5a4';
+  const cornice = new THREE.Mesh(worldUvBox(b.w + 0.5, 0.32, b.d + 0.5, 2.4), lib.color(stone, { roughness: 0.82 }));
+  lib.track(cornice.geometry);
+  cornice.position.set(b.x + b.w / 2, postH - 0.12, b.z + b.d / 2);
+  cornice.castShadow = true;
+  group.add(cornice);
+  if (b.style === 'mietskaserne') {
+    const band = new THREE.Mesh(worldUvBox(b.w + 0.16, 0.14, b.d + 0.16, 2.4), lib.color('#efe6d6', { roughness: 0.88 }));
+    lib.track(band.geometry);
+    band.position.set(b.x + b.w / 2, Math.min(3.15, postH * 0.55), b.z + b.d / 2);
+    group.add(band);
+    const plinth = new THREE.Mesh(worldUvBox(b.w + 0.24, 0.4, b.d + 0.24, 2.2), lib.color('#6e675e', { roughness: 0.95 }));
+    lib.track(plinth.geometry);
+    plinth.position.set(b.x + b.w / 2, 0.2, b.z + b.d / 2);
+    group.add(plinth);
+  }
+  if (b.style === 'civic_block' && b.w >= 14 && b.d >= 12) {
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.16, 28), lib.color('#f4efe4', { roughness: 0.55 }));
+    lib.track(dial.geometry);
+    dial.rotation.x = Math.PI / 2;
+    dial.position.set(b.x + b.w / 2, Math.max(3.2, postH - 1.7), b.z + b.d + 0.28);
+    group.add(dial);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 8, 24), lib.color('#2c3138', { roughness: 0.6, metalness: 0.2 }));
+    lib.track(rim.geometry);
+    rim.position.copy(dial.position);
+    group.add(rim);
+    const handMat = lib.color('#1c1a17', { roughness: 0.5 });
+    const hour = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.05), handMat);
+    hour.position.set(dial.position.x, dial.position.y + 0.18, dial.position.z + 0.12);
+    group.add(hour);
+    const minute = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.06, 0.05), handMat);
+    minute.position.set(dial.position.x + 0.26, dial.position.y, dial.position.z + 0.12);
+    group.add(minute);
+  }
+  if (b.style !== 'rail_shed') return;
+  const alongX = b.w >= b.d;
+  const length = alongX ? b.w : b.d;
+  const reach = 2.15;
+  const canopy = new THREE.Mesh(
+    worldUvBox(alongX ? length + 0.3 : reach, 0.1, alongX ? reach : length + 0.3, 1.5),
+    lib.standard('corrugated', { tint: '#6a624f', roughness: 0.84 }),
+  );
+  lib.track(canopy.geometry);
+  const canopyY = Math.min(4.3, postH - 0.7);
+  canopy.position.set(
+    alongX ? b.x + b.w / 2 : b.x + b.w + reach / 2,
+    canopyY,
+    alongX ? b.z + b.d + reach / 2 : b.z + b.d / 2,
+  );
+  canopy.castShadow = true;
+  group.add(canopy);
+  const postGeo = new THREE.CylinderGeometry(0.11, 0.14, canopyY, 8);
+  lib.track(postGeo);
+  const postMat = lib.color('#3a3028', { roughness: 0.75 });
+  const bays = Math.max(2, Math.floor(length / 5));
+  for (let i = 0; i <= bays; i++) {
+    const t = i / bays;
+    const post = new THREE.Mesh(postGeo, postMat);
+    post.position.set(
+      alongX ? b.x + t * b.w : b.x + b.w + reach - 0.2,
+      canopyY / 2,
+      alongX ? b.z + b.d + reach - 0.2 : b.z + t * b.d,
+    );
+    post.castShadow = true;
+    group.add(post);
+  }
+};
+
+const addRidgeFurniture = (lib: MaterialLibrary, b: BuildingDef, roof: THREE.Object3D, top: number): void => {
+  if (b.style === 'ring_hall') {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 1.7, 14), lib.color('#f6f0e4', { roughness: 0.72 }));
+    lib.track(drum.geometry);
+    drum.position.set(b.x + b.w / 2, top + 0.85, b.z + b.d / 2);
+    drum.castShadow = true;
+    roof.add(drum);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.15, 14), lib.standard('roof_tiles', { tint: b.roofColor, roughness: 0.8 }));
+    lib.track(cap.geometry);
+    cap.position.set(b.x + b.w / 2, top + 2.2, b.z + b.d / 2);
+    cap.castShadow = true;
+    roof.add(cap);
+    return;
+  }
+  if (b.style === 'sugar_mill') {
+    const brick = lib.standard('brick', { tint: '#6a4034', roughness: 0.9 });
+    const stack = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5.2, 1.3), brick);
+    lib.track(stack.geometry);
+    stack.position.set(b.x + b.w * 0.78, top + 2.2, b.z + b.d * 0.3);
+    stack.castShadow = true;
+    roof.add(stack);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.28, 1.6), lib.color('#3a342c', { roughness: 0.7 }));
+    lib.track(lip.geometry);
+    lip.position.set(stack.position.x, top + 4.9, stack.position.z);
+    roof.add(lip);
+    return;
+  }
+  if (b.style !== 'mietskaserne' && b.style !== 'rail_shed') return;
+  const alongX = b.w >= b.d;
+  const span = alongX ? b.d : b.w;
+  const ridgeY = top + Math.min(3.4, span * 0.32) * 0.55;
+  if (b.style === 'rail_shed') {
+    const len = (alongX ? b.w : b.d) * 0.45;
+    const vent = new THREE.Mesh(worldUvBox(alongX ? len : 1.1, 0.7, alongX ? 1.1 : len, 1.4), lib.standard('corrugated', { tint: '#4e4a42', roughness: 0.8 }));
+    lib.track(vent.geometry);
+    vent.position.set(b.x + b.w / 2, ridgeY + 0.35, b.z + b.d / 2);
+    vent.castShadow = true;
+    roof.add(vent);
+    return;
+  }
+  const brick = lib.standard('brick', { tint: '#6a4034', roughness: 0.92 });
+  const capMat = lib.color('#2e3238', { roughness: 0.7 });
+  const count = b.w * b.d > 280 ? 3 : 2;
+  for (let i = 0; i < count; i++) {
+    const t = (i + 1) / (count + 1);
+    const cx = alongX ? b.x + b.w * t : b.x + b.w / 2;
+    const cz = alongX ? b.z + b.d / 2 : b.z + b.d * t;
+    const stack = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.8, 0.7), brick);
+    lib.track(stack.geometry);
+    stack.position.set(cx, ridgeY + 0.7, cz);
+    stack.castShadow = true;
+    roof.add(stack);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.35, 8), capMat);
+    lib.track(pot.geometry);
+    pot.position.set(cx, ridgeY + 1.7, cz);
+    roof.add(pot);
+  }
+};
+
 const buildWindows = (
   lib: MaterialLibrary,
   b: BuildingDef,
@@ -411,8 +662,25 @@ const buildWindows = (
 ): THREE.Group => {
   const g = new THREE.Group();
   const wallKind = defaultWallMaterial(b);
-  const domestic = (wallKind === 'plaster' || wallKind === 'brick') && b.style !== 'harbour_warehouse' && b.style !== 'arctic_bunker';
-  const frameMat = lib.color(domestic ? '#d9d1bd' : b.style === 'harbour_warehouse' ? '#3a2e24' : '#2c2823', { roughness: 0.8 });
+  const tenement = b.style === 'mietskaserne';
+  const shed = b.style === 'rail_shed';
+  const civic = b.style === 'civic_block';
+  const casbah = b.style === 'casbah';
+  const panel = b.style === 'plattenbau';
+  const pump = b.style === 'pump_hall';
+  const dam = b.style === 'dam_hall';
+  const calle = b.style === 'calle';
+  const ring = b.style === 'ringstrasse' || b.style === 'ring_hall';
+  const soviet = b.style === 'stalinist';
+  const pit = b.style === 'pit_shed';
+  const mill = b.style === 'sugar_mill';
+  const domestic = (wallKind === 'plaster' || wallKind === 'brick')
+    && b.style !== 'harbour_warehouse' && b.style !== 'arctic_bunker'
+    && !tenement && !shed && !civic && !casbah && !panel && !pump && !dam && !ring && !soviet && !pit && !mill;
+  const frameMat = lib.color(
+    soviet ? '#efe6d4' : ring ? '#c4b49a' : calle ? '#6a4a32' : casbah ? '#4a3728' : panel ? '#5c6166' : tenement || shed || pit ? '#2c241c' : civic ? '#efe6d4' : domestic ? '#d9d1bd' : '#3a2e24',
+    { roughness: 0.8 },
+  );
   const seed = Math.abs(Math.round(b.x * 13 + b.z * 7));
   const shutterMat = lib.color(seed % 3 === 0 ? '#5a3c24' : seed % 3 === 1 ? '#3f5636' : '#4a5a62', { roughness: 0.85 });
   const glass: THREE.BufferGeometry[] = [];
@@ -423,10 +691,10 @@ const buildWindows = (
   const yBase = floor * FLOOR_HEIGHT;
   const big = b.style === 'harbour_warehouse';
   const slit = b.style === 'arctic_bunker';
-  const winW = big ? 1.5 : slit ? 1.3 : 1.0;
-  const winH = big ? 1.0 : slit ? 0.45 : 1.25;
-  const sill = big ? 2.2 : slit ? 2.0 : 1.15;
-  const spacing = big ? 3.6 : 3.1;
+  const winW = soviet ? 0.82 : ring ? 0.95 : mill ? 1.15 : pit ? 1.35 : pump ? 1.7 : dam ? 0.55 : casbah ? 0.62 : panel ? 1.2 : calle ? 0.82 : tenement ? 0.74 : civic ? 1.05 : shed ? 1.65 : big ? 1.5 : slit ? 1.3 : 1.0;
+  const winH = soviet ? 2.05 : ring ? 1.4 : mill ? 1.85 : pit ? 1.55 : pump ? 0.48 : dam ? 2.15 : casbah ? 0.7 : panel ? 1.15 : calle ? 1.6 : tenement ? 1.7 : civic ? 1.85 : shed ? 2.05 : big ? 1.0 : slit ? 0.45 : 1.25;
+  const sill = soviet ? 1.05 : ring ? 1.2 : mill ? 1.3 : pit ? 1.5 : pump ? 2.55 : dam ? 0.9 : casbah ? 2.35 : panel ? 1.25 : calle ? 1.05 : tenement ? 1.45 : civic ? 1.5 : shed ? 1.7 : big ? 2.2 : slit ? 2.0 : 1.15;
+  const spacing = soviet ? 2.7 : ring ? 1.85 : mill ? 3.2 : pit ? 3.4 : pump ? 3.3 : dam ? 3.6 : casbah ? 2.6 : panel ? 2.45 : calle ? 2.35 : tenement ? 2.25 : civic ? 2.7 : shed ? 4.0 : big ? 3.6 : 3.1;
 
   for (const w of walls) {
     if (w.height < 2.6 || !isExteriorWall(w, b)) continue;
@@ -1949,6 +2217,9 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       }
       const windows = buildWindows(lib, b, fw.map((w) => ({ ...w, floor: 0 as FloorId })), world.doors.map((d) => ({ ...d, floor: d.floor === floor ? 0 : 1 })) as DoorEntity[], 0, windowMat);
       group.add(windows);
+      if (ext.length > 0 && floor === b.floors - 1) {
+        addStoreyDress(lib, b, group, fw.reduce((acc, w) => Math.max(acc, w.height), 3));
+      }
       bv.windowGroups.set(floor, windows);
       root.add(group);
       bv.floorGroups.set(floor, group);
@@ -1994,8 +2265,10 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
           bv.roof.add(monCap);
         }
       } else {
-        bv.roof = buildFlatRoof(lib, b, top, roofStyle === 'flat_snow' || snowy, true);
+        const flatTint = b.style === 'casbah' ? '#f4efe4' : b.style === 'plattenbau' ? '#8d9298' : b.style === 'pump_hall' ? '#c4b49a' : b.style === 'dam_hall' ? '#7d868a' : undefined;
+        bv.roof = buildFlatRoof(lib, b, top, roofStyle === 'flat_snow' || snowy, b.style !== 'casbah', flatTint);
       }
+      if (bv.roof) addRidgeFurniture(lib, b, bv.roof, top);
       root.add(bv.roof);
     }
 

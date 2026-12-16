@@ -1,3 +1,4 @@
+import { buildRegion, tundra } from './districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../sim/types';
 import { circleZone, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from './levelKit';
 import { prop } from './propKit';
@@ -79,7 +80,7 @@ const OPEN_LEAD_POLY: Array<[number, number]> = [
  * Quonset huts, a beacon-lit airstrip and a geodesic Radome, dropping down onto a cracked
  * blue-white frozen Barents fjord where a Soviet research trawler is locked in the pack ice.
  */
-export const MISSION_3_ARCTIC: MissionDefinition = {
+export const MISSION_3_ARCTIC: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm3_arctic_1959',
   index: 8,
@@ -111,13 +112,13 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
       'Snow keeps boot prints for patrolling dogs. Glacial fjord ice leaves no tracks, but footsteps carry much farther across it.',
       'The airstrip beacons and mast searchlight die with the generator Quonset on the fjord bank.',
       'The obvious gap in the south wire is mined. The unbroken wire further west is where a Sapper cuts through cleanly.',
-      'The geodesic dome stays down only after the telemetry grid inside the Command Quonset is shut off. The signals dish south of the pad takes its own charge.',
+      'The geodesic dome stays down only after the telemetry grid inside the Command Quonset is shut off. The signals dish across the fjord takes its own charge.',
       'A Sniper or Recon climbing the western basalt cliff shelf overlooks the entire beacon-lit runway.',
     ],
     primarySummary: [
       'Shut down telemetry in the command Quonset',
       'Destroy the geodesic radar dome',
-      'Destroy the signals dish south of the pad',
+      'Destroy the signals dish across the fjord',
       'Extract through the north pine ravine',
     ],
     secondarySummary: ['Get Dr. Orlov out of the command hut', 'Take the signals tapes', 'Destroy the fuel tank on the ice'],
@@ -151,7 +152,7 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
       id: 'dz_a_fuel',
       code: 'C',
       label: 'Frozen fjord',
-      description: 'Out on the fractured Barents sea ice behind the trapped polar trawler. No footprints, loud steps.',
+      description: 'Out on the fractured Barents sea ice east of the storage floe. No footprints, loud steps.',
       pos: { x: 148, y: F0, z: 32 },
       floor: 0,
       facing: W,
@@ -294,7 +295,7 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
   interactables: [
     thing('tele_arctic', 'electric_panel', 'Telemetry Grid', 58, 26, 0, 'The override in the east end of the Command Quonset. While live, the radome can be restored.', { radius: 1.3 }),
     thing('dome_arctic', 'radar_dish', 'Geodesic Radome', 84, 69, 0, 'Charge point at the foot of the geodesic dome. Only stays down once telemetry is cut.', { radius: 1.6 }),
-    thing('dish_arctic', 'comms_tower', 'Signals Dish', 76, 96, 0, 'South of the pad, in the snow. Requires its own C4 charge.', { radius: 1.6 }),
+    thing('dish_arctic', 'comms_tower', 'Signals Dish', 76, 96, 0, 'In the yard at South Listening Post. Requires its own C4 charge.', { radius: 1.6 }),
     thing('tapes_arctic', 'intel_doc', 'Signals Tapes', 56, 24, 0, 'The night’s intercept traffic beside the grid.', { intelReveals: ['en_a_sniper', 'en_a_dog', 'en_a_officer'] }),
     thing('orlov_arctic', 'captive', 'Dr. Orlov', 60, 28, 0, 'The defector, held in the telemetry wing.', { radius: 1.3 }),
     thing('radio_arctic', 'radio_console', 'Hut Radio', 42, 26, 0, 'A completed call brings a reaction squad onto the airstrip.', { radius: 1.3 }),
@@ -342,7 +343,7 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
   objectives: [
     { id: 'obj_a_tele', title: 'Shut Down Telemetry', description: 'The grid is in the east end of the Command Quonset.', kind: 'primary', type: 'sabotage', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 58, y: F0, z: 26 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['tele_arctic'], requiredState: 'inactive' }, scoreWeight: 25 },
     { id: 'obj_a_dome', title: 'Destroy the Radar Dome', description: 'The geodesic dome on the circular pad. Stays down only after telemetry is cut.', kind: 'primary', type: 'destroy', status: 'locked', dependencies: ['obj_a_tele'], hiddenUntilUnlocked: false, targetPos: { x: 84, y: F0, z: 69 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['dome_arctic'], requiredState: 'destroyed' }, scoreWeight: 30 },
-    { id: 'obj_a_dish', title: 'Destroy the Signals Dish', description: 'South of the pad, in the snow.', kind: 'primary', type: 'destroy', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 76, y: F0, z: 96 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['dish_arctic'], requiredState: 'destroyed' }, scoreWeight: 25 },
+    { id: 'obj_a_dish', title: 'Destroy the Signals Dish', description: 'In the yard at South Listening Post.', kind: 'primary', type: 'destroy', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 76, y: F0, z: 96 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['dish_arctic'], requiredState: 'destroyed' }, scoreWeight: 25 },
     { id: 'obj_a_extract', title: 'Extract through the North Pines', description: 'Every survivor, off the north end of the cliff ridge.', kind: 'primary', type: 'extract', status: 'locked', dependencies: ['obj_a_tele', 'obj_a_dome', 'obj_a_dish'], hiddenUntilUnlocked: false, targetPos: { x: 18, y: F0, z: 12 }, targetFloor: 0, condition: { kind: 'extract_all_alive' }, scoreWeight: 20 },
     { id: 'obj_a_orlov', title: 'Get Dr. Orlov Out', description: 'Held in the telemetry wing.', kind: 'secondary', type: 'rescue', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 60, y: F0, z: 28 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['orlov_arctic'], requiredState: 'rescued' }, scoreWeight: 15 },
     { id: 'obj_a_tapes', title: 'Take the Signals Tapes', description: 'Beside the grid.', kind: 'secondary', type: 'intel', status: 'active', dependencies: [], hiddenUntilUnlocked: false, targetPos: { x: 56, y: F0, z: 24 }, targetFloor: 0, condition: { kind: 'interactable_state', entityIds: ['tapes_arctic'], requiredState: 'looted' }, scoreWeight: 10 },
@@ -485,4 +486,32 @@ export const MISSION_3_ARCTIC: MissionDefinition = {
     { kind: 'stain', radius: 1.4, points: [[94, 38]] },
     { kind: 'stain', radius: 1.2, points: [[122, 68]] },
   ],
-};
+}, {
+  size: [584, 424], ground: 'snow', palette: tundra,
+  address: ['South Listening Post', 'dish_arctic', 'yard'], drops: { C: [558,103] },
+  directions: 'The southern dish sits beyond the fjord at South Listening Post. The broken ice has two snow bridges. The inland route passes the weather huts and skirts the southern inlet.',
+  land: [
+    ['ice',0.04,[164,0],[584,0],[584,215],[470,219],[393,174],[317,183],[251,133],[165,116]],
+    ['ice',0.04,[282,134],[336,173],[367,239],[328,424],[214,424],[246,331],[224,263]],
+    ['snow',2.7,[0,121],[91,162],[132,254],[96,339],[0,409]],
+    ['snow',2.3,[360,301],[432,255],[584,279],[584,424],[354,424]],
+  ],
+  bands: [
+    ['water',21,-1.2,[224,0],[222,86],[281,151],[282,248],[308,314],[285,424]],
+    ['snow',18,0.4,[194,74],[248,74]], ['ice',21,0.08,[248,218],[311,218]],
+    ['snow',13,0.45,[262,376],[328,376]], ['ice',15,0.1,[397,0],[408,86],[584,166]],
+  ],
+  roads: [
+    ['snow',8,[32,116],[44,212],[119,260],[199,260],[257,218],[417,218],[476,275],[512,376]],
+    ['snow',6,[28,387],[130,373],[305,376],[428,376],[470,335]],
+    ['snow',4,[164,74],[306,74],[410,135],[521,60]],
+  ],
+  blocks: [
+    ['lodge',47,139,'Weather Huts'], ['camp',133,145,'Ice School'],
+    ['relay',37,279,'West Beacons','lookout'], ['camp',143,305,'Rescue Camp','supply'],
+    ['quarry',322,8,'Glacier Cut'], ['station',325,118,'Ice Station'],
+    ['camp',478,134,'Winter Anchorage'], ['depot',384,236,'Snowcat Shed'],
+    ['lodge',483,217,'Tide Gauge','quiet'], ['relay',465,327,'South Listening Post'],
+    ['quarry',343,306,'Basalt Quarry'], ['freight',481,18,'Store Floe','rest'],
+  ],
+});

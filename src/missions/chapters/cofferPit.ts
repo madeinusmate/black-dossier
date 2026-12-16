@@ -1,3 +1,4 @@
+import { buildRegion, forest } from '../districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../../sim/types';
 import { circleZone, door, patrol, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -38,8 +39,8 @@ const PIT_Z = 54;
 const PIT_W = 100;
 const PIT_D = 14;
 
-const DISH_X = 108;
-const DISH_Z = 82;
+const DISH_X = 488;
+const DISH_Z = 300;
 
 const truck = (
   id: string,
@@ -65,7 +66,7 @@ const truck = (
   maxHp: 150,
 });
 
-export const MISSION_COFFER_PIT: MissionDefinition = {
+export const MISSION_COFFER_PIT: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_coffer_pit',
   index: 7,
@@ -90,14 +91,14 @@ export const MISSION_COFFER_PIT: MissionDefinition = {
   recommendedRoles: ['sapper', 'engineer', 'radio_operator', 'green_beret', 'spy', 'recon'],
   briefing: {
     summary:
-      'A signals cabin and a survey dish sit on the downstream apron of the Bratsk cofferdam, tied into the construction radio net. Silence the cabin, take the tapes, mine the dish, and leave on the west service road. The road stays dry. The Angara is already being closed upstream. There is no gate on this apron for you to pull.',
+      'A signals cabin and a survey dish stand on opposite banks at the Bratsk cofferdam, tied into the construction radio net. Silence the cabin, take the tapes, mine the dish, and leave on the west service road. The road stays dry. The Angara is already being closed upstream. There is no gate on this apron for you to pull.',
     historicalContext:
       'This is the final closure of the Angara at Bratsk. The first blast on the upstream cofferdam was at 15:30 on 18 June 1959, then a night of trucks dumping rock, and the river shut on 19 June. About 150 trucks worked for about nineteen hours and tipped on the order of 15,000 tons of stone into the gap. The first generator is not until 28 November 1961. The signals cabin and the survey dish are invented. The map is the pit, not the future reservoir, and you do not close the river.',
     tacticalNotes: [
       'Three teams insert apart: the west service road, the downstream shadow, and the east gantry. The west road is dirt and stays dry all night. Extraction is on that road.',
       'Dump trucks patrol the apron road. For eight seconds in every forty, a shot or a blast on that road does not travel. Off the road, it does. The trucks are the mask.',
       'Eleven minutes after insertion the trucks leave the loop and dump rock. Anyone still standing on the pit road is lost. The west service road and the extraction are off that route.',
-      'The survey dish stands on a dry concrete plinth. The downstream Angara is a strip along the east edge. You do not have to enter it, and standing near the dish does not drown you.',
+      'The survey dish stands on a dry concrete plinth. The Angara divides the cabin from the eastern survey works. You do not have to enter it, and standing near the dish does not drown you.',
       'The cabin door is shut, not locked. A Sapper mines the dish. Nothing on this apron stops the river.',
     ],
     primarySummary: [
@@ -527,7 +528,7 @@ export const MISSION_COFFER_PIT: MissionDefinition = {
     patrol('en_pit_dish', 'elite_soldier', 'warsaw_pact', 'Dish Elite', 96, 74, 0, E, loop([[96, 74, 3, E], [118, 74, 3, W]]), {
       uncertainOffset: { x: 2, z: 2 },
     }),
-    patrol('en_pit_plinth', 'regular_guard', 'warsaw_pact', 'Plinth Sentry', 100, 90, 0, W, loop([[100, 90, 3, W], [122, 90, 3, E]])),
+    patrol('en_pit_plinth', 'regular_guard', 'warsaw_pact', 'Plinth Sentry', 470, 310, 0, W, loop([[470, 310, 3, W], [496, 310, 3, E]])),
     patrol('en_pit_shadow', 'elite_soldier', 'warsaw_pact', 'Downstream Elite', 86, 108, 0, E, loop([[86, 108, 3, E], [118, 108, 3, W]])),
     patrol('en_pit_dog', 'dog_handler', 'warsaw_pact', 'Bank Handler', 92, 114, 0, W, loop([[92, 114, 2, W], [124, 114, 2, E]]), {
       uncertainOffset: { x: 3, z: -2 },
@@ -578,7 +579,7 @@ export const MISSION_COFFER_PIT: MissionDefinition = {
     {
       id: 'obj_pit_dish',
       title: 'Mine the Survey Dish',
-      description: 'The dish stands on a dry plinth on the apron. A Sapper plants the charge. The river keeps moving.',
+      description: 'The dish stands on the dry plinth across the Angara. A Sapper plants the charge. The river keeps moving.',
       kind: 'primary',
       type: 'destroy',
       status: 'active',
@@ -795,4 +796,32 @@ export const MISSION_COFFER_PIT: MissionDefinition = {
     { kind: 'stain', radius: 1.3, points: [[48, 32], [136, 20]] },
     { kind: 'puddle', radius: 1.15, points: [[150, 104]] },
   ],
-};
+}, {
+  size: [590, 416], ground: 'grass', palette: forest,
+  exit: [22,379], drops: { C: [557,101] },
+  directions: 'The survey dish is on the far bank. Cross at the gantry or take the long path around the gravel fan. The service road runs south on the west side to the pickup.',
+  land: [
+    ['dirt',2.6,[231,0],[482,0],[434,111],[324,143],[236,77]],
+    ['dirt',1.4,[0,150],[190,150],[266,232],[170,293],[0,266]],
+    ['concrete',0.7,[419,222],[573,222],[573,349],[490,358],[427,307]],
+  ],
+  bands: [
+    ['water',32,-1.7,[152,118],[177,145],[300,194],[343,245],[343,306],[300,373],[300,416]],
+    ['water',18,-1.6,[332,233],[271,238],[240,287],[244,340],[212,416]],
+    ['concrete',13,1.2,[228,130],[228,206]], ['wood',8,0.8,[312,279],[373,279]],
+    ['concrete',14,0.8,[182,382],[328,382]],
+  ],
+  roads: [
+    ['dirt',8,[12,120],[22,220],[22,404]], ['dirt',9,[168,23],[227,31],[227,131],[386,131],[474,100],[575,100]],
+    ['dirt',7,[21,277],[157,277],[230,202]], ['dirt',6,[175,382],[357,382],[485,300],[571,300]],
+    ['rail',6,[424,11],[424,204],[491,260],[491,395]],
+  ],
+  blocks: [
+    ['quarry',248,10,'Blasting Cut'], ['depot',334,49,'Gravel Bins'], ['station',457,14,'Gantry','rest'],
+    ['foundry',49,153,'Cement Plant'], ['camp',126,227,'Shingle Camp','supply'],
+    ['quarry',340,139,'Spoil Tip'], ['relay',481,143,'Survey Offices'],
+    ['depot',362,236,'East Stores'], ['camp',500,229,'Dish Watch'],
+    ['farm',36,305,'Woodcutters'], ['lodge',130,315,'Ferry Hut','quiet'],
+    ['relay',372,339,'Current Meter','supply'], ['freight',500,334,'Cable Drums'],
+  ],
+});

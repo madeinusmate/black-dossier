@@ -1,3 +1,4 @@
+import { buildRegion, desert } from '../districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -24,7 +25,7 @@ const lime = {
 
 // The roof highway is floor 1. A void from z 42 to 52 splits it. Two climber links jump the void,
 // and a closed attic door is the other crossing.
-export const MISSION_LIME_ROOF: MissionDefinition = {
+export const MISSION_LIME_ROOF: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_lime_roof',
   index: 6,
@@ -49,18 +50,18 @@ export const MISSION_LIME_ROOF: MissionDefinition = {
   recommendedRoles: ['spy', 'green_beret', 'recon', 'sapper', 'medic', 'engineer'],
   briefing: {
     summary:
-      'The shutters are already down. A courier and a notebook are in one house off the casbah roofs. Mirage goes in from the street in a police coat. Everyone else lands on the lime and crosses one gap: two climbs for the roof, an attic door if the climbers are gone. One drop into the courtyard. Extract by the south market stair. A dead civilian ends the night.',
+      'The shutters are already down. A courier waits off the casbah roofs. His notebook is at the bindery across town. Mirage goes in from the street in a police coat. Everyone else lands on the lime and crosses one gap: two climbs for the roof, an attic door if the climbers are gone. One drop into the courtyard. Extract by the south market stair. A dead civilian ends the night.',
     historicalContext:
-      'The FLN called a general strike for 28 January 1957, eight days, to meet a United Nations session on Algeria. Shops shut, workers stayed in. Massu\'s paratroopers spent the day forcing shutters. The strike was broken within a few days. This mission is not the forced openings, not the cell network, and not the deaths later that autumn. One house, one person, one notebook. The raid is fiction.',
+      'The FLN called a general strike for 28 January 1957, eight days, to meet a United Nations session on Algeria. Shops shut, workers stayed in. Massu\'s paratroopers spent the day forcing shutters. The strike was broken within a few days. This mission is not the forced openings, not the cell network, and not the deaths later that autumn. One person, one notebook. The raid is fiction.',
     tacticalNotes: [
       'Mirage is the only one who starts in the street. The coat passes for police. Officers see through it. Civilians report if they see you. They are not targets.',
       'The roofs are the road. Green Beret and Recon each have a climb across the gap, west and east, so one dead climber is not a lock. The attic door is the other way across.',
       'The street under you is shutters, closed doors, and patrols, with almost no cover. Do not take the fight down there.',
-      'One courtyard drop on the far side of the gap. The south market stair is the way out, after the courier and the notebook.',
+      'One courtyard drop on the far side of the gap. The stair beyond South Market is the way out, after the courier and the notebook.',
     ],
     primarySummary: [
       'Free the courier in the upper room of the house',
-      'Take the notebook from the same room',
+      'Take the notebook upstairs at East Bindery',
       'Extract at the south market stair',
     ],
     secondarySummary: ['Finish without raising the garrison'],
@@ -71,7 +72,7 @@ export const MISSION_LIME_ROOF: MissionDefinition = {
       id: 'dz_street',
       code: 'A',
       label: 'Street, police coat',
-      description: 'Mirage only. A shut alley south of the house. The coat is police. Officers are not fooled.',
+      description: 'Mirage only. A shut alley east of the dyers. The coat is police. Officers are not fooled.',
       pos: { x: 90, y: F0, z: 92 },
       floor: 0,
       facing: N,
@@ -174,7 +175,7 @@ export const MISSION_LIME_ROOF: MissionDefinition = {
     thing('resupply_east', 'supply_crate', 'East Roof Cache', 136, 22, 1, 'Ammunition and gadgets on the east lime.', { ammoAmount: 16, gadgetRefill: true }),
     thing('hide_house', 'hiding_spot', 'Stair Cupboard', 80, 80, 0, 'Holds two bodies.', { capacity: 2 }),
     thing('courier_algiers', 'captive', 'The Courier', 78, 70, 1, 'Upper room. Alive, and not to be left.', { objectiveTag: 'obj_lime_courier', radius: 1.5 }),
-    thing('notebook_algiers', 'intel_doc', 'The Notebook', 88, 66, 1, 'The same room. Names, routes, one night.', {
+    thing('notebook_algiers', 'intel_doc', 'The Notebook', 88, 66, 1, 'East Bindery. Names, routes, one night.', {
       objectiveTag: 'obj_lime_notebook',
       intelReveals: ['en_lr_off_gap', 'en_lr_off_mkt'],
     }),
@@ -228,7 +229,7 @@ export const MISSION_LIME_ROOF: MissionDefinition = {
     {
       id: 'obj_lime_notebook',
       title: 'Take the Notebook',
-      description: 'Same room. One notebook.',
+      description: 'Upstairs at East Bindery, beyond the cisterns.',
       kind: 'primary',
       type: 'intel',
       status: 'active',
@@ -273,7 +274,7 @@ export const MISSION_LIME_ROOF: MissionDefinition = {
       once: true,
       event: 'objective_completed',
       targetId: 'obj_lime_courier',
-      actions: [{ kind: 'radio_message', sender: 'COURIER', text: 'I can walk. The notebook is in this room. The market stair is south.', priority: 'info' }],
+      actions: [{ kind: 'radio_message', sender: 'COURIER', text: 'I can walk. I left the notebook upstairs at East Bindery. Take the spice road.', priority: 'info' }],
     },
     {
       id: 'trig_lime_notebook',
@@ -336,4 +337,34 @@ export const MISSION_LIME_ROOF: MissionDefinition = {
     { kind: 'stain', radius: 1.2, points: [[116, 74], [64, 94]] },
     { kind: 'marking', width: 0.2, points: [[18, 8], [158, 8]] },
   ],
-};
+}, {
+  size: [548, 420], ground: 'cobble', palette: { ...desert, plaster: '#e1d6b8', roof: '#b09d83', landmark: 'market_stall' },
+  address: ['East Bindery', 'notebook_algiers', 'upper'],
+  exit: [103,398], drops: { A: [528,288] },
+  directions: 'Cross the lime roofs for the courier, then descend to the spice road. The notebook is upstairs in East Bindery beyond the cisterns. Use the lower bazaar for a second route to the south stair.',
+  land: [
+    ['concrete',1.6,[168,0],[548,0],[548,105],[338,137],[170,100]],
+    ['cobble',2.8,[0,134],[145,132],[222,195],[145,274],[0,276]],
+    ['grass',1.1,[228,231],[359,210],[385,298],[302,352],[227,312]],
+  ],
+  bands: [
+    ['water',14,-1.1,[282,155],[282,274],[304,302]],
+    ['concrete',6,1,[258,236],[304,236]], ['cobble',9,0.8,[92,354],[103,398],[106,420]],
+  ],
+  roads: [
+    ['cobble',8,[166,112],[264,112],[340,82],[544,82]],
+    ['dirt',6,[112,122],[112,207],[152,242],[248,242],[308,232],[548,232]],
+    ['cobble',9,[20,322],[128,322],[231,352],[366,306],[520,306]],
+    ['cobble',7,[419,10],[419,138],[396,209],[396,401]],
+  ],
+  blocks: [
+    ['terrace',179,9,'Lime Kilns'], ['arcade',299,8,'Silversmiths'], ['market',439,8,'Spice Sellers'],
+    ['market',12,141,'Copper Square'], ['tenement',155,145,'Upper Lanes','lookout'],
+    ['civic',302,142,'Court of Cisterns'], ['terrace',448,136,'East Bindery'],
+    ['terrace',17,247,'Orchard Gate','supply'], ['arcade',161,252,'Cloth Hall'],
+    ['tenement',308,237,'Blue Courtyard'], ['market',420,237,'Dyers Alley','rest'],
+    ['civic',6,342,'Lower Gate'], ['market',128,347,'South Market'],
+    ['tenement',239,343,'Masons Court'], ['arcade',328,341,'Oil Market','supply'],
+    ['terrace',449,331,'Tanners Row'],
+  ],
+});

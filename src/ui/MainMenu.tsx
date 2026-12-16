@@ -164,6 +164,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   setView('campaign');
                 }}
               />
+              {import.meta.env.DEV && (
+                <MenuCard
+                  label="Architecture yard"
+                  note="Dev only. One pad per structure."
+                  tilt={0.2}
+                  onHover={() => sound('paper')}
+                  onClick={() => {
+                    window.location.search = 'yard=1';
+                  }}
+                />
+              )}
               <MenuCard
                 label="Field Manual"
                 note="Specialists, stealth rules, controls"

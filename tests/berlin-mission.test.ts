@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MISSION_LIME_ROOF } from '../src/missions/chapters/limeRoof';
 import { MISSION_1_BERLIN } from '../src/missions/mission1Berlin';
 import { validateMissionDefinition } from '../src/missions/schema';
 import { isPointWalkableOnFloor } from '../src/sim/collision';
@@ -108,4 +109,23 @@ describe('East Berlin mission', () => {
     expect(getHighestAlertState(world)).toBe('unaware');
     expect(world.stats.detections).toBe(0);
   }, 20000);
+
+  it('dresses the new districts as Berlin, not as the shared city kit', () => {
+    const district = MISSION_1_BERLIN.buildings.filter((b) => b.id.startsWith('district_'));
+    const styles = new Set(district.map((b) => b.style));
+    expect(styles.has('mietskaserne')).toBe(true);
+    expect(styles.has('rail_shed')).toBe(true);
+    expect(styles.has('civic_block')).toBe(true);
+    expect(district.some((b) => b.wallMaterial === 'planks')).toBe(true);
+    expect(district.some((b) => b.style === 'harbour_warehouse' || b.style === 'concrete_bloc')).toBe(false);
+    const office = district.find((b) => b.name === 'East Telegraph Office');
+    expect(office?.style).toBe('civic_block');
+    expect(office?.wallMaterial).toBe('plaster');
+    const officeWall = MISSION_1_BERLIN.walls.find((w) => w.buildingId === office?.id && w.floor === 1);
+    expect(officeWall?.height).toBeGreaterThan(3.9);
+    expect(district.filter((b) => b.name.startsWith('Tram Works')).some((b) => b.style === 'rail_shed')).toBe(true);
+    expect(district.filter((b) => b.name.startsWith('Brick Court')).every((b) => b.style === 'mietskaserne' || b.wallMaterial === 'planks')).toBe(true);
+    const elsewhere = MISSION_LIME_ROOF.buildings.filter((b) => b.id.startsWith('district_'));
+    expect(elsewhere.some((b) => b.style === 'mietskaserne' || b.style === 'rail_shed' || b.style === 'civic_block')).toBe(false);
+  });
 });

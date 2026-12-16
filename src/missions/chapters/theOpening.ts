@@ -1,3 +1,4 @@
+import { buildRegion, park } from '../districts/landscape';
 import type { EnemyPlacementDef, MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -44,7 +45,7 @@ const PRESSED: Array<[string, string, number, number]> = [
   ['civ_uwe', 'Uwe Hartmann', 160, 61],
 ];
 
-export const MISSION_THE_OPENING: MissionDefinition = {
+export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_the_opening',
   index: 13,
@@ -69,7 +70,7 @@ export const MISSION_THE_OPENING: MissionDefinition = {
   recommendedRoles: ['spy', 'green_beret', 'recon', 'medic', 'engineer', 'radio_operator'],
   briefing: {
     summary:
-      'A file sits in the passport-control office on the east side of Bornholmer Strasse, and one person comes out with it. Both are fiction. The crowd is already pressed against the Bösebrücke. You bring them west in that flood after the barrier opens. You cannot cross before 23:30 except by the vent, and the vent stamps the person you are trying to keep unlisted.',
+      'A file sits in the passport-control office on the east side of Bornholmer Strasse, and one person waits upstairs at the dressmakers in the southeast. Both are fiction. The crowd is already pressed against the Bösebrücke. You bring them west in that flood after the barrier opens. You cannot cross before 23:30 except by the vent, and the vent stamps the person you are trying to keep unlisted.',
     historicalContext:
       'On the evening of 9 November 1989, Günter Schabowski told a press conference, a little before 19:00, that exit would be granted immediately. He had not been given a start date. Harald Jäger, on duty at Bornholmer Strasse, saw it on the break-room television. The crowd grew for hours. A partial vent let some people through and stamped their papers. At about 23:30 Jäger ordered the barrier up. This was the first crossing. You do not play Jäger. You do not give the order. The file and the person are fiction.',
     tacticalNotes: [
@@ -80,7 +81,7 @@ export const MISSION_THE_OPENING: MissionDefinition = {
     ],
     primarySummary: [
       'Take the file from the passport-control office',
-      'Bring the person out with it',
+      'Collect the passenger upstairs at Kastanien Dressmakers',
       'Cross in the flood once the barrier is up, and extract west of the bridge',
     ],
     secondarySummary: ['Finish without an alarm. The crowd will report a body or a fight.'],
@@ -103,7 +104,7 @@ export const MISSION_THE_OPENING: MissionDefinition = {
       id: 'dz_yard',
       code: 'B',
       label: 'South service yard',
-      description: 'The service yard south of passport control, still east of the barrier. The south door leads into the hall.',
+      description: 'South of the canal, by the coach yard. Take the bridge or go east to the dressmakers.',
       pos: { x: 98, y: F0, z: 94 },
       floor: 0,
       facing: N,
@@ -179,7 +180,7 @@ export const MISSION_THE_OPENING: MissionDefinition = {
   ],
   walls: [
     seg('w_seal_n', SEAL_X, 0, SEAL_X, GAP_N, concrete),
-    seg('w_seal_s', SEAL_X, GAP_S, SEAL_X, MAP_D, concrete),
+    seg('w_seal_s', SEAL_X, GAP_S, SEAL_X, 422, concrete),
     seg('w_vent_n', SEAL_X, 28, 74, 28, concrete),
     seg('w_vent_s', SEAL_X, 34, 74, 34, concrete),
     seg('w_vent_e1', 74, 28, 74, 29.7, concrete),
@@ -213,7 +214,7 @@ export const MISSION_THE_OPENING: MissionDefinition = {
   ],
   interactables: [
     thing('file_opening', 'intel_doc', 'Opening file', 106, 50, 0, 'Passport-control office. Fiction. It leaves with the person.', { objectiveTag: 'obj_file' }),
-    thing('person_opening', 'captive', 'Unlisted', 108, 64, 0, 'Comes out of the office with the file. The vent would stamp this name.', { objectiveTag: 'obj_person' }),
+    thing('person_opening', 'captive', 'Unlisted', 108, 64, 0, 'Upstairs at Kastanien Dressmakers. The vent would stamp this name.', { objectiveTag: 'obj_person' }),
     thing('resupply_crowd', 'supply_crate', 'Crowd Cache', 156, 66, 0, 'Ammunition and gadgets cached off the roadway.', { ammoAmount: 16, gadgetRefill: true }),
     thing('resupply_yard', 'supply_crate', 'Yard Cache', 112, 102, 0, 'Ammunition and gadgets cached in the service yard.', { ammoAmount: 16, gadgetRefill: true }),
     thing('resupply_blind', 'supply_crate', 'Blind-Side Cache', 84, 20, 0, 'Ammunition and gadgets cached on the blind side.', { ammoAmount: 16, gadgetRefill: true }),
@@ -246,7 +247,7 @@ export const MISSION_THE_OPENING: MissionDefinition = {
     {
       id: 'obj_person',
       title: 'Bring them out',
-      description: 'One person comes out of the office with the file. They stay with you, and they stay off the vent\'s list.',
+      description: 'Find the passenger upstairs at Kastanien Dressmakers in the southeast. They stay with you, and they stay off the vent\'s list.',
       kind: 'primary',
       type: 'rescue',
       status: 'active',
@@ -404,4 +405,33 @@ export const MISSION_THE_OPENING: MissionDefinition = {
     { kind: 'stain', radius: 1.3, points: [[70, 56], [122, 58]] },
   ],
   art: { illustration: 'assets/art/mission_bornholmer.webp', exposure: 1.02, moonlight: true },
-};
+}, {
+  size: [574, 422], ground: 'cobble', palette: park,
+  address: ['Kastanien Dressmakers', 'person_opening', 'upper'], drops: { B: [303,370] },
+  directions: 'One team can collect the passenger upstairs at the dressmakers while another retrieves the file. The northern tram line leads back to passport control. Everyone crosses at the original barrier.',
+  land: [
+    ['grass',1.1,[0,120],[64,120],[64,422],[0,422]],
+    ['grass',1.9,[159,183],[371,182],[408,290],[212,337],[146,272]],
+    ['concrete',0.5,[414,221],[574,170],[574,422],[361,422]],
+  ],
+  bands: [
+    ['water',17,-1.1,[180,422],[180,304],[239,250],[406,250],[574,216]],
+    ['concrete',14,0.94,[152,355],[201,355]], ['wood',8,0.78,[288,219],[288,278]],
+    ['concrete',13,1.1,[460,205],[460,260]], ['grass',14,0.14,[73,125],[73,422]],
+  ],
+  roads: [
+    ['rail',6,[168,57],[312,57],[400,98],[570,98]],
+    ['asphalt',11,[168,73],[304,73],[393,112],[574,112]],
+    ['asphalt',9,[112,121],[112,354],[305,354],[463,295],[463,112]],
+    ['cobble',6,[288,81],[288,354]], ['cobble',7,[384,110],[384,210],[460,210],[558,314]],
+  ],
+  blocks: [
+    ['market',185,87,'Tram Loop'], ['terrace',314,7,'School Street'],
+    ['tenement',434,16,'Courtyard Flats'], ['arcade',473,135,'Bread Shops'],
+    ['civic',376,129,'Post Office'], ['lodge',157,171,'Allotment Hall'],
+    ['terrace',290,165,'Linden Walk'], ['market',88,258,'Flea Market','rest'],
+    ['arcade',221,285,'Laundry Lane'], ['civic',321,271,'Pool Hall'],
+    ['tenement',482,304,'Kastanien Dressmakers'], ['terrace',373,350,'Garden Court'],
+    ['station',192,354,'Coach Yard'], ['tenement',86,351,'Railway Flats','quiet'],
+  ],
+});

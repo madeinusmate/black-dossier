@@ -1,3 +1,4 @@
+import { buildRegion, desert } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
@@ -24,7 +25,7 @@ const loop = (pts: Way[]): Way[] => pts;
 
 const PUMP_FAIL = 'The pump hall was not yours. The historical charges are the clock.';
 
-export const MISSION_JACK_IRON: MissionDefinition = {
+export const MISSION_JACK_IRON: MissionDefinition = buildRegion({
   schemaVersion: 1,
   id: 'm_jack_iron',
   index: 5,
@@ -49,7 +50,7 @@ export const MISSION_JACK_IRON: MissionDefinition = {
   recommendedRoles: ['marine', 'sapper', 'spy', 'engineer', 'green_beret', 'medic'],
   briefing: {
     summary:
-      'The main Iraq Petroleum Company pumping station, the night of 2 November 1956. A marine comes out of the short loading pool. The rest of the squad inserts in the pipeline berm’s shadow and up the east wadi. Take the throughput books from the office and limpet the station’s own tanker on the apron. Be off that concrete before the hour. The pump halls are not yours to blow. Extract inland on the dirt track. The inflatable stays in the pool.',
+      'The main Iraq Petroleum Company pumping station, the night of 2 November 1956. A marine comes out of the short loading pool. The rest of the squad inserts in the pipeline berm’s shadow and up the east wadi. Take the throughput books from Meter House in the east and limpet the station’s own tanker on the apron. Be off that concrete before the hour. The pump halls are not yours to blow. Extract inland on the dirt track. The inflatable stays in the pool.',
     historicalContext:
       'Israel entered Sinai on 29 October 1956. The Canal was blocked on 1 November. On 3 November three IPC pumping stations in Syria were sabotaged. Kirkuk oil stopped reaching the Mediterranean. This mission is the night before, at the main station. You are not the sabotage unit. The books and the limpet are fiction.',
     tacticalNotes: [
@@ -60,7 +61,7 @@ export const MISSION_JACK_IRON: MissionDefinition = {
       'A destroyed pump hall ends the mission. The historical charges are the clock. At that hour anyone still on the apron is lost. The pool, the berm, the wadi and the inland track are outside the blast. The apron lamps go dark with the charges.',
     ],
     primarySummary: [
-      'Take the throughput books from the office',
+      'Take the throughput books from Meter House',
       'Limpet the station tanker on the apron',
       'Extract on the inland track, off the apron',
     ],
@@ -95,7 +96,7 @@ export const MISSION_JACK_IRON: MissionDefinition = {
       id: 'dz_wadi',
       code: 'C',
       label: 'East wadi',
-      description: 'Sunken dirt east of the apron. Come in along the wadi and take the south side of the office.',
+      description: 'At the eastern end of the wadi. Follow it northwest to the pumping field.',
       pos: { x: 154, y: F0, z: 86 },
       floor: 0,
       facing: W,
@@ -160,7 +161,7 @@ export const MISSION_JACK_IRON: MissionDefinition = {
     },
   ],
   interactables: [
-    thing('books_syria', 'intel_doc', 'Throughput Books', 81, 78, 0, 'The night’s throughput ledgers, in the office.', {
+    thing('books_syria', 'intel_doc', 'Throughput Books', 81, 78, 0, 'The night’s ledgers, at Meter House.', {
       objectiveTag: 'obj_jack_books',
       intelReveals: ['en_officer', 'en_elite', 'en_dog'],
     }),
@@ -257,7 +258,7 @@ export const MISSION_JACK_IRON: MissionDefinition = {
     {
       id: 'obj_jack_books',
       title: 'Take the Throughput Books',
-      description: 'The ledgers are in the office on the apron. Loot them and leave.',
+      description: 'The ledgers are in Meter House beyond the ridge.',
       kind: 'primary',
       type: 'intel',
       status: 'active',
@@ -416,4 +417,32 @@ export const MISSION_JACK_IRON: MissionDefinition = {
     { kind: 'scorch', radius: 1.8, points: [[146, 38]] },
   ],
   art: { illustration: 'assets/art/mission_syria.webp', exposure: 0.94, moonlight: true },
-};
+}, {
+  size: [588, 396], ground: 'dirt', palette: desert,
+  address: ['Meter House', 'books_syria', 'ground'], drops: { C: [561,331] },
+  directions: 'The books went to Meter House by the eastern pumping field. The pipeline road runs west to the tanker. The wadi winds south around the pump halls and back to the inland track.',
+  land: [
+    ['dirt',3.4,[188,0],[388,0],[386,76],[278,127],[176,85]],
+    ['dirt',2.6,[0,154],[110,165],[261,262],[154,359],[0,363]],
+    ['grass',0.29,[344,282],[438,240],[576,270],[566,372],[441,382],[382,349]],
+  ],
+  bands: [
+    ['dirt',32,0.12,[149,110],[242,151],[292,233],[432,227],[526,315],[588,348]],
+    ['dirt',14,2.2,[445,0],[422,108],[406,180],[316,215],[309,396]],
+    ['wade',12,0.08,[350,396],[366,331],[443,303],[468,252]],
+  ],
+  roads: [
+    ['dirt',9,[168,20],[227,42],[343,98],[490,98],[574,160]],
+    ['dirt',6,[14,119],[14,247],[136,306],[309,306],[452,314],[571,329]],
+    ['dirt',5,[241,151],[347,151],[422,201],[503,201],[574,160]],
+  ],
+  blocks: [
+    ['relay',196,57,'Gauge Post'], ['quarry',312,15,'Salt Quarry'],
+    ['depot',478,13,'Barrel Depot'], ['station',464,113,'Meter House'],
+    ['farm',48,146,'Date Garden','rest'], ['camp',154,181,'Survey Camp','supply'],
+    ['foundry',267,158,'Pipe Works'], ['depot',371,120,'Pump Stores'],
+    ['quarry',44,299,'West Cut'], ['relay',170,320,'Repeater Hill'],
+    ['lodge',354,316,'Caravanserai'], ['camp',485,231,'Drillers Camp'],
+    ['farm',362,234,'Olive Grove','quiet'],
+  ],
+});

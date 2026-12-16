@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FloorId, WorldState } from '../sim/types';
-import { drawSketchMap } from './hud/sketchMap';
+import { drawSketchMap, type SketchTransform } from './hud/sketchMap';
 import './hud/FieldNotes.css';
 
 interface TacticalMapModalProps {
   world: WorldState;
   initialFloor: FloorId;
+  onNavigate: (x: number, z: number) => void;
   onClose: () => void;
 }
 
@@ -40,12 +41,13 @@ const floorName = (level: FloorId): string => {
   return 'Top level';
 };
 
-export const TacticalMapModal: React.FC<TacticalMapModalProps> = ({ world, initialFloor, onClose }) => {
+export const TacticalMapModal: React.FC<TacticalMapModalProps> = ({ world, initialFloor, onNavigate, onClose }) => {
   const [floor, setFloor] = useState<FloorId>(initialFloor);
   const bookRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const slotRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const transform = useRef<SketchTransform | null>(null);
   const [mapBox, setMapBox] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export const TacticalMapModal: React.FC<TacticalMapModalProps> = ({ world, initi
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    drawSketchMap(ctx, world, {
+    transform.current = drawSketchMap(ctx, world, {
       width: mapBox.width,
       height: mapBox.height,
       floor,
@@ -123,7 +125,7 @@ export const TacticalMapModal: React.FC<TacticalMapModalProps> = ({ world, initi
             <div id="fn-book-title" className="fn-book-code">
               {world.missionDef.codeName}
             </div>
-            <div className="fn-book-sub">Field notebook. Informational. Esc closes.</div>
+            <div className="fn-book-sub">Click the map to look there. Esc closes.</div>
           </div>
           <div className="fn-floors" role="group" aria-label="Floor">
             {world.missionDef.floors.map((level) => (
@@ -144,7 +146,21 @@ export const TacticalMapModal: React.FC<TacticalMapModalProps> = ({ world, initi
         </header>
         <div className="fn-book-body">
           <div className="fn-map-slot" ref={slotRef}>
-            <canvas ref={canvasRef} aria-label={`${floorName(floor)} sketch map`} />
+            <canvas
+              ref={canvasRef}
+              aria-label={`${floorName(floor)} sketch map. Click to move the camera.`}
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                if (!transform.current || !box.width || !box.height) return;
+                const { x, z } = transform.current.toWorld(
+                  (event.clientX - box.left) * mapBox.width / box.width,
+                  (event.clientY - box.top) * mapBox.height / box.height,
+                );
+                if (x < 0 || z < 0 || x > world.missionDef.mapWidth || z > world.missionDef.mapDepth) return;
+                onNavigate(x, z);
+                onClose();
+              }}
+            />
             <div className="fn-floor-chip">{floorName(floor)}</div>
           </div>
           <aside className="fn-notes scroll-thin" aria-label="Orders and key">
