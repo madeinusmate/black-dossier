@@ -1,7 +1,9 @@
 import { buildRegion, desert } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing, type Way } from '../levelKit';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop } from '../propKit';
+import { syriaPieces } from '../syriaPieces';
 
 const F0 = 0;
 const E = 0;
@@ -25,7 +27,7 @@ const loop = (pts: Way[]): Way[] => pts;
 
 const PUMP_FAIL = 'The pump hall was not yours. The historical charges are the clock.';
 
-export const MISSION_JACK_IRON: MissionDefinition = buildRegion({
+const jackMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_jack_iron',
   index: 5,
@@ -76,7 +78,7 @@ export const MISSION_JACK_IRON: MissionDefinition = buildRegion({
       description: 'A short firewater basin on the south bank. Marine only. Swim to the quay. The inflatable stays in the pool.',
       pos: { x: 26, y: F0, z: 107 },
       floor: 0,
-      facing: N,
+      facing: -0.21,
       capacity: 1,
       affinity: ['marine'],
       allowedRoles: ['marine'],
@@ -88,7 +90,7 @@ export const MISSION_JACK_IRON: MissionDefinition = buildRegion({
       description: 'The lee of the pipeline berm, north of the sandbag. Crawl prone along the pipe and cross the gap onto the apron.',
       pos: { x: 70, y: F0, z: 20 },
       floor: 0,
-      facing: S,
+      facing: 0.55,
       capacity: 3,
       affinity: ['sapper', 'spy', 'green_beret', 'medic'],
     },
@@ -99,7 +101,7 @@ export const MISSION_JACK_IRON: MissionDefinition = buildRegion({
       description: 'At the eastern end of the wadi. Follow it northwest to the pumping field.',
       pos: { x: 154, y: F0, z: 86 },
       floor: 0,
-      facing: W,
+      facing: 2.61,
       capacity: 2,
       affinity: ['engineer', 'medic', 'green_beret'],
     },
@@ -417,32 +419,33 @@ export const MISSION_JACK_IRON: MissionDefinition = buildRegion({
     { kind: 'scorch', radius: 1.8, points: [[146, 38]] },
   ],
   art: { illustration: 'assets/art/mission_syria.webp', exposure: 0.94, moonlight: true },
-}, {
+  architecture: syriaPieces(),
+  compoundOrigin: { x: 178, z: 110 },
+};
+
+offsetMission(jackMission, 178, 110);
+
+export const MISSION_JACK_IRON: MissionDefinition = buildRegion(jackMission, {
   size: [588, 396], ground: 'dirt', palette: desert,
-  address: ['Meter House', 'books_syria', 'ground'], drops: { C: [561,331] },
-  directions: 'The books went to Meter House by the eastern pumping field. The pipeline road runs west to the tanker. The wadi winds south around the pump halls and back to the inland track.',
+  address: ['Meter House', 'books_syria', 'ground'],
+  drops: { B: [48, 48], C: [560, 40] },
+  directions: 'The pumping apron is the centre of the desert. The pool sits on its south edge, the berm approach comes in from the north-west, and the east road runs down to Meter House. The inland track stays just north of the berm.',
   land: [
-    ['dirt',3.4,[188,0],[388,0],[386,76],[278,127],[176,85]],
-    ['dirt',2.6,[0,154],[110,165],[261,262],[154,359],[0,363]],
-    ['grass',0.29,[344,282],[438,240],[576,270],[566,372],[441,382],[382,349]],
+    ['dirt', 2.2, [0, 348], [88, 356], [72, 392], [0, 392]],
   ],
-  bands: [
-    ['dirt',32,0.12,[149,110],[242,151],[292,233],[432,227],[526,315],[588,348]],
-    ['dirt',14,2.2,[445,0],[422,108],[406,180],[316,215],[309,396]],
-    ['wade',12,0.08,[350,396],[366,331],[443,303],[468,252]],
-  ],
+  bands: [],
   roads: [
-    ['dirt',9,[168,20],[227,42],[343,98],[490,98],[574,160]],
-    ['dirt',6,[14,119],[14,247],[136,306],[309,306],[452,314],[571,329]],
-    ['dirt',5,[241,151],[347,151],[422,201],[503,201],[574,160]],
+    ['dirt', 6, [48, 48], [48, 86], [560, 86], [560, 318], [490, 318], [490, 358], [504, 358]],
+    ['dirt', 6, [560, 40], [560, 86]],
+    ['dirt', 5, [194, 86], [194, 124]],
   ],
   blocks: [
-    ['relay',196,57,'Gauge Post'], ['quarry',312,15,'Salt Quarry'],
-    ['depot',478,13,'Barrel Depot'], ['station',464,113,'Meter House'],
-    ['farm',48,146,'Date Garden','rest'], ['camp',154,181,'Survey Camp','supply'],
-    ['foundry',267,158,'Pipe Works'], ['depot',371,120,'Pump Stores'],
-    ['quarry',44,299,'West Cut'], ['relay',170,320,'Repeater Hill'],
-    ['lodge',354,316,'Caravanserai'], ['camp',485,231,'Drillers Camp'],
-    ['farm',362,234,'Olive Grove','quiet'],
+    ['relay', 140, 8, 'Gauge Post'], ['quarry', 248, 8, 'Salt Quarry'],
+    ['depot', 360, 8, 'Barrel Depot'], ['station', 502, 328, 'Meter House'],
+    ['farm', 8, 108, 'Date Garden', 'rest'], ['camp', 8, 188, 'Survey Camp', 'supply'],
+    ['foundry', 8, 268, 'Pipe Works'], ['depot', 108, 236, 'Pump Stores'],
+    ['quarry', 210, 236, 'West Cut'], ['relay', 312, 236, 'Repeater Hill'],
+    ['lodge', 414, 236, 'Caravanserai'], ['camp', 458, 100, 'Drillers Camp'],
+    ['farm', 356, 100, 'Olive Grove', 'quiet'],
   ],
 });

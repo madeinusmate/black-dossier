@@ -32,7 +32,7 @@ describe('All 10 Specialist Operatives & Performance Qualification (PRD 7.2 & 19
     expect(target1.bodyState).toBe('dead');
 
     // Sniper overwatch arms & fires distraction shot
-    expect(beginAbilityExecution(w1, sniper!, 'sniper_overwatch', undefined, { x: 20, y: 0, z: 30 }, 0)).toBe(true);
+    expect(beginAbilityExecution(w1, sniper!, 'sniper_overwatch', undefined, { x: sniper!.pos.x + 6, y: 0, z: sniper!.pos.z }, 0)).toBe(true);
     for (let i = 0; i < 20; i++) stepWorld(w1, SIM_FIXED_DT);
     expect(sniper!.overwatch).not.toBeNull();
 

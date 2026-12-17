@@ -81,6 +81,17 @@ export const validateMissionDefinition = (mission: unknown): MissionValidationRe
     }
   }
 
+  if (m.architecture && typeof m.mapWidth === 'number' && typeof m.mapDepth === 'number') {
+    const seen = new Set<string>();
+    for (const piece of m.architecture) {
+      if (seen.has(piece.id)) errors.push(`Duplicate architecture id ${piece.id}`);
+      seen.add(piece.id);
+      if (piece.x < 0 || piece.z < 0 || piece.x > m.mapWidth || piece.z > m.mapDepth) {
+        errors.push(`Architecture ${piece.id} lies outside the map bounds`);
+      }
+    }
+  }
+
   if (!Array.isArray(m.groundPaint)) {
     errors.push('Mission groundPaint must be an array');
   }

@@ -188,14 +188,14 @@ describe('Stealth, Vision, Sound, Disguise & Evidence Criteria (PRD 18.8–18.10
   it('A closed door seals the wall opening, so vision does not leak past the jamb', () => {
     const world = createWorldFromMission(MISSION_1_BERLIN, [{ role: 'green_beret' }]);
     const guard = world.enemies.find((e) => e.id === 'en_b_gh')!;
-    guard.pos = { x: 66, y: 0, z: 90 };
+    guard.pos = { x: 268, y: 0, z: 264 };
     guard.floor = 0;
     guard.facing = -Math.PI / 2;
-    const throughJamb = hasLineOfSight(world, 66, 90, 0, 69.6, 81, 0);
+    const throughJamb = hasLineOfSight(world, 268, 264, 0, 271.6, 255, 0);
     expect(throughJamb.clear).toBe(false);
     expect(throughJamb.blockedBy).toBe('door');
     const bands = computeVisionConeBands(world, guard, 48);
-    expect(bands.far.some((p) => p.z < 83.6)).toBe(false);
+    expect(bands.far.some((p) => p.z < 257.6)).toBe(false);
   });
 
   it('A moving truck carries an engine note farther than a footstep', () => {

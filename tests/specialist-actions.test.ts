@@ -289,12 +289,12 @@ describe('Specialist ability orders', () => {
     const relay = harbour.interactables.find((item) => item.id === 'comms_relay_hk')!;
     const dish = harbour.interactables.find((item) => item.id === 'dish_hk')!;
     const cargo = harbour.interactables.find((item) => item.id === 'cargo_hk')!;
-    const water = { x: 20, y: 0, z: 52 };
-    standAt(marine, { x: 90, y: 0, z: 10 }, 0);
-    marine.path = [{ x: 88, y: 0, z: 12, floor: 0 }];
+    const water = { x: 241, y: 0, z: 242 };
+    standAt(marine, { x: 311, y: 0, z: 200 }, 0);
+    marine.path = [{ x: 309, y: 0, z: 202, floor: 0 }];
     expect(abilityOrderProblem(harbour, marine, 'deploy_boat', undefined, water, 0)).toBeNull();
 
-    standAt(marine, { x: 12, y: 0, z: 12 }, 0);
+    standAt(marine, { x: 233, y: 0, z: 202 }, 0);
     expect(abilityOrderProblem(harbour, marine, 'water_charge', cargo.id)).toMatch(/radar dishes/);
     expect(cargo.state).toBe('active');
     expect(beginAbilityExecution(harbour, marine, 'water_charge', cargo.id)).toBe(false);

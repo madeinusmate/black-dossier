@@ -2,6 +2,8 @@ import { buildRegion, park } from './districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../sim/types';
 import { arcPoints, circleZone, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from './levelKit';
 import { poleLine, prop, scatter } from './propKit';
+import { berlinPieces } from './berlinPieces';
+import { offsetMission } from './offsetMission';
 
 const F0 = 0;
 const F1 = FLOOR_HEIGHT;
@@ -34,7 +36,7 @@ const EAST_DITCH_POLY: Array<[number, number]> = [
   [154, 62],
 ];
 
-export const MISSION_1_BERLIN: MissionDefinition = buildRegion({
+const berlinMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm1_berlin_1952',
   index: 1,
@@ -469,35 +471,48 @@ export const MISSION_1_BERLIN: MissionDefinition = buildRegion({
     { kind: 'puddle', radius: 1.2, points: [[74, 62], [114, 78]] },
     { kind: 'stain', radius: 1.3, points: [[60, 30], [40, 56]] },
   ],
-}, {
+  architecture: berlinPieces(),
+  compoundOrigin: { x: 202, z: 174 },
+};
+
+offsetMission(berlinMission, 202, 174);
+
+export const MISSION_1_BERLIN: MissionDefinition = buildRegion(berlinMission, {
   size: [560, 416], ground: 'grass', palette: park,
   address: ['East Telegraph Office', 'intel_cipher_berlin', 'upper'],
-  exit: [36, 388], drops: { C: [542, 38] },
-  directions: 'Follow the tram tracks east to the canal. Cross by the freight depot or take the park footbridge. The ledger is upstairs at East Telegraph Office. Regroup at the southwest rail siding.',
+  exit: [36, 396],
+  drops: { A: [48, 206], B: [248, 60], C: [530, 230] },
+  directions: 'The compound is the centre of the sector. West parkland, the north tramway and the east bank each face the wire. Cross the canal for the ledger at East Telegraph Office, then take the rail southwest.',
   land: [
-    ['grass', 2.1, [0,146],[64,154],[137,224],[121,298],[34,335],[0,302]],
-    ['dirt', 0.14, [532,0],[560,0],[560,170],[536,185],[524,98]],
+    ['grass', 1.8, [0,140],[190,150],[190,330],[0,340]],
+    ['dirt', 0.2, [500,140],[560,140],[560,300],[500,290]],
   ],
   bands: [
-    ['water', 17,-1.5, [326,0],[326,118],[304,174],[304,262],[336,340],[336,416]],
-    ['concrete', 14,0.8, [300,84],[348,84]], ['wood', 7,0.7, [286,238],[326,238]],
-    ['concrete', 11,0.8, [310,345],[354,345]],
-    ['cobble', 8,0.4, [40,364],[40,416]],
+    ['water', 14, -1.4, [388,40],[388,380]],
+    ['concrete', 16, 0.9, [368,230],[422,230]],
+    ['cobble', 8, 0.45, [16,360],[16,416],[100,416],[90,350]],
   ],
   roads: [
-    ['asphalt', 11, [168,9],[236,9],[276,46],[292,84],[552,84]],
-    ['rail', 6, [24,408],[142,325],[207,325],[278,345],[550,345]],
-    ['dirt', 5, [12,120],[28,193],[137,232],[286,238],[399,238],[442,202],[540,202]],
-    ['cobble', 8, [196,16],[196,124],[170,191],[170,271],[134,324],[38,386]],
-    ['asphalt', 8, [436,10],[436,200],[454,248],[454,389]],
+    ['asphalt', 10, [248,36],[248,176]],
+    ['dirt', 5, [48,206],[214,206]],
+    ['asphalt', 9, [540,230],[372,230]],
+    ['cobble', 7, [292,270],[292,310]],
+    ['rail', 6, [292,308],[150,360],[36,396]],
   ],
   blocks: [
-    ['terrace',206,78,'Tram Works'], ['depot',346,8,'Canal Depot'], ['tenement',444,10,'Wiesenweg','rest'],
-    ['station',348,98,'Cable Yard'], ['civic',448,117,'East Telegraph Office'],
-    ['lodge',54,136,'Park Lodge','supply'], ['arcade',192,161,'Old Brewery','lookout'],
-    ['freight',354,245,'Rolling Mill'], ['market',460,218,'Sunday Market'],
-    ['farm',16,252,'Allotments','rest'], ['tenement',194,248,'Brick Court'],
-    ['station',176,348,'Switch House'], ['depot',454,348,'Boxcar Siding','supply'],
-    ['camp',352,349,'Night Repair Crew'], ['relay',82,346,'Signalmen’s Row'],
+    ['lodge',16,24,'Park Lodge','supply'],
+    ['farm',16,120,'Allotments','rest'],
+    ['relay',16,220,'Signalmen’s Row'],
+    ['station',16,340,'Switch House'],
+    ['terrace',150,24,'Tram Works'],
+    ['depot',260,20,'Canal Depot'],
+    ['tenement',150,100,'Wiesenweg','rest'],
+    ['station',450,24,'Cable Yard'],
+    ['tenement',260,100,'Brick Court'],
+    ['civic',410,160,'East Telegraph Office'],
+    ['market',410,260,'Sunday Market'],
+    ['freight',200,340,'Rolling Mill'],
+    ['camp',310,340,'Night Repair Crew'],
+    ['depot',430,340,'Boxcar Siding','supply'],
   ],
 });

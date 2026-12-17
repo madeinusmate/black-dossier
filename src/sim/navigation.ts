@@ -1,5 +1,6 @@
 import { getFloorZoneAt, isPointWalkableOnFloor, isSegmentBlockedForMovement } from './collision';
 import { dist2D, floorToY, getDoorSegment, pointInFloorZone, pointToSegmentDist, segmentsIntersect } from './math';
+import { missionObstacles } from './obstacles';
 import { propsNear, wallsNear } from './spatial';
 import type {
   DoorEntity,
@@ -166,7 +167,7 @@ const buildStaticLayer = (world: WorldState, floor: FloorId, canSwim: boolean, w
   }
 
   let propPad = 2;
-  const props = world.missionDef.props ?? [];
+  const props = missionObstacles(world.missionDef);
   for (let i = 0; i < props.length; i++) {
     const prop = props[i]!;
     if (prop.floor !== floor || prop.collisionRadius <= 0) continue;
@@ -572,7 +573,7 @@ const rectProvenClear = (
       return false;
     }
   }
-  const props = world.missionDef.props ?? [];
+  const props = missionObstacles(world.missionDef);
   for (let i = 0; i < props.length; i++) {
     const prop = props[i]!;
     if (prop.floor !== floor || prop.collisionRadius <= 0) continue;
@@ -638,7 +639,7 @@ const samplesProvenClear = (
     if (!allowed) return false;
   }
   if (!sawZone) return false;
-  const catalog = world.missionDef.props ?? [];
+  const catalog = missionObstacles(world.missionDef);
   for (let i = 0; i < catalog.length; i++) {
     const prop = catalog[i]!;
     if (prop.floor === floor && prop.collisionRadius > 12) return false;

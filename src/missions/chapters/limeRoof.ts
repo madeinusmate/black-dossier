@@ -1,6 +1,8 @@
+import { algiersPieces } from '../algiersPieces';
 import { buildRegion, desert } from '../districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing, type Way } from '../levelKit';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop } from '../propKit';
 
 const F0 = 0;
@@ -25,7 +27,7 @@ const lime = {
 
 // The roof highway is floor 1. A void from z 42 to 52 splits it. Two climber links jump the void,
 // and a closed attic door is the other crossing.
-export const MISSION_LIME_ROOF: MissionDefinition = buildRegion({
+const limeMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_lime_roof',
   index: 6,
@@ -75,7 +77,7 @@ export const MISSION_LIME_ROOF: MissionDefinition = buildRegion({
       description: 'Mirage only. A shut alley east of the dyers. The coat is police. Officers are not fooled.',
       pos: { x: 90, y: F0, z: 92 },
       floor: 0,
-      facing: N,
+      facing: 0.63,
       capacity: 1,
       affinity: ['spy'],
       allowedRoles: ['spy'],
@@ -337,34 +339,34 @@ export const MISSION_LIME_ROOF: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.2, points: [[116, 74], [64, 94]] },
     { kind: 'marking', width: 0.2, points: [[18, 8], [158, 8]] },
   ],
-}, {
+  architecture: algiersPieces(),
+  compoundOrigin: { x: 196, z: 140 },
+};
+
+offsetMission(limeMission, 196, 140);
+
+export const MISSION_LIME_ROOF: MissionDefinition = buildRegion(limeMission, {
   size: [548, 420], ground: 'cobble', palette: { ...desert, plaster: '#e1d6b8', roof: '#b09d83', landmark: 'market_stall' },
   address: ['East Bindery', 'notebook_algiers', 'upper'],
-  exit: [103,398], drops: { A: [528,288] },
-  directions: 'Cross the lime roofs for the courier, then descend to the spice road. The notebook is upstairs in East Bindery beyond the cisterns. Use the lower bazaar for a second route to the south stair.',
+  exit: [24, 400], drops: { A: [40, 40] },
+  directions: 'The house is the centre of the casbah. The north lime and the east lime face it across the gap. The police coat comes in from the north-west street, and the notebook is upstairs in East Bindery. The south stair is the long walk off the market.',
   land: [
-    ['concrete',1.6,[168,0],[548,0],[548,105],[338,137],[170,100]],
-    ['cobble',2.8,[0,134],[145,132],[222,195],[145,274],[0,276]],
-    ['grass',1.1,[228,231],[359,210],[385,298],[302,352],[227,312]],
+    ['grass', 0.4, [430, 300], [520, 300], [530, 340], [420, 340]],
   ],
-  bands: [
-    ['water',14,-1.1,[282,155],[282,274],[304,302]],
-    ['concrete',6,1,[258,236],[304,236]], ['cobble',9,0.8,[92,354],[103,398],[106,420]],
-  ],
+  bands: [],
   roads: [
-    ['cobble',8,[166,112],[264,112],[340,82],[544,82]],
-    ['dirt',6,[112,122],[112,207],[152,242],[248,242],[308,232],[548,232]],
-    ['cobble',9,[20,322],[128,322],[231,352],[366,306],[520,306]],
-    ['cobble',7,[419,10],[419,138],[396,209],[396,401]],
+    ['cobble', 6, [40, 40], [40, 80], [160, 80], [160, 170], [250, 200]],
+    ['cobble', 6, [250, 250], [116, 250], [116, 390], [24, 400]],
+    ['cobble', 5, [370, 210], [500, 210]],
   ],
   blocks: [
-    ['terrace',179,9,'Lime Kilns'], ['arcade',299,8,'Silversmiths'], ['market',439,8,'Spice Sellers'],
-    ['market',12,141,'Copper Square'], ['tenement',155,145,'Upper Lanes','lookout'],
-    ['civic',302,142,'Court of Cisterns'], ['terrace',448,136,'East Bindery'],
-    ['terrace',17,247,'Orchard Gate','supply'], ['arcade',161,252,'Cloth Hall'],
-    ['tenement',308,237,'Blue Courtyard'], ['market',420,237,'Dyers Alley','rest'],
-    ['civic',6,342,'Lower Gate'], ['market',128,347,'South Market'],
-    ['tenement',239,343,'Masons Court'], ['arcade',328,341,'Oil Market','supply'],
-    ['terrace',449,331,'Tanners Row'],
+    ['terrace', 130, 0, 'Lime Kilns'], ['arcade', 230, 0, 'Silversmiths'], ['market', 330, 0, 'Spice Sellers'],
+    ['market', 430, 0, 'Copper Square'], ['tenement', 8, 96, 'Upper Lanes', 'lookout'],
+    ['civic', 8, 176, 'Court of Cisterns'], ['terrace', 456, 188, 'East Bindery'],
+    ['terrace', 140, 272, 'Orchard Gate', 'supply'], ['arcade', 230, 272, 'Cloth Hall'],
+    ['tenement', 320, 272, 'Blue Courtyard'], ['market', 410, 272, 'Dyers Alley', 'rest'],
+    ['civic', 140, 348, 'Lower Gate'], ['market', 230, 348, 'South Market'],
+    ['tenement', 320, 348, 'Masons Court'], ['arcade', 420, 348, 'Oil Market', 'supply'],
+    ['terrace', 8, 256, 'Tanners Row'],
   ],
 });

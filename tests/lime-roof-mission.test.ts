@@ -6,7 +6,7 @@ import { createWorldFromMission, stepWorld } from '../src/sim/engine';
 import { floorToY } from '../src/sim/math';
 import { findMultiFloorPath } from '../src/sim/navigation';
 
-const HOUSE_ROOF = { x: 30, y: floorToY(1), z: 64 };
+const HOUSE_ROOF = { x: 226, y: floorToY(1), z: 204 };
 
 const gapLinks = () =>
   MISSION_LIME_ROOF.floorLinks.filter(
@@ -77,8 +77,8 @@ describe('Operation Lime Roof', () => {
     for (const link of links) {
       expect(link.requiredRoles).toEqual(['green_beret', 'recon']);
       const zs = [link.fromPos.z, link.toPos.z].sort((a, b) => a - b);
-      expect(zs[0]).toBeLessThan(45);
-      expect(zs[1]).toBeGreaterThan(50);
+      expect(zs[0]).toBeLessThan(185);
+      expect(zs[1]).toBeGreaterThan(190);
     }
     expect(Math.abs(links[0]!.fromPos.x - links[1]!.fromPos.x)).toBeGreaterThan(20);
 

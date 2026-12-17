@@ -21,8 +21,8 @@ const harbour = (): { world: WorldState; marine: OperativeState; sapper: Operati
   const world = createWorldFromMission(MISSION_2_HONG_KONG, [{ role: 'marine' }, { role: 'sapper' }]);
   const marine = world.operatives.find((o) => o.role === 'marine')!;
   const sapper = world.operatives.find((o) => o.role === 'sapper')!;
-  place(marine, 20, 64);
-  place(sapper, 24, 64);
+  place(marine, 241, 254);
+  place(sapper, 245, 254);
   return { world, marine, sapper };
 };
 
@@ -33,7 +33,7 @@ const run = (world: WorldState, steps: number): void => {
 describe('Marine water, Commandos rules', () => {
   it('refuses the harbour until the diving kit is on', () => {
     const { world, marine, sapper } = harbour();
-    const north = south(20, 30);
+    const north = south(241, 220);
 
     expect(issueOperativeCommand(world, marine, { type: 'move', pos: north, floor: 0, moveMode: 'walk' })).toBe(false);
     expect(marine.lastFeedback ?? '').toMatch(/diving kit/i);
@@ -51,15 +51,15 @@ describe('Marine water, Commandos rules', () => {
   it('launches the inflatable, ferries the squad, and packs the empty boat', () => {
     const { world, marine, sapper } = harbour();
     // Kowloon quay, just inland of the open harbour (the channel no longer has a south bank).
-    place(marine, 18, 34);
-    place(sapper, 26, 34);
+    place(marine, 239, 224);
+    place(sapper, 247, 224);
     expect(marine.abilityCharges.deploy_boat).toBe(1);
 
     expect(
       issueOperativeCommand(world, marine, {
         type: 'ability',
         abilityId: 'deploy_boat',
-        targetPos: south(20, 52),
+        targetPos: south(241, 242),
         targetFloor: 0,
       }),
     ).toBe(true);
@@ -67,8 +67,8 @@ describe('Marine water, Commandos rules', () => {
 
     const boat = world.vehicles.find((v) => v.type === 'inflatable_boat');
     expect(boat).toBeTruthy();
-    expect(boat!.pos.z).toBeGreaterThan(42);
-    expect(boat!.pos.z).toBeLessThan(50);
+    expect(boat!.pos.z).toBeGreaterThan(232);
+    expect(boat!.pos.z).toBeLessThan(240);
     expect(marine.abilityCharges.deploy_boat).toBe(0);
 
     expect(issueOperativeCommand(world, marine, { type: 'vehicle', vehicleId: boat!.id, action: 'pack' })).toBe(true);
@@ -80,7 +80,7 @@ describe('Marine water, Commandos rules', () => {
       issueOperativeCommand(world, marine, {
         type: 'ability',
         abilityId: 'deploy_boat',
-        targetPos: south(20, 50),
+        targetPos: south(241, 240),
         targetFloor: 0,
       }),
     ).toBe(true);
@@ -97,29 +97,29 @@ describe('Marine water, Commandos rules', () => {
     expect(marine.aboardBoatId).toBe(relaunched.id);
 
     const holding = relaunched.pos.z;
-    expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(20, 70), floor: 0, moveMode: 'walk' })).toBe(true);
+    expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(241, 260), floor: 0, moveMode: 'walk' })).toBe(true);
     run(world, 80);
     expect(sapper.aboardBoatId).toBe(relaunched.id);
     expect(marine.aboardBoatId).toBe(relaunched.id);
     expect(relaunched.pos.z).toBeGreaterThan(holding + 2);
 
-    expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(20, 30), floor: 0, moveMode: 'walk' })).toBe(true);
+    expect(issueOperativeCommand(world, sapper, { type: 'move', pos: south(241, 220), floor: 0, moveMode: 'walk' })).toBe(true);
     run(world, 400);
     expect(sapper.aboardBoatId).toBeNull();
     expect(marine.aboardBoatId).toBeNull();
-    expect(sapper.pos.z).toBeLessThan(42);
-    expect(marine.pos.z).toBeLessThan(42);
+    expect(sapper.pos.z).toBeLessThan(232);
+    expect(marine.pos.z).toBeLessThan(232);
     expect(sapper.alive).toBe(true);
     expect(marine.alive).toBe(true);
   });
 
   it('drops a diver with air into the water and drowns everyone else when the boat sinks', () => {
     const { world, marine, sapper } = harbour();
-    place(marine, 18, 34);
+    place(marine, 239, 224);
     issueOperativeCommand(world, marine, {
       type: 'ability',
       abilityId: 'deploy_boat',
-      targetPos: south(20, 52),
+      targetPos: south(241, 242),
       targetFloor: 0,
     });
     run(world, 160);
@@ -143,7 +143,7 @@ describe('Marine water, Commandos rules', () => {
     const { world, marine } = harbour();
     marine.divingKitEquipped = true;
     marine.oxygen = 0.05;
-    marine.pos = south(20, 50);
+    marine.pos = south(241, 240);
     marine.inWater = true;
     run(world, 500);
     expect(marine.alive).toBe(true);

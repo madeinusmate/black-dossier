@@ -12,21 +12,21 @@ import { SIM_FIXED_DT } from '../src/sim/types';
 describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
   it('a click on the admin stairs orders the upstairs landing', () => {
     const world = createWorldFromMission(MISSION_1_BERLIN, [{ role: 'green_beret' }]);
-    const change = floorChangeAt(world, 80.2, 49.1, 0, 'green_beret');
+    const change = floorChangeAt(world, 282.2, 223.1, 0, 'green_beret');
     expect(change?.link.id).toBe('stairs_admin');
     expect(change?.landingFloor).toBe(1);
     expect(change?.upward).toBe(true);
     expect(change?.allowed).toBe(true);
     const path = findMultiFloorPath(
       world,
-      { x: 76, y: 0, z: 49 },
+      { x: 278, y: 0, z: 223 },
       0,
       change!.landing,
       1,
       { canSwim: false, role: 'green_beret', canOpenUnlockedDoors: true },
     );
     expect(path?.some((node) => node.floor === 1)).toBe(true);
-    const medic = floorChangeAt(world, 102, 58, 0, 'medic');
+    const medic = floorChangeAt(world, 304, 232, 0, 'medic');
     expect(medic?.link.id).toBe('climb_balcony');
     expect(medic?.allowed).toBe(false);
   });
@@ -170,11 +170,11 @@ describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
   it('Berlin names the substation door before the walk inside', () => {
     const world = createWorldFromMission(MISSION_1_BERLIN, [{ role: 'green_beret' }]);
     const op = world.operatives[0]!;
-    op.pos = { x: 56, y: 0, z: 55 };
+    op.pos = { x: 258, y: 0, z: 229 };
     op.floor = 0;
     const ok = issueOperativeCommand(world, op, {
       type: 'move',
-      pos: { x: 40, y: 0, z: 55 },
+      pos: { x: 242, y: 0, z: 229 },
       floor: 0,
       moveMode: 'walk',
     });
@@ -276,13 +276,13 @@ describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
       return { end, metres: travel(op.path), feedback: op.lastFeedback, id: mission.id };
     };
 
-    const berlin = order(MISSION_1_BERLIN, { x: 12, z: 100 }, { x: 34, z: 78 });
+    const berlin = order(MISSION_1_BERLIN, { x: 214, z: 274 }, { x: 236, z: 252 });
     expect(berlin.feedback).toBe('The wire is in the way.');
-    expect(berlin.end.x, `berlin ${berlin.end.x},${berlin.end.z}`).toBeLessThan(26.3);
-    expect(berlin.end.z).toBeGreaterThan(70);
+    expect(berlin.end.x, `berlin ${berlin.end.x},${berlin.end.z}`).toBeLessThan(228.3);
+    expect(berlin.end.z).toBeGreaterThan(244);
     expect(berlin.metres).toBeLessThan(40);
 
-    const hongKong = order(MISSION_2_HONG_KONG, { x: 100, z: 28 }, { x: 100, z: 40.6 });
+    const hongKong = order(MISSION_2_HONG_KONG, { x: 321, z: 218 }, { x: 321, z: 230.6 });
     expect(hongKong.metres, `hk ended ${hongKong.end.x},${hongKong.end.z}`).toBeLessThan(40);
 
     const arctic = order(MISSION_3_ARCTIC, { x: 50, z: 80 }, { x: 50, z: 105 });
@@ -296,9 +296,9 @@ describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
     ]);
     const marinePath = findMultiFloorPath(
       world,
-      { x: 8, y: 0, z: 46 },
+      { x: 229, y: 0, z: 236 },
       0,
-      { x: 52, y: 0, z: 46 },
+      { x: 273, y: 0, z: 236 },
       0,
       { canSwim: true, role: 'marine' },
     );
@@ -306,9 +306,9 @@ describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
 
     const sapperPath = findMultiFloorPath(
       world,
-      { x: 8, y: 0, z: 46 },
+      { x: 229, y: 0, z: 236 },
       0,
-      { x: 52, y: 0, z: 46 },
+      { x: 273, y: 0, z: 236 },
       0,
       { canSwim: false, role: 'sapper' },
     );

@@ -135,10 +135,10 @@ describe('Panmunjom chalk line', () => {
       const toExit = findMultiFloorPath(world, zone.pos, zone.floor, MISSION_CHALK_LINE.extractionPoint.pos, 0, nav);
       expect(toFolio, `${zone.code} to the folio while the flap is locked`).not.toBeNull();
       expect(toExit, `${zone.code} to the south extraction`).not.toBeNull();
-      expect(passesNear(toFolio, 82, 28, 4), `${zone.code} uses the latrine mouth`).toBe(true);
+      expect(passesNear(toFolio, 278, 201, 4), `${zone.code} uses the latrine mouth`).toBe(true);
     }
 
-    world.walls = [...world.walls, seg('w_seal_latrine', 74, 30, 92, 30, { height: 3, thickness: 0.8 })];
+    world.walls = [...world.walls, seg('w_seal_latrine', 270, 203, 288, 203, { height: 3, thickness: 0.8 })];
     for (const zone of MISSION_CHALK_LINE.dropZones ?? []) {
       const blocked = findMultiFloorPath(world, zone.pos, zone.floor, folio.pos, 0, nav);
       expect(blocked, `${zone.code} has no third way in while the flap is locked`).toBeNull();
@@ -148,7 +148,7 @@ describe('Panmunjom chalk line', () => {
     for (const zone of MISSION_CHALK_LINE.dropZones ?? []) {
       const throughFlap = findMultiFloorPath(world, zone.pos, zone.floor, folio.pos, 0, nav);
       expect(throughFlap, `${zone.code} to the folio through the open flap`).not.toBeNull();
-      expect(passesNear(throughFlap, 86, 50, 6), `${zone.code} uses the recess flap`).toBe(true);
+      expect(passesNear(throughFlap, 282, 223, 6), `${zone.code} uses the recess flap`).toBe(true);
     }
   });
 
@@ -167,8 +167,8 @@ describe('Panmunjom chalk line', () => {
     const rect = left.missionDef.failLaw!.bodyInRect![0]!;
     const sentry = left.enemies.find((enemy) => enemy.archetype === 'regular_guard')!;
     sentry.bodyState = 'dead';
-    sentry.pos.x = 154;
-    sentry.pos.z = 30;
+    sentry.pos.x = 350;
+    sentry.pos.z = 203;
     expect(sentry.pos.z).toBeLessThan(rect.z + rect.d);
     stepWorld(left);
     expect(left.status).toBe('failed');
@@ -177,8 +177,8 @@ describe('Panmunjom chalk line', () => {
     const hidden = createWorldFromMission(MISSION_CHALK_LINE, [{ role: 'spy' }]);
     const stowed = hidden.enemies.find((enemy) => enemy.archetype === 'regular_guard')!;
     stowed.bodyState = 'dead';
-    stowed.pos.x = 154;
-    stowed.pos.z = 30;
+    stowed.pos.x = 350;
+    stowed.pos.z = 203;
     stowed.hiddenInId = 'hide_trench';
     stepWorld(hidden);
     expect(hidden.status).toBe('active');

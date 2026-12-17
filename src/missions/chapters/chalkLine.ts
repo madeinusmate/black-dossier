@@ -2,6 +2,8 @@ import { buildRegion, forest } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
+import { offsetMission } from '../offsetMission';
+import { panmunjomPieces } from '../panmunjomPieces';
 
 const F0 = 0;
 const E = 0;
@@ -55,7 +57,7 @@ const LATRINE_POLY: Array<[number, number]> = [
  * The recess flap (south wall of the conference tent) is locked, opens at 90s, locks at 280s.
  * The latrine mouth on the tent's north wall has no door, so the shut flap cannot soft-lock the folio.
  */
-export const MISSION_CHALK_LINE: MissionDefinition = buildRegion({
+const chalkMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_chalk_line',
   index: 2,
@@ -105,7 +107,7 @@ export const MISSION_CHALK_LINE: MissionDefinition = buildRegion({
       description: 'At the far end of the trench, west of the orchard. Follow the low ground north.',
       pos: { x: 46, y: F0, z: 116 },
       floor: 0,
-      facing: N,
+      facing: -0.92,
       capacity: 3,
       affinity: ['green_beret', 'sapper', 'medic', 'recon'],
     },
@@ -116,7 +118,7 @@ export const MISSION_CHALK_LINE: MissionDefinition = buildRegion({
       description: 'The south convoy track. Head northwest past the orchard for the conference tents.',
       pos: { x: 78, y: F0, z: 114 },
       floor: 0,
-      facing: N,
+      facing: -1.5,
       capacity: 2,
       affinity: ['spy', 'recon', 'green_beret'],
     },
@@ -127,7 +129,7 @@ export const MISSION_CHALK_LINE: MissionDefinition = buildRegion({
       description: 'The sunken trench south of the chalk. It runs north behind the conference tent and still reaches the folio after the flap closes.',
       pos: { x: 16, y: F0, z: 104 },
       floor: 0,
-      facing: N,
+      facing: -0.91,
       capacity: 2,
       affinity: ['engineer', 'sapper', 'medic'],
     },
@@ -562,32 +564,44 @@ export const MISSION_CHALK_LINE: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.1, points: [[86, 50], [20, 100]] },
   ],
   art: { illustration: 'assets/art/mission_panmunjom.webp', exposure: 1.05, moonlight: true },
-}, {
+  architecture: panmunjomPieces(),
+  compoundOrigin: { x: 196, z: 173 },
+};
+
+offsetMission(chalkMission, 196, 173);
+
+export const MISSION_CHALK_LINE: MissionDefinition = buildRegion(chalkMission, {
   size: [568, 432], ground: 'dirt', palette: forest,
-  drops: { A: [34,332], B: [206,394], C: [16,218] }, exit: [539,356],
-  directions: 'Work north along the trench or take the gravel road to the conference tents. After the exchange, follow the creek to either ford and meet the convoy at the eastern bend.',
+  drops: { A: [160, 380], B: [270, 408], C: [140, 400] }, exit: [540, 250],
+  directions: 'The conference tents are the centre of the ground. Three teams insert on the south approaches, facing the chalk. After the exchange, cross the east creek and meet the convoy at the bend.',
   land: [
-    ['grass',2.2,[0,130],[70,148],[154,281],[96,364],[0,391]],
-    ['grass',2.9,[286,0],[568,0],[568,120],[474,96],[422,126],[318,85]],
-    ['dirt',1.4,[368,314],[490,322],[568,388],[568,432],[400,432]],
+    ['grass', 1.4, [0, 16], [120, 20], [120, 150], [0, 160]],
+    ['grass', 1.1, [500, 20], [560, 24], [560, 150], [500, 140]],
+    ['dirt', 0.25, [130, 370], [360, 370], [360, 424], [130, 424]],
   ],
   bands: [
-    ['dirt',15,0.06,[16,118],[16,222],[42,279],[34,338]],
-    ['water',22,-1,[286,0],[286,114],[334,188],[334,268],[294,346],[294,432]],
-    ['wade',18,0.1,[270,86],[300,86]], ['wood',8,0.8,[306,230],[360,230]],
-    ['wade',22,0.1,[270,363],[322,363]],
+    ['water', 14, -1.1, [379, 30], [379, 400]],
+    ['wood', 12, 0.7, [360, 250], [410, 250]],
   ],
   roads: [
-    ['dirt',8,[78,124],[88,186],[162,227],[162,322],[206,394],[298,363],[490,363],[560,344]],
-    ['dirt',6,[166,86],[286,86],[392,108],[432,230],[531,230],[540,356]],
-    ['dirt',4,[34,332],[104,246],[162,227],[340,230],[432,230],[490,363]],
+    ['dirt', 6, [160, 380], [212, 310]],
+    ['dirt', 6, [270, 408], [180, 400], [212, 310]],
+    ['dirt', 5, [140, 400], [180, 400]],
+    ['dirt', 7, [368, 250], [540, 250]],
   ],
   blocks: [
-    ['camp',186,9,'Liaison Camp'], ['relay',314,14,'Hill Exchange'], ['farm',447,24,'Pine Farm'],
-    ['lodge',182,121,'Tickets Office','supply'], ['quarry',448,129,'Gravel Cut'],
-    ['camp',46,137,'Neutral Delegation','rest'], ['farm',61,255,'Threshing Floor'],
-    ['relay',193,254,'Field Post'], ['camp',348,146,'East Pickets'],
-    ['depot',354,254,'Rations Depot'], ['lodge',444,263,'Convoy Hut','supply'],
-    ['farm',71,344,'Plum Orchard','quiet'], ['camp',344,365,'Rear Camp'],
+    ['camp', 16, 16, 'Liaison Camp'],
+    ['relay', 140, 16, 'Hill Exchange'],
+    ['farm', 260, 16, 'Pine Farm'],
+    ['lodge', 370, 16, 'Tickets Office', 'supply'],
+    ['quarry', 480, 16, 'Gravel Cut'],
+    ['camp', 16, 100, 'Neutral Delegation', 'rest'],
+    ['farm', 16, 190, 'Threshing Floor'],
+    ['relay', 16, 280, 'Field Post'],
+    ['farm', 16, 360, 'Plum Orchard', 'quiet'],
+    ['camp', 400, 110, 'East Pickets'],
+    ['camp', 250, 310, 'Rear Camp'],
+    ['depot', 390, 300, 'Rations Depot'],
+    ['lodge', 482, 300, 'Convoy Hut', 'supply'],
   ],
 });

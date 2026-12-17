@@ -23,6 +23,7 @@ import { markUnitPixels } from './characters';
 import { convertToShadowCaster, createPaintedSpriteFactory, spriteForProp } from './paintedSprites';
 import { createRng } from '../sim/rng';
 import { buildPropVisual, buildWireBetween, type PropVisual } from './props';
+import { architectureById } from './architecture/catalog';
 import { fillViewQuaternion, ISO_VIEW_QUATERNION } from './isoCamera';
 import { getTerrainField, sampleShoreDistance, sampleTerrainHeight, shoreDressing, WORLD_MARGIN } from './terrain';
 
@@ -2528,6 +2529,22 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       const near = world.lights.find((l) => !l.isSearchlight && Math.hypot(l.pos.x - p.x, l.pos.z - p.z) < 1.5);
       lamps.push({ bulb: v.lampBulb, lightId: near?.id ?? null });
     }
+  }
+
+  for (const piece of m.architecture ?? []) {
+    const element = architectureById.get(piece.elementId);
+    if (!element) continue;
+    const model = element.build(lib);
+    model.position.set(-element.footprint.w / 2, 0, -element.footprint.d / 2);
+    const pivot = new THREE.Group();
+    pivot.add(model);
+    pivot.rotation.y = piece.rotation;
+    pivot.position.set(
+      piece.x,
+      piece.floor * FLOOR_HEIGHT + sampleTerrainHeight(m, piece.x, piece.z, 'actor'),
+      piece.z,
+    );
+    root.add(pivot);
   }
 
   if (snowy) {

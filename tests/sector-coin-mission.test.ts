@@ -90,16 +90,16 @@ describe('Sector Coin — Vienna', () => {
         `${zone.code} out`,
       ).not.toBeNull();
     }
-    const throughBooth = findMultiFloorPath(world, { x: 86, y: 0, z: 70 }, 0, { x: 86, y: 0, z: 48 }, 0, land);
+    const throughBooth = findMultiFloorPath(world, { x: 285, y: 0, z: 326 }, 0, { x: 285, y: 0, z: 304 }, 0, land);
     expect(throughBooth, 'booth gap').not.toBeNull();
-    expect(throughBooth!.every((node) => node.x > 60)).toBe(true);
+    expect(throughBooth!.every((node) => node.x > 259)).toBe(true);
 
-    const under = findMultiFloorPath(world, { x: 18, y: 0, z: 100 }, 0, { x: 18, y: 0, z: 40 }, 0, land);
+    const under = findMultiFloorPath(world, { x: 217, y: 0, z: 356 }, 0, { x: 217, y: 0, z: 296 }, 0, land);
     expect(under, 'sewer tunnel').not.toBeNull();
-    expect(under!.every((node) => node.x < 40)).toBe(true);
+    expect(under!.every((node) => node.x < 239)).toBe(true);
 
-    const swimFrom = { x: 50, z: 92 };
-    const swam = findMultiFloorPath(world, { x: swimFrom.x, y: 0, z: swimFrom.z }, 0, { x: 50, y: 0, z: 34 }, 0, {
+    const swimFrom = { x: 249, z: 348 };
+    const swam = findMultiFloorPath(world, { x: swimFrom.x, y: 0, z: swimFrom.z }, 0, { x: 249, y: 0, z: 290 }, 0, {
       canSwim: true,
       canOpenUnlockedDoors: false,
       role: 'marine',

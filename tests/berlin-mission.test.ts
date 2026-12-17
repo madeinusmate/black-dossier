@@ -31,9 +31,9 @@ describe('East Berlin mission', () => {
     ]);
     const world = createWorldFromMission(MISSION_1_BERLIN, squad);
     const byCode = new Map(world.operatives.map((o) => [o.dropCode, o]));
-    expect(byCode.get('A')!.pos.x).toBeLessThan(30);
-    expect(byCode.get('B')!.pos.z).toBeLessThan(16);
-    expect(byCode.get('C')!.pos.x).toBeGreaterThan(150);
+    expect(byCode.get('A')!.pos.x).toBeLessThan(80);
+    expect(byCode.get('B')!.pos.z).toBeLessThan(80);
+    expect(byCode.get('C')!.pos.x).toBeGreaterThan(480);
   });
 
   it('keeps every patrol point and drop on walkable ground', () => {
@@ -53,7 +53,7 @@ describe('East Berlin mission', () => {
 
   it('can be reached from every drop zone, and the north wall climb is only for climbers', () => {
     const world = createWorldFromMission(MISSION_1_BERLIN, [{ role: 'spy' }]);
-    const lobby = { x: 94, y: 0, z: 49 };
+    const lobby = { x: 296, y: 0, z: 223 };
     for (const zone of MISSION_1_BERLIN.dropZones ?? []) {
       const toLobby = findMultiFloorPath(world, zone.pos, zone.floor, lobby, 0, { canSwim: false, role: 'spy', canOpenUnlockedDoors: true });
       const toExit = findMultiFloorPath(world, zone.pos, zone.floor, MISSION_1_BERLIN.extractionPoint.pos, 0, {
@@ -65,13 +65,13 @@ describe('East Berlin mission', () => {
       expect(toExit, `${zone.code} to extraction`).not.toBeNull();
     }
     const bank = MISSION_1_BERLIN.dropZones!.find((z) => z.code === 'B')!;
-    const over = findMultiFloorPath(world, bank.pos, 0, { x: 100, y: floorToY(0), z: 24 }, 0, {
+    const over = findMultiFloorPath(world, bank.pos, 0, { x: 302, y: floorToY(0), z: 198 }, 0, {
       canSwim: false,
       role: 'green_beret',
       canOpenUnlockedDoors: true,
     });
     expect(over?.some((n) => n.floor === 1)).toBe(true);
-    const spyOver = findMultiFloorPath(world, bank.pos, 0, { x: 100, y: 0, z: 24 }, 0, {
+    const spyOver = findMultiFloorPath(world, bank.pos, 0, { x: 302, y: 0, z: 198 }, 0, {
       canSwim: false,
       role: 'spy',
       canOpenUnlockedDoors: false,

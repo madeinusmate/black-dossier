@@ -2,6 +2,8 @@ import { buildRegion, park } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { arcPoints, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from '../levelKit';
 import { poleLine, prop } from '../propKit';
+import { offsetMission } from '../offsetMission';
+import { viennaPieces } from '../viennaPieces';
 
 const F0 = 0;
 const E = 0;
@@ -50,7 +52,7 @@ const BANK_SHADOW: Array<[number, number]> = [
  * crosses the booth or the sewer, and crosses back to the steps. Dawn locks the booth.
  * The sewer stays open, and a marine can swim the canal.
  */
-export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion({
+const viennaMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_sector_coin',
   index: 3,
@@ -97,7 +99,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion({
       description: 'The south mouth of the service sewer. It runs under the canal, lower than the water, and comes up on the Schwedenplatz side.',
       pos: { x: 18, y: F0, z: 100 },
       floor: 0,
-      facing: N,
+      facing: -1.04,
       capacity: 2,
       affinity: ['sapper', 'engineer', 'green_beret'],
     },
@@ -108,7 +110,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion({
       description: 'Dark cobble on the south bank, in front of the booth bridge. Cross, then cross back to the steps.',
       pos: { x: 88, y: F0, z: 104 },
       floor: 0,
-      facing: N,
+      facing: -1.56,
       capacity: 2,
       affinity: ['spy', 'green_beret', 'recon', 'medic'],
     },
@@ -119,7 +121,7 @@ export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion({
       description: 'The alley beside the canal café. The drinker reports, and he is not the target. The far steps are west of here.',
       pos: { x: 150, y: F0, z: 100 },
       floor: 0,
-      facing: W,
+      facing: -2.13,
       capacity: 2,
       affinity: ['medic', 'recon', 'green_beret'],
     },
@@ -544,32 +546,42 @@ export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion({
     { kind: 'tracks', width: 1.6, points: [[150, 108], [150, 96], [142, 96]] },
   ],
   art: { illustration: 'assets/art/mission_vienna.webp', exposure: 1.04, moonlight: true },
-}, {
+  architecture: viennaPieces(),
+  compoundOrigin: { x: 199, z: 256 },
+};
+
+offsetMission(viennaMission, 199, 256);
+
+export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion(viennaMission, {
   size: [566, 408], ground: 'cobble', palette: park,
   address: ['Schwedenplatz Registry', 'book_vienna', 'ground'],
-  directions: 'Stay on the north bank after the booth or sewer. Follow the tram line around the bend to Schwedenplatz Registry, then bring the book back to the western steps.',
+  drops: { A: [170, 396], B: [280, 396], C: [400, 396] }, exit: [300, 30],
+  directions: 'The registry is the centre of the ground. Three teams insert on the south bank, facing the canal, and cross by the sewer, the booth, or the café alley. Take the book and leave through the north tram gap.',
   land: [
-    ['grass',1.6,[186,123],[292,189],[387,264],[324,337],[168,285]],
-    ['grass',0.7,[0,303],[102,273],[175,324],[123,408],[0,408]],
+    ['grass', 1.1, [0, 348], [96, 348], [96, 400], [0, 408]],
   ],
-  bands: [
-    ['water',22,-1.6,[168,62],[192,62],[246,108],[322,108],[414,198],[514,198],[578,218]],
-    ['cobble',6,0.27,[172,44],[200,44],[252,90],[334,90],[423,179],[524,179],[566,189]],
-  ],
+  bands: [],
   roads: [
-    ['rail',5,[168,12],[316,12],[431,90],[552,90]],
-    ['cobble',7,[18,118],[18,220],[145,294],[284,296],[414,313],[559,295]],
-    ['asphalt',9,[155,120],[155,232],[215,280],[265,316],[265,403]],
-    ['cobble',6,[385,212],[430,266],[430,399]],
-    ['asphalt',8,[376,10],[442,58],[442,162]],
+    ['cobble', 6, [170, 396], [217, 360]],
+    ['cobble', 6, [280, 396], [287, 366]],
+    ['cobble', 6, [400, 396], [349, 360]],
+    ['cobble', 7, [299, 286], [283, 240]],
+    ['asphalt', 7, [283, 168], [300, 100], [300, 30]],
   ],
   blocks: [
-    ['civic',271,18,'Postal Hall'], ['tenement',452,9,'Tram Cottages'],
-    ['arcade',455,103,'Schwedenplatz Registry'], ['market',46,143,'Fish Market'],
-    ['terrace',180,143,'Canal Terraces'], ['station',276,160,'Coal Stage','supply'],
-    ['tenement',43,229,'Laundry Court'], ['market',183,222,'Nasch Lane'],
-    ['civic',324,228,'South Baths','lookout'], ['arcade',454,221,'Ferry Arcade'],
-    ['lodge',23,325,'Boathouse','rest'], ['depot',153,329,'Municipal Stores'],
-    ['terrace',311,333,'Linden Court'], ['tenement',467,318,'Founders Row'],
+    ['civic', 16, 16, 'Postal Hall'],
+    ['tenement', 140, 16, 'Tram Cottages'],
+    ['arcade', 257, 178, 'Schwedenplatz Registry'],
+    ['market', 380, 16, 'Fish Market'],
+    ['terrace', 16, 100, 'Canal Terraces'],
+    ['station', 140, 100, 'Coal Stage', 'supply'],
+    ['tenement', 380, 100, 'Laundry Court'],
+    ['market', 480, 16, 'Nasch Lane'],
+    ['civic', 16, 180, 'South Baths', 'lookout'],
+    ['arcade', 480, 100, 'Ferry Arcade'],
+    ['lodge', 12, 268, 'Boathouse', 'rest'],
+    ['depot', 108, 268, 'Municipal Stores'],
+    ['terrace', 480, 190, 'Linden Court'],
+    ['tenement', 480, 280, 'Founders Row'],
   ],
 });

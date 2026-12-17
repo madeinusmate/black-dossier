@@ -1,3 +1,4 @@
+import { architectureById } from '../../render/architecture/catalog';
 import { pointInFloorZone, pointToSegmentDist } from '../../sim/math';
 import { createRng } from '../../sim/rng';
 import type { MissionDefinition, PropKind, SurfaceType } from '../../sim/types';
@@ -81,11 +82,25 @@ function plant(m: MissionDefinition, r: Region, core: Point, terrain: MissionDef
   const { brush, trees } = r.palette;
   const clear = [m.extractionPoint, m.insertionPoint, ...m.dropZones ?? []];
   const occupied = (x: number, z: number) =>
-    (x < core[0] + 3 && z < core[1] + 3) ||
+    (x > (m.compoundOrigin?.x ?? 0) - 3 &&
+      x < (m.compoundOrigin?.x ?? 0) + core[0] + 3 &&
+      z > (m.compoundOrigin?.z ?? 0) - 3 &&
+      z < (m.compoundOrigin?.z ?? 0) + core[1] + 3) ||
     r.blocks.some(([, a, b]) => x >= a - 1 && x <= a + 85 && z >= b - 1 && z <= b + 67) ||
     clear.some(({ pos }) => Math.hypot(x - pos.x, z - pos.z) < 8) ||
     r.roads.some(([, w, ...line]) => line.slice(1).some(([ex, ez], i) =>
-      pointToSegmentDist(x, z, ...line[i]!, ex, ez) < w / 2 + 1.7));
+      pointToSegmentDist(x, z, ...line[i]!, ex, ez) < w / 2 + 1.7)) ||
+    (m.architecture ?? []).some((placed) => {
+      const element = architectureById.get(placed.elementId);
+      if (!element) return false;
+      const dx = x - placed.x;
+      const dz = z - placed.z;
+      const c = Math.cos(placed.rotation);
+      const s = Math.sin(placed.rotation);
+      const lx = dx * c + dz * s;
+      const lz = -dx * s + dz * c;
+      return Math.abs(lx) < element.footprint.w / 2 + 1.2 && Math.abs(lz) < element.footprint.d / 2 + 1.2;
+    });
   const surfaceAt = (x: number, z: number) => {
     for (let i = terrain.length - 1; i >= 0; i--) {
       const t = terrain[i]!;

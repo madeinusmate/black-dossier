@@ -424,6 +424,19 @@ export interface PropDef {
   linkTo?: string;
 }
 
+/** A catalog study model standing in a mission. `x` and `z` are the footprint center. */
+export interface ArchitecturePlacement {
+  id: string;
+  elementId: string;
+  x: number;
+  z: number;
+  rotation: number;
+  floor: FloorId;
+  collisionRadius: number;
+  vision: PropVisionBlock;
+  visionRadius: number;
+}
+
 export type GroundPaintSurface =
   | 'dirt'
   | 'grass'
@@ -1050,6 +1063,13 @@ export interface MissionDefinition {
     primarySummary: string[];
     secondarySummary: string[];
   };
+  /**
+   * World position of the original compound's southwest corner after it was moved
+   * into the district. Planting treats that rectangle as already occupied.
+   */
+  compoundOrigin?: { x: number; z: number };
+  /** Catalog models for this place. Authored in compound-local space, then shifted with the compound. */
+  architecture?: ArchitecturePlacement[];
   insertionPoint: { pos: Vec3; floor: FloorId; radius: number };
   /** Split insertion: the squad is dropped across these zones instead of together at `insertionPoint`. */
   dropZones?: DropZoneDef[];

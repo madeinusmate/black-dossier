@@ -1,4 +1,5 @@
-import type { FloorZone, PropDef, WallSegment, WorldState } from './types';
+import { missionObstacles, type Obstacle } from './obstacles';
+import type { FloorZone, WallSegment, WorldState } from './types';
 
 const CELL = 8;
 
@@ -14,7 +15,7 @@ interface Grid<T> {
 
 // Keyed by the indexed array itself: cutting a fence replaces world.walls, which rebuilds its grid
 const wallGrids = new WeakMap<readonly WallSegment[], Grid<WallSegment>>();
-const propGrids = new WeakMap<readonly PropDef[], Grid<PropDef>>();
+const propGrids = new WeakMap<readonly Obstacle[], Grid<Obstacle>>();
 const zoneGrids = new WeakMap<readonly FloorZone[], Grid<FloorZone>>();
 
 const cellOf = (v: number, max: number): number => Math.min(max - 1, Math.max(0, Math.floor(v / CELL)));
@@ -80,8 +81,8 @@ const wallGrid = (world: WorldState): Grid<WallSegment> => {
   return g;
 };
 
-const propGrid = (world: WorldState): Grid<PropDef> => {
-  const props = world.missionDef.props ?? [];
+const propGrid = (world: WorldState): Grid<Obstacle> => {
+  const props = missionObstacles(world.missionDef);
   let g = propGrids.get(props);
   if (!g) {
     g = buildGrid(props, world.missionDef.mapWidth, world.missionDef.mapDepth, (p) => {
@@ -107,7 +108,7 @@ export const wallsNear = (world: WorldState, x0: number, z0: number, x1: number,
   query(wallGrid(world), x0, z0, x1, z1);
 
 /** Props whose collision or sight radius may touch the box. Do not hold the result across another prop query. */
-export const propsNear = (world: WorldState, x0: number, z0: number, x1: number, z1: number): readonly PropDef[] =>
+export const propsNear = (world: WorldState, x0: number, z0: number, x1: number, z1: number): readonly Obstacle[] =>
   query(propGrid(world), x0, z0, x1, z1);
 
 /** Floor zones whose rectangle may contain the point, in ascending definition order (later zones override). */

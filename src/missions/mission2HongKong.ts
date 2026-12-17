@@ -2,6 +2,8 @@ import { buildRegion, tropical } from './districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../sim/types';
 import { arcPoints, circleZone, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from './levelKit';
 import { poleLine, prop } from './propKit';
+import { offsetMission } from './offsetMission';
+import { hongKongPieces } from './hongKongPieces';
 
 const F0 = 0;
 const F1 = FLOOR_HEIGHT;
@@ -62,7 +64,7 @@ const SHELTER_MOLE_POLY: Array<[number, number]> = [
   [123, 106.5],
 ];
 
-export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion({
+const hongKongMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm2_hong_kong_1956',
   index: 4,
@@ -118,7 +120,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion({
       description: 'A rounded granite island out in Victoria Harbour. Equip the diving kit to swim the channel, or launch the inflatable boat.',
       pos: { x: 18, y: F0, z: 104 },
       floor: 0,
-      facing: N,
+      facing: -0.93,
       capacity: 1,
       affinity: ['marine'],
       allowedRoles: ['marine'],
@@ -130,7 +132,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion({
       description: 'Terraced banyan hillside above the west wall. Elevated sniper sightlines over the Clock Tower plaza.',
       pos: { x: 14, y: F0, z: 18 },
       floor: 0,
-      facing: E,
+      facing: -0.61,
       capacity: 2,
       affinity: ['spy', 'sniper', 'recon', 'green_beret'],
     },
@@ -141,7 +143,7 @@ export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion({
       description: 'Lantern-lit Kowloon backstreet beside the eastern arcade. Take the road north past the freight sheds to Salt Pier.',
       pos: { x: 158, y: F0, z: 26 },
       floor: 0,
-      facing: W,
+      facing: -3.04,
       capacity: 3,
       affinity: ['sapper', 'engineer', 'radio_operator', 'medic', 'weapons_specialist'],
     },
@@ -443,31 +445,41 @@ export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.1, points: [[44, 20]] },
     { kind: 'puddle', radius: 1.3, points: [[154, 36]] },
   ],
-}, {
+  architecture: hongKongPieces(),
+  compoundOrigin: { x: 221, z: 190 },
+};
+
+offsetMission(hongKongMission, 221, 190);
+
+export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion(hongKongMission, {
   size: [594, 432], ground: 'grass', palette: tropical,
-  address: ['Salt Pier', 'comms_relay_hk', 'yard'], drops: { C: [568,390] },
-  directions: 'The relay is across the typhoon basin at Salt Pier. A causeway joins the south shore to the east warehouses. The warehouse road leads back around the head of the bay to the casemate.',
+  address: ['Salt Pier', 'comms_relay_hk', 'yard'],
+  exit: [36, 40],
+  drops: { B: [36, 400], C: [540, 240] },
+  directions: 'The godown is the centre of the harbour. The marine inserts on the typhoon breakwater and faces the quay. The headland team comes up the west shore, the alley team from the east. Blow the relay at Salt Pier, then leave by the north-west headland.',
   land: [
-    ['water',-2,[168,43],[227,60],[262,127],[349,153],[442,129],[489,164],[594,164],[594,226],[457,220],[392,277],[253,266],[188,213],[0,214],[0,120],[168,120]],
-    ['grass',3.2,[302,0],[594,0],[594,85],[486,85],[412,110],[328,69]],
-    ['cobble',0.6,[0,260],[184,247],[198,356],[362,371],[326,432],[0,432]],
+    ['grass', 1.4, [0, 360], [180, 360], [180, 420], [0, 432]],
   ],
-  bands: [
-    ['concrete',16,0.9,[527,145],[527,246]], ['wood',10,0.7,[190,39],[190,99]],
-    ['wood',11,0.7,[130,236],[130,165]], ['concrete',24,0.6,[411,280],[478,234],[594,234]],
-  ],
+  bands: [],
   roads: [
-    ['asphalt',9,[168,20],[270,20],[322,44],[462,44],[527,93],[527,151]],
-    ['cobble',7,[4,300],[167,300],[242,343],[406,343],[475,322],[580,322]],
-    ['dirt',5,[522,235],[457,299],[457,342],[568,390]],
+    ['dirt', 6, [36, 400], [210, 400], [210, 210], [230, 210]],
+    ['dirt', 6, [540, 240], [540, 344], [400, 344], [400, 230], [385, 216]],
+    ['asphalt', 7, [271, 198], [271, 175], [36, 175], [36, 40]],
   ],
   blocks: [
-    ['terrace',256,30,'Banyan Ridge'], ['arcade',353,62,'Silk Lane','supply'],
-    ['freight',437,72,'Tea Wharf'], ['lodge',495,3,'Pilot House','lookout'],
-    ['market',14,230,'Ferry Market'], ['station',114,232,'Old Ferry Hall'],
-    ['tenement',10,321,'Laundry Lane'], ['arcade',117,340,'Lantern Walk'],
-    ['docks',238,275,'Slipway'], ['depot',343,282,'Ropewalk'],
-    ['freight',464,245,'Salt Pier'], ['market',251,358,'Night Bazaar','supply'],
-    ['terrace',360,355,'Cotton Row'], ['arcade',466,354,'Tailor Alley','rest'],
+    ['terrace', 140, 16, 'Banyan Ridge'],
+    ['arcade', 250, 16, 'Silk Lane', 'supply'],
+    ['freight', 360, 16, 'Tea Wharf'],
+    ['lodge', 480, 16, 'Pilot House', 'lookout'],
+    ['market', 16, 200, 'Ferry Market'],
+    ['station', 112, 200, 'Old Ferry Hall'],
+    ['tenement', 16, 290, 'Laundry Lane'],
+    ['arcade', 112, 290, 'Lantern Walk'],
+    ['docks', 220, 350, 'Slipway'],
+    ['depot', 320, 350, 'Ropewalk'],
+    ['freight', 430, 190, 'Salt Pier'],
+    ['market', 430, 270, 'Night Bazaar', 'supply'],
+    ['terrace', 430, 350, 'Cotton Row'],
+    ['arcade', 508, 96, 'Tailor Alley', 'rest'],
   ],
 });
