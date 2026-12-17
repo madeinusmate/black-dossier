@@ -1,7 +1,9 @@
 import { buildRegion, tundra } from './districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../sim/types';
 import { circleZone, curvedWall, door, patrol, polyZone, seg, shell, thing, type Way } from './levelKit';
+import { offsetMission } from './offsetMission';
 import { prop } from './propKit';
+import { arcticPieces } from './arcticPieces';
 
 const F0 = 0;
 const F1 = FLOOR_HEIGHT;
@@ -80,7 +82,7 @@ const OPEN_LEAD_POLY: Array<[number, number]> = [
  * Quonset huts, a beacon-lit airstrip and a geodesic Radome, dropping down onto a cracked
  * blue-white frozen Barents fjord where a Soviet research trawler is locked in the pack ice.
  */
-export const MISSION_3_ARCTIC: MissionDefinition = buildRegion({
+const arcticMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm3_arctic_1959',
   index: 8,
@@ -132,7 +134,7 @@ export const MISSION_3_ARCTIC: MissionDefinition = buildRegion({
       description: 'Sheltered snow pines below the south wire. Cut the wire west of the mined gap.',
       pos: { x: 30, y: F0, z: 106 },
       floor: 0,
-      facing: N,
+      facing: -0.63,
       capacity: 3,
       affinity: ['green_beret', 'sapper', 'medic'],
     },
@@ -143,7 +145,7 @@ export const MISSION_3_ARCTIC: MissionDefinition = buildRegion({
       description: 'High basalt escarpment overlooking the airstrip. Scale the rock shelf for commanding overwatch.',
       pos: { x: 14, y: F0, z: 40 },
       floor: 0,
-      facing: E,
+      facing: 0.05,
       capacity: 2,
       affinity: ['sniper', 'recon', 'green_beret'],
       allowedRoles: ['sniper', 'recon', 'green_beret'],
@@ -155,7 +157,7 @@ export const MISSION_3_ARCTIC: MissionDefinition = buildRegion({
       description: 'Out on the fractured Barents sea ice east of the storage floe. No footprints, loud steps.',
       pos: { x: 148, y: F0, z: 32 },
       floor: 0,
-      facing: W,
+      facing: 2.53,
       capacity: 2,
       affinity: ['engineer', 'radio_operator', 'weapons_specialist'],
     },
@@ -486,32 +488,33 @@ export const MISSION_3_ARCTIC: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.4, points: [[94, 38]] },
     { kind: 'stain', radius: 1.2, points: [[122, 68]] },
   ],
-}, {
+  architecture: arcticPieces(),
+  compoundOrigin: { x: 208, z: 143 },
+};
+
+offsetMission(arcticMission, 208, 143);
+
+export const MISSION_3_ARCTIC: MissionDefinition = buildRegion(arcticMission, {
   size: [584, 424], ground: 'snow', palette: tundra,
-  address: ['South Listening Post', 'dish_arctic', 'yard'], drops: { C: [558,103] },
-  directions: 'The southern dish sits beyond the fjord at South Listening Post. The broken ice has two snow bridges. The inland route passes the weather huts and skirts the southern inlet.',
+  address: ['South Listening Post', 'dish_arctic', 'yard'],
+  drops: { A: [48, 390], B: [36, 200], C: [548, 32] },
+  directions: 'The radar dome is the centre of the station. The south party comes up from the pines, the cliff party from the west, and the fjord party from the north-east ice. The signals dish is in the yard at South Listening Post. Extraction stays in the north pines.',
   land: [
-    ['ice',0.04,[164,0],[584,0],[584,215],[470,219],[393,174],[317,183],[251,133],[165,116]],
-    ['ice',0.04,[282,134],[336,173],[367,239],[328,424],[214,424],[246,331],[224,263]],
-    ['snow',2.7,[0,121],[91,162],[132,254],[96,339],[0,409]],
-    ['snow',2.3,[360,301],[432,255],[584,279],[584,424],[354,424]],
+    ['ice', 0.04, [520, 12], [580, 12], [580, 64], [520, 64]],
   ],
-  bands: [
-    ['water',21,-1.2,[224,0],[222,86],[281,151],[282,248],[308,314],[285,424]],
-    ['snow',18,0.4,[194,74],[248,74]], ['ice',21,0.08,[248,218],[311,218]],
-    ['snow',13,0.45,[262,376],[328,376]], ['ice',15,0.1,[397,0],[408,86],[584,166]],
-  ],
+  bands: [],
   roads: [
-    ['snow',8,[32,116],[44,212],[119,260],[199,260],[257,218],[417,218],[476,275],[512,376]],
-    ['snow',6,[28,387],[130,373],[305,376],[428,376],[470,335]],
-    ['snow',4,[164,74],[306,74],[410,135],[521,60]],
+    ['snow', 5, [48, 390], [110, 390], [110, 270], [220, 250]],
+    ['snow', 5, [36, 200], [220, 200]],
+    ['snow', 5, [548, 32], [548, 80], [300, 80], [300, 150]],
+    ['snow', 5, [300, 250], [400, 280], [470, 330], [530, 350]],
   ],
   blocks: [
-    ['lodge',47,139,'Weather Huts'], ['camp',133,145,'Ice School'],
-    ['relay',37,279,'West Beacons','lookout'], ['camp',143,305,'Rescue Camp','supply'],
-    ['quarry',322,8,'Glacier Cut'], ['station',325,118,'Ice Station'],
-    ['camp',478,134,'Winter Anchorage'], ['depot',384,236,'Snowcat Shed'],
-    ['lodge',483,217,'Tide Gauge','quiet'], ['relay',465,327,'South Listening Post'],
-    ['quarry',343,306,'Basalt Quarry'], ['freight',481,18,'Store Floe','rest'],
+    ['lodge', 8, 16, 'Weather Huts'], ['camp', 110, 16, 'Ice School'],
+    ['relay', 8, 270, 'West Beacons', 'lookout'], ['camp', 140, 280, 'Rescue Camp', 'supply'],
+    ['quarry', 400, 8, 'Glacier Cut'], ['station', 400, 96, 'Ice Station'],
+    ['camp', 498, 108, 'Winter Anchorage'], ['depot', 400, 176, 'Snowcat Shed'],
+    ['lodge', 498, 176, 'Tide Gauge', 'quiet'], ['relay', 498, 340, 'South Listening Post'],
+    ['quarry', 210, 348, 'Basalt Quarry'], ['freight', 310, 348, 'Store Floe', 'rest'],
   ],
 });

@@ -59,8 +59,8 @@ describe('Bornholmer Strasse — 9 November 1989', () => {
     const guards = MISSION_THE_OPENING.enemies.filter((enemy) => enemy.archetype !== 'civilian');
     expect(civilians.length).toBeGreaterThan(guards.length);
     expect(civilians.every((enemy) => enemy.faction === 'civilian' && enemy.civilianBehavior === 'report' && enemy.lootAmmo === 0)).toBe(true);
-    expect(civilians.every((enemy) => enemy.pos.x > 112)).toBe(true);
-    expect(guards.every((enemy) => enemy.pos.x > 74 && enemy.pos.x < 112 && enemy.pos.z > 40 && enemy.pos.z < 76)).toBe(true);
+    expect(civilians.every((enemy) => enemy.pos.x > 378)).toBe(true);
+    expect(guards.every((enemy) => enemy.pos.x > 340 && enemy.pos.x < 378 && enemy.pos.z > 204 && enemy.pos.z < 240)).toBe(true);
   });
 
   it('keeps every patrol point and drop on walkable ground', () => {

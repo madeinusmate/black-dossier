@@ -63,12 +63,12 @@ describe('Diesel Hall — Moscow, 1 May 1960', () => {
       expect(toPaper, `${zone.code} through the office to the paper`).not.toBeNull();
       expect(toExit, `${zone.code} to extraction`).not.toBeNull();
     }
-    const throughCorridor = findMultiFloorPath(world, paper.pos, 0, { x: 96, y: 0, z: 97 }, 0, openDoors);
+    const throughCorridor = findMultiFloorPath(world, paper.pos, 0, { x: 344, y: 0, z: 223 }, 0, openDoors);
     expect(throughCorridor, 'corridor to the freight vestibule').not.toBeNull();
-    expect(throughCorridor!.some((node) => node.z > 83 && node.z < 91)).toBe(true);
-    const throughFreight = findMultiFloorPath(world, { x: 96, y: 0, z: 97 }, 0, { x: 96, y: 0, z: 110 }, 0, openDoors);
+    expect(throughCorridor!.some((node) => node.z > 209 && node.z < 217)).toBe(true);
+    const throughFreight = findMultiFloorPath(world, { x: 344, y: 0, z: 223 }, 0, { x: 344, y: 0, z: 236 }, 0, openDoors);
     expect(throughFreight, 'freight door to the yard').not.toBeNull();
-    const avenue = { x: 84, y: 0, z: 31 };
+    const avenue = { x: 332, y: 0, z: 157 };
     const alongStreet = findMultiFloorPath(world, avenue, 0, MISSION_DIESEL_HALL.extractionPoint.pos, 0, shutDoors);
     expect(alongStreet, 'avenue to the yard while the doors stay shut').not.toBeNull();
   });

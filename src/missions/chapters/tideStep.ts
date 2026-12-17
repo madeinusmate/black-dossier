@@ -1,7 +1,9 @@
 import { buildRegion, park } from '../districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../../sim/types';
 import { door, patrol, shell, thing } from '../levelKit';
+import { offsetMission } from '../offsetMission';
 import { prop } from '../propKit';
+import { venicePieces } from '../venicePieces';
 
 const F0 = 0;
 const F1 = FLOOR_HEIGHT;
@@ -17,7 +19,7 @@ const loop = <T,>(pts: T[]): T[] => pts;
  * The tide is the clock. Nobody opens a sluice. A ground room at 18:00 is a loss.
  * The stair in each of those rooms is how the case gets above the peak.
  */
-export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
+const tideMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_tide_step',
   index: 11,
@@ -64,7 +66,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
       description: 'Neptune only, on a mooring in the rio. The diving kit swims the channel. The inflatable is already in the water.',
       pos: { x: 8, y: F0, z: 14 },
       floor: 0,
-      facing: S,
+      facing: 0.26,
       capacity: 1,
       affinity: ['marine'],
       allowedRoles: ['marine'],
@@ -76,7 +78,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
       description: 'Dry cobble east of the campo, well above the study.',
       pos: { x: 150, y: F0, z: 24 },
       floor: 0,
-      facing: W,
+      facing: 2.54,
       capacity: 3,
       affinity: ['green_beret', 'spy', 'medic', 'engineer'],
     },
@@ -87,7 +89,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
       description: 'The gardens at the south end of the long canal. Cross west at the boatbuilders.',
       pos: { x: 150, y: F0, z: 100 },
       floor: 0,
-      facing: N,
+      facing: -0.09,
       capacity: 2,
       affinity: ['sapper', 'recon', 'green_beret'],
     },
@@ -130,7 +132,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
     { id: 'z_rio', x: 0, z: 0, w: 20, d: 120, floor: 0, surface: 'water', baseLighting: 0.1, elevation: -1.4, label: 'Rio' },
     { id: 'z_bridge', x: 0, z: 46, w: 42, d: 16, floor: 0, surface: 'concrete', baseLighting: 0.2, elevation: 2.6, label: 'Bridge above the peak' },
     { id: 'z_mole', x: 4, z: 8, w: 9, d: 8, floor: 0, surface: 'concrete', baseLighting: 0.18, elevation: 0.66, label: 'Rio mooring' },
-    { id: 'z_landing', x: 550, z: 368, w: 36, d: 18, floor: 0, surface: 'water', baseLighting: 0.12, elevation: 0.2, label: 'Boat landing' },
+    { id: 'z_landing', x: 314, z: 181, w: 36, d: 18, floor: 0, surface: 'water', baseLighting: 0.12, elevation: 0.2, label: 'Boat landing' },
     { id: 'z_campo', x: 28, z: 36, w: 90, d: 40, floor: 0, surface: 'cobble', baseLighting: 0.14, elevation: 0.4, label: 'Campo' },
     { id: 'z_calle_n', x: 24, z: 8, w: 120, d: 18, floor: 0, surface: 'cobble', baseLighting: 0.15, elevation: 0.32, isShadow: true, label: 'Calle north' },
     { id: 'z_calle_e', x: 120, z: 8, w: 48, d: 108, floor: 0, surface: 'cobble', baseLighting: 0.15, elevation: 0.32, isShadow: true, label: 'Calle east' },
@@ -241,7 +243,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
       status: 'active',
       dependencies: [],
       hiddenUntilUnlocked: false,
-      targetPos: { x: 566, y: F0, z: 377 },
+      targetPos: { x: 330, y: F0, z: 190 },
       targetFloor: 0,
       condition: { kind: 'clock_reached', beatId: 'ebb' },
       scoreWeight: 20,
@@ -255,7 +257,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
       status: 'locked',
       dependencies: ['obj_tide_case', 'obj_tide_ebb'],
       hiddenUntilUnlocked: false,
-      targetPos: { x: 566, y: F0, z: 377 },
+      targetPos: { x: 330, y: F0, z: 190 },
       targetFloor: 0,
       condition: { kind: 'extract_all_alive' },
       scoreWeight: 40,
@@ -328,7 +330,7 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
     prop('sampan', 12, 30, { rotation: 0.4 }, 'sampan_north'),
     prop('sampan', 6, 36, { scale: 0.95, rotation: 1.1 }, 'sampan_mid'),
     prop('sampan', 14, 78, { rotation: 0.3 }, 'sampan_south'),
-    prop('sampan', 566, 395, { scale: 0.9, rotation: 2 }, 'sampan_landing'),
+    prop('sampan', 330, 208, { scale: 0.9, rotation: 2 }, 'sampan_landing'),
     prop('boulder', 36, 18, { scale: 0.85, rotation: 0.4 }, 'stone_calle'),
     prop('rock', 124, 108, { scale: 0.8, rotation: 1 }, 'stone_south'),
     prop('rock', 90, 20, { scale: 0.75, rotation: 0.2 }, 'stone_north'),
@@ -342,37 +344,32 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion({
     { kind: 'path', surface: 'dirt', width: 1.6, points: [[40, 40], [56, 40], [66, 36]] },
   ],
   art: { illustration: 'assets/art/mission_venice.webp', exposure: 0.86, moonlight: false },
-}, {
-  size: [608, 434], ground: 'cobble', palette: { ...park, trees: ['palm_tree','oak'], landmark: 'lamp_post', roof: '#a86143' },
-  drops: { B: [570,36], C: [316,392] },
-  directions: 'The study is in the northwest. From there the dry route to the lagoon crosses the long canal at the theatre, then the arsenal bridge. The landing is on the far southeast quay.',
+  architecture: venicePieces(),
+  compoundOrigin: { x: 236, z: 187 },
+};
+
+offsetMission(tideMission, 236, 187);
+
+export const MISSION_TIDE_STEP: MissionDefinition = buildRegion(tideMission, {
+  size: [608, 434], ground: 'cobble', palette: { ...park, trees: ['palm_tree', 'oak'], landmark: 'lamp_post', roof: '#a86143' },
+  drops: { B: [560, 40], C: [40, 240] }, exit: [566, 377],
+  directions: 'The study is the centre of Dorsoduro. Neptune comes in from the rio on the west, the east calle comes down from the north-east, and the gardens come in from the west. The boat landing stays on the south-east quay.',
   land: [
-    ['water',-2,[0,118],[20,118],[22,291],[89,377],[292,410],[449,392],[580,383],[608,340],[608,434],[0,434]],
-    ['grass',0.75,[395,2],[608,0],[608,105],[481,130],[428,68]],
+    ['grass', 0.4, [470, 8], [530, 8], [530, 28], [470, 28]],
   ],
-  bands: [
-    ['water',22,-1.6,[277,0],[277,178],[308,252],[273,350],[280,434]],
-    ['water',18,-1.6,[0,211],[103,211],[215,183],[277,178],[488,178],[608,134]],
-    ['water',20,-1.5,[396,434],[396,304],[470,256],[470,176]],
-    ['concrete',10,2.45,[250,82],[306,82]], ['concrete',9,2.25,[226,151],[226,211]],
-    ['concrete',11,2.18,[94,187],[94,238]], ['concrete',9,2.28,[269,294],[339,294]],
-    ['concrete',12,2.31,[383,147],[383,201]], ['concrete',11,2.4,[441,232],[508,232]],
-    ['wood',8,0.65,[357,346],[423,346]],
-  ],
+  bands: [],
   roads: [
-    ['cobble',7,[168,82],[391,82],[476,38],[570,36]],
-    ['cobble',6,[94,120],[94,293],[389,293],[479,232],[594,232]],
-    ['cobble',6,[383,77],[383,229],[356,295],[356,392]],
-    ['cobble',5,[543,232],[543,300],[566,363]],
+    ['cobble', 6, [560, 40], [400, 40], [400, 175]],
+    ['cobble', 6, [40, 240], [230, 240]],
   ],
   blocks: [
-    ['tenement',176,6,'North Calle'], ['market',299,7,'Paper Market'], ['civic',478,68,'Music School'],
-    ['arcade',177,101,'Theatre'], ['terrace',294,100,'West Loggia'],
-    ['tenement',385,96,'East Loggia'], ['market',33,132,'Rialto Stalls'],
-    ['docks',43,224,'Old Ferry'], ['arcade',156,209,'Glass Market','supply'],
-    ['civic',335,193,'Arsenal Gate','lookout'], ['market',503,183,'Fish Hall'],
-    ['terrace',84,300,'Shipwrights'], ['docks',174,313,'Boatbuilders'],
-    ['tenement',297,314,'Garden Houses','rest'], ['arcade',413,303,'Customs Walk'],
-    ['docks',511,260,'Salt Quay'],
+    ['tenement', 40, 52, 'North Calle'], ['market', 140, 52, 'Paper Market'], ['civic', 440, 52, 'Music School'],
+    ['arcade', 40, 130, 'Theatre'], ['terrace', 140, 130, 'West Loggia'],
+    ['tenement', 440, 130, 'East Loggia'], ['market', 40, 250, 'Rialto Stalls'],
+    ['docks', 140, 250, 'Old Ferry'], ['arcade', 300, 52, 'Glass Market', 'supply'],
+    ['civic', 440, 210, 'Arsenal Gate', 'lookout'], ['market', 250, 316, 'Fish Hall'],
+    ['terrace', 40, 322, 'Shipwrights'], ['docks', 350, 316, 'Boatbuilders'],
+    ['tenement', 140, 322, 'Garden Houses', 'rest'], ['arcade', 450, 366, 'Customs Walk'],
+    ['docks', 440, 290, 'Salt Quay'],
   ],
 });

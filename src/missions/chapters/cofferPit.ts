@@ -1,6 +1,8 @@
+import { bratskPieces } from '../bratskPieces';
 import { buildRegion, forest } from '../districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../../sim/types';
 import { circleZone, door, patrol, seg, shell, thing, type Way } from '../levelKit';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop } from '../propKit';
 
 const F0 = 0;
@@ -39,8 +41,9 @@ const PIT_Z = 54;
 const PIT_W = 100;
 const PIT_D = 14;
 
-const DISH_X = 488;
-const DISH_Z = 300;
+// Pre-offset. The shift (225, 124) lands the plinth at (560, 390), south-east of the dam.
+const DISH_X = 335;
+const DISH_Z = 266;
 
 const truck = (
   id: string,
@@ -66,7 +69,7 @@ const truck = (
   maxHp: 150,
 });
 
-export const MISSION_COFFER_PIT: MissionDefinition = buildRegion({
+const cofferMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_coffer_pit',
   index: 7,
@@ -129,7 +132,7 @@ export const MISSION_COFFER_PIT: MissionDefinition = buildRegion({
       description: 'Dark ground south of the pit road, short of the east river. The apron is north. You never need the water.',
       pos: { x: 34, y: F0, z: 110 },
       floor: 0,
-      facing: N,
+      facing: -0.7,
       capacity: 2,
       affinity: ['spy', 'recon', 'sniper'],
     },
@@ -140,7 +143,7 @@ export const MISSION_COFFER_PIT: MissionDefinition = buildRegion({
       description: 'The east gantry on the cofferdam crest, beside the crane. Drop south onto the apron. The crest is concrete, not the river.',
       pos: { x: 150, y: F0, z: 16 },
       floor: 0,
-      facing: S,
+      facing: 2.56,
       capacity: 2,
       affinity: ['radio_operator', 'green_beret', 'medic'],
     },
@@ -528,7 +531,7 @@ export const MISSION_COFFER_PIT: MissionDefinition = buildRegion({
     patrol('en_pit_dish', 'elite_soldier', 'warsaw_pact', 'Dish Elite', 96, 74, 0, E, loop([[96, 74, 3, E], [118, 74, 3, W]]), {
       uncertainOffset: { x: 2, z: 2 },
     }),
-    patrol('en_pit_plinth', 'regular_guard', 'warsaw_pact', 'Plinth Sentry', 470, 310, 0, W, loop([[470, 310, 3, W], [496, 310, 3, E]])),
+    patrol('en_pit_plinth', 'regular_guard', 'warsaw_pact', 'Plinth Sentry', 307, 254, 0, E, loop([[295, 254, 3, W], [319, 254, 3, E]])),
     patrol('en_pit_shadow', 'elite_soldier', 'warsaw_pact', 'Downstream Elite', 86, 108, 0, E, loop([[86, 108, 3, E], [118, 108, 3, W]])),
     patrol('en_pit_dog', 'dog_handler', 'warsaw_pact', 'Bank Handler', 92, 114, 0, W, loop([[92, 114, 2, W], [124, 114, 2, E]]), {
       uncertainOffset: { x: 3, z: -2 },
@@ -796,32 +799,31 @@ export const MISSION_COFFER_PIT: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.3, points: [[48, 32], [136, 20]] },
     { kind: 'puddle', radius: 1.15, points: [[150, 104]] },
   ],
-}, {
+  architecture: bratskPieces(),
+  compoundOrigin: { x: 225, z: 124 },
+};
+
+offsetMission(cofferMission, 225, 124);
+
+export const MISSION_COFFER_PIT: MissionDefinition = buildRegion(cofferMission, {
   size: [590, 416], ground: 'grass', palette: forest,
-  exit: [22,379], drops: { C: [557,101] },
-  directions: 'The survey dish is on the far bank. Cross at the gantry or take the long path around the gravel fan. The service road runs south on the west side to the pickup.',
+  drops: { A: [48, 208], B: [80, 390], C: [540, 48] },
+  directions: 'The signals cabin is the centre of the cofferdam. The west party comes in from the outer west, the downstream party from the south, and the gantry party from the north-east. The survey dish stands on the dry plinth in the south-east. Extraction stays on the west service road, off the pit road.',
   land: [
-    ['dirt',2.6,[231,0],[482,0],[434,111],[324,143],[236,77]],
-    ['dirt',1.4,[0,150],[190,150],[266,232],[170,293],[0,266]],
-    ['concrete',0.7,[419,222],[573,222],[573,349],[490,358],[427,307]],
+    ['dirt', 1.1, [0, 300], [60, 308], [48, 360], [0, 368]],
   ],
-  bands: [
-    ['water',32,-1.7,[152,118],[177,145],[300,194],[343,245],[343,306],[300,373],[300,416]],
-    ['water',18,-1.6,[332,233],[271,238],[240,287],[244,340],[212,416]],
-    ['concrete',13,1.2,[228,130],[228,206]], ['wood',8,0.8,[312,279],[373,279]],
-    ['concrete',14,0.8,[182,382],[328,382]],
-  ],
+  bands: [],
   roads: [
-    ['dirt',8,[12,120],[22,220],[22,404]], ['dirt',9,[168,23],[227,31],[227,131],[386,131],[474,100],[575,100]],
-    ['dirt',7,[21,277],[157,277],[230,202]], ['dirt',6,[175,382],[357,382],[485,300],[571,300]],
-    ['rail',6,[424,11],[424,204],[491,260],[491,395]],
+    ['dirt', 5, [48, 208], [230, 208]],
+    ['dirt', 5, [80, 390], [110, 390], [110, 252], [540, 252], [540, 380], [556, 390]],
+    ['dirt', 5, [540, 48], [540, 84], [120, 84], [120, 208]],
   ],
   blocks: [
-    ['quarry',248,10,'Blasting Cut'], ['depot',334,49,'Gravel Bins'], ['station',457,14,'Gantry','rest'],
-    ['foundry',49,153,'Cement Plant'], ['camp',126,227,'Shingle Camp','supply'],
-    ['quarry',340,139,'Spoil Tip'], ['relay',481,143,'Survey Offices'],
-    ['depot',362,236,'East Stores'], ['camp',500,229,'Dish Watch'],
-    ['farm',36,305,'Woodcutters'], ['lodge',130,315,'Ferry Hut','quiet'],
-    ['relay',372,339,'Current Meter','supply'], ['freight',500,334,'Cable Drums'],
+    ['quarry', 140, 4, 'Blasting Cut'], ['depot', 250, 4, 'Gravel Bins'], ['station', 360, 4, 'Gantry', 'rest'],
+    ['foundry', 8, 80, 'Cement Plant'], ['camp', 8, 280, 'Shingle Camp', 'supply'],
+    ['quarry', 416, 100, 'Spoil Tip'], ['relay', 420, 176, 'Survey Offices'],
+    ['depot', 140, 260, 'East Stores'], ['camp', 240, 260, 'Dish Watch'],
+    ['farm', 340, 260, 'Woodcutters'], ['lodge', 440, 260, 'Ferry Hut', 'quiet'],
+    ['relay', 200, 340, 'Current Meter', 'supply'], ['freight', 310, 340, 'Cable Drums'],
   ],
 });

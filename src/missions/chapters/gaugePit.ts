@@ -1,6 +1,8 @@
 import { buildRegion, forest } from '../districts/landscape';
 import type { MissionDefinition, PropDef } from '../../sim/types';
 import { arcPoints, curvedWall, door, patrol, polyZone, seg, shell, thing } from '../levelKit';
+import { chopPieces } from '../chopPieces';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop } from '../propKit';
 
 const E = 0;
@@ -49,7 +51,7 @@ const PIT_POLY: Array<[number, number]> = [
   [70, 66],
 ];
 
-export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion({
+const gaugeMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_gauge_pit',
   index: 12,
@@ -99,7 +101,7 @@ export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion({
       description: 'Raised bank outside the west fence, above the European approach. The gate is south along the embankment.',
       pos: { x: 12, y: 0, z: 64 },
       floor: 0,
-      facing: E,
+      facing: 0.54,
       capacity: 2,
       affinity: ['green_beret', 'medic', 'recon', 'spy'],
     },
@@ -110,7 +112,7 @@ export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion({
       description: 'Behind the far gantry. The points are northwest, past the freight office.',
       pos: { x: 126, y: 0, z: 94 },
       floor: 0,
-      facing: N,
+      facing: 2.6,
       capacity: 2,
       affinity: ['engineer', 'sapper', 'green_beret', 'recon'],
     },
@@ -121,7 +123,7 @@ export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion({
       description: 'Service lane by the south footbridge. Cross west to the spur or follow the sidings east.',
       pos: { x: 108, y: 0, z: 112 },
       floor: 0,
-      facing: N,
+      facing: -0.56,
       capacity: 2,
       affinity: ['spy', 'recon', 'medic', 'green_beret'],
     },
@@ -641,33 +643,33 @@ export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.3, points: [[98, 68], [156, 62]] },
   ],
   art: { illustration: 'assets/art/mission_chop.webp', exposure: 1.04, moonlight: true },
-}, {
+  architecture: chopPieces(),
+  compoundOrigin: { x: 258, z: 168 },
+};
+
+offsetMission(gaugeMission, 258, 168);
+
+export const MISSION_GAUGE_PIT: MissionDefinition = buildRegion(gaugeMission, {
   size: [620, 402], ground: 'dirt', palette: forest,
-  address: ['East Switch Cabin', 'points_chop', 'ground'], drops: { B: [584,312], C: [318,380] },
-  directions: 'The points are at East Switch Cabin across the freight loop. Leave a team near the western winch. The central road crosses the drainage channel at the engine sheds.',
+  address: ['East Switch Cabin', 'points_chop', 'ground'],
+  drops: { A: [40, 40], B: [580, 40], C: [40, 370] },
+  directions: 'The film crate is the centre of the yard, on the western spur. The north-west bank, the north-east gantry, and the south-west lane all face it. The west gate stays the way out.',
   land: [
-    ['grass',1.5,[0,141],[107,143],[164,300],[115,402],[0,402]],
-    ['grass',1.6,[281,0],[620,0],[620,78],[418,106],[270,62]],
-    ['concrete',0.6,[234,198],[554,198],[595,308],[500,358],[338,332],[253,275]],
+    ['grass', 0.5, [450, 20], [490, 20], [490, 70], [450, 70]],
   ],
-  bands: [
-    ['water',15,-1,[307,0],[307,130],[331,192],[331,290],[282,402]],
-    ['concrete',10,0.8,[283,95],[334,95]], ['concrete',17,1.1,[313,222],[354,222]],
-    ['wood',8,0.7,[282,355],[324,355]], ['dirt',18,1.8,[94,144],[197,220],[255,352]],
-  ],
+  bands: [],
   roads: [
-    ['rail',6,[176,30],[267,30],[307,95],[536,95],[596,160],[596,281],[512,336],[364,336],[331,222],[205,222],[143,157],[143,121]],
-    ['rail',5,[176,58],[262,58],[310,96],[529,96],[571,162],[571,268],[504,304],[355,304]],
-    ['dirt',9,[176,106],[224,106],[276,156],[294,222],[566,222]],
-    ['dirt',6,[39,128],[138,234],[159,354],[340,354],[489,387]],
+    ['dirt', 6, [40, 40], [40, 256], [260, 256]],
+    ['dirt', 6, [40, 370], [40, 270], [270, 270]],
+    ['dirt', 6, [580, 40], [500, 40], [500, 160]],
   ],
   blocks: [
-    ['depot',189,125,'West Freight'], ['station',345,16,'Staff Platform'],
-    ['relay',477,13,'Line Relay'], ['foundry',343,120,'Engine Sheds'],
-    ['station',477,128,'East Switch Cabin'], ['freight',206,242,'Coal Wharf'],
-    ['depot',377,232,'Bonded Freight'], ['freight',472,232,'East Gantry','supply'],
-    ['quarry',40,227,'Ballast Pit'], ['camp',57,315,'Track Gang'],
-    ['depot',168,324,'Tie Stores'], ['farm',355,331,'Orchards','rest'],
-    ['lodge',506,329,'Signal Lodge','quiet'], ['relay',188,18,'Yard Telephone'],
+    ['depot', 56, 8, 'West Freight'], ['station', 156, 8, 'Staff Platform'],
+    ['relay', 256, 8, 'Line Relay'], ['foundry', 360, 8, 'Engine Sheds'],
+    ['station', 520, 88, 'East Switch Cabin'], ['freight', 56, 88, 'Coal Wharf'],
+    ['depot', 156, 88, 'Bonded Freight'], ['freight', 256, 88, 'East Gantry', 'supply'],
+    ['quarry', 360, 88, 'Ballast Pit'], ['camp', 56, 304, 'Track Gang'],
+    ['depot', 156, 304, 'Tie Stores'], ['farm', 260, 304, 'Orchards', 'rest'],
+    ['lodge', 370, 304, 'Signal Lodge', 'quiet'], ['relay', 480, 304, 'Yard Telephone'],
   ],
 });

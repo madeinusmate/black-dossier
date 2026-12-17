@@ -1,6 +1,8 @@
 import { buildRegion, park } from '../districts/landscape';
 import type { EnemyPlacementDef, MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing } from '../levelKit';
+import { bornholmerPieces } from '../bornholmerPieces';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop } from '../propKit';
 
 const F0 = 0;
@@ -13,6 +15,8 @@ const MAP_W = 168;
 const MAP_D = 120;
 const SEAL_X = 64;
 const BOOM_Z = 56;
+const DX = 266;
+const DZ = 164;
 // Nav only blocks a locked door within 3m of its centre, so the gap is that wide and no wider.
 const GAP_N = 53;
 const GAP_S = 59;
@@ -45,7 +49,7 @@ const PRESSED: Array<[string, string, number, number]> = [
   ['civ_uwe', 'Uwe Hartmann', 160, 61],
 ];
 
-export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
+const openingMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_the_opening',
   index: 13,
@@ -95,7 +99,7 @@ export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
       description: 'In the press on the east roadway. Mirage stands here. The crowd is already against the checkpoint.',
       pos: { x: 150, y: F0, z: 56 },
       floor: 0,
-      facing: W,
+      facing: 0.56,
       capacity: 2,
       affinity: ['spy', 'radio_operator', 'recon', 'medic'],
       allowedRoles: ['spy', 'recon', 'medic', 'radio_operator'],
@@ -107,7 +111,7 @@ export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
       description: 'South of the canal, by the coach yard. Take the bridge or go east to the dressmakers.',
       pos: { x: 98, y: F0, z: 94 },
       floor: 0,
-      facing: N,
+      facing: 2.71,
       capacity: 2,
       affinity: ['engineer', 'medic', 'radio_operator', 'recon'],
       allowedRoles: ['engineer', 'medic', 'radio_operator', 'recon'],
@@ -119,7 +123,7 @@ export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
       description: 'The unwatched north face of the control building. The blind-side door opens into the hall, and the office is beyond it.',
       pos: { x: 92, y: F0, z: 24 },
       floor: 0,
-      facing: S,
+      facing: 2.29,
       capacity: 2,
       affinity: ['green_beret', 'recon', 'medic', 'engineer'],
       allowedRoles: ['green_beret', 'recon', 'engineer', 'medic'],
@@ -179,8 +183,8 @@ export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
     },
   ],
   walls: [
-    seg('w_seal_n', SEAL_X, 0, SEAL_X, GAP_N, concrete),
-    seg('w_seal_s', SEAL_X, GAP_S, SEAL_X, 422, concrete),
+    seg('w_seal_n', SEAL_X, -DZ, SEAL_X, GAP_N, concrete),
+    seg('w_seal_s', SEAL_X, GAP_S, SEAL_X, 440 - DZ, concrete),
     seg('w_vent_n', SEAL_X, 28, 74, 28, concrete),
     seg('w_vent_s', SEAL_X, 34, 74, 34, concrete),
     seg('w_vent_e1', 74, 28, 74, 29.7, concrete),
@@ -405,33 +409,32 @@ export const MISSION_THE_OPENING: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.3, points: [[70, 56], [122, 58]] },
   ],
   art: { illustration: 'assets/art/mission_bornholmer.webp', exposure: 1.02, moonlight: true },
-}, {
-  size: [574, 422], ground: 'cobble', palette: park,
-  address: ['Kastanien Dressmakers', 'person_opening', 'upper'], drops: { B: [303,370] },
-  directions: 'One team can collect the passenger upstairs at the dressmakers while another retrieves the file. The northern tram line leads back to passport control. Everyone crosses at the original barrier.',
+  architecture: bornholmerPieces(),
+  compoundOrigin: { x: DX, z: DZ },
+};
+
+offsetMission(openingMission, DX, DZ);
+
+export const MISSION_THE_OPENING: MissionDefinition = buildRegion(openingMission, {
+  size: [660, 440], ground: 'cobble', palette: park,
+  address: ['Kastanien Dressmakers', 'person_opening', 'upper'],
+  drops: { A: [40, 40], B: [640, 78] },
+  directions: 'The barrier is the centre of the bridge. One team comes from the west bank, one from the north-east roadway, and the office team is already on the blind side. The passenger is upstairs at the dressmakers. Nobody crosses until the barrier is up.',
   land: [
-    ['grass',1.1,[0,120],[64,120],[64,422],[0,422]],
-    ['grass',1.9,[159,183],[371,182],[408,290],[212,337],[146,272]],
-    ['concrete',0.5,[414,221],[574,170],[574,422],[361,422]],
+    ['grass', 0.4, [100, 300], [200, 300], [200, 380], [100, 380]],
   ],
-  bands: [
-    ['water',17,-1.1,[180,422],[180,304],[239,250],[406,250],[574,216]],
-    ['concrete',14,0.94,[152,355],[201,355]], ['wood',8,0.78,[288,219],[288,278]],
-    ['concrete',13,1.1,[460,205],[460,260]], ['grass',14,0.14,[73,125],[73,422]],
-  ],
+  bands: [],
   roads: [
-    ['rail',6,[168,57],[312,57],[400,98],[570,98]],
-    ['asphalt',11,[168,73],[304,73],[393,112],[574,112]],
-    ['asphalt',9,[112,121],[112,354],[305,354],[463,295],[463,112]],
-    ['cobble',6,[288,81],[288,354]], ['cobble',7,[384,110],[384,210],[460,210],[558,314]],
+    ['asphalt', 6, [40, 40], [40, 220], [270, 220]],
+    ['asphalt', 6, [640, 78], [640, 360], [560, 360]],
   ],
   blocks: [
-    ['market',185,87,'Tram Loop'], ['terrace',314,7,'School Street'],
-    ['tenement',434,16,'Courtyard Flats'], ['arcade',473,135,'Bread Shops'],
-    ['civic',376,129,'Post Office'], ['lodge',157,171,'Allotment Hall'],
-    ['terrace',290,165,'Linden Walk'], ['market',88,258,'Flea Market','rest'],
-    ['arcade',221,285,'Laundry Lane'], ['civic',321,271,'Pool Hall'],
-    ['tenement',482,304,'Kastanien Dressmakers'], ['terrace',373,350,'Garden Court'],
-    ['station',192,354,'Coach Yard'], ['tenement',86,351,'Railway Flats','quiet'],
+    ['market', 360, 0, 'Tram Loop'], ['terrace', 360, 88, 'School Street'],
+    ['tenement', 448, 0, 'Courtyard Flats'], ['arcade', 448, 88, 'Bread Shops'],
+    ['civic', 448, 176, 'Post Office'], ['lodge', 448, 264, 'Allotment Hall'],
+    ['terrace', 448, 352, 'Linden Walk'], ['market', 536, 0, 'Flea Market', 'rest'],
+    ['arcade', 536, 88, 'Laundry Lane'], ['civic', 536, 176, 'Pool Hall'],
+    ['tenement', 536, 372, 'Kastanien Dressmakers'], ['terrace', 360, 292, 'Garden Court'],
+    ['station', 360, 372, 'Coach Yard'], ['tenement', 536, 264, 'Railway Flats', 'quiet'],
   ],
 });

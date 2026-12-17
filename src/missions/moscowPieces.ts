@@ -1,0 +1,67 @@
+import type { ArchitecturePlacement } from '../sim/types';
+
+const piece = (
+  id: string,
+  x: number,
+  z: number,
+  collisionRadius: number,
+  vision: ArchitecturePlacement['vision'],
+): ArchitecturePlacement => ({
+  id,
+  elementId: id,
+  x,
+  z,
+  rotation: 0,
+  floor: 0,
+  collisionRadius,
+  vision,
+  visionRadius: vision === 'none' ? 0 : Math.min(collisionRadius, 2.6),
+});
+
+/**
+ * Moscow catalog in compound-local metres. The parade avenue, the office
+ * corridor and the freight door stay clear.
+ */
+export const moscowPieces = (): ArchitecturePlacement[] => [
+piece('p83-granite-avenue', -112, -11, 3.2, 'full'),
+  piece('p82-trolley-wires', -86.6, -13, 3.2, 'full'),
+  piece('p78-stalinist-portico', -64.2, -14.5, 3.2, 'full'),
+  piece('p493-washed-avenue', -45.6, -16.5, 3.2, 'full'),
+  piece('p80-metro-pavilion', -30, -15.4, 3.2, 'full'),
+  piece('p79-panel-wing', -117.7, 6.1, 3.2, 'full'),
+  piece('p488-trolleybus', -101.7, 5, 3.2, 'full'),
+  piece('p81-bleachers', -84, 5.1, 3.2, 'full'),
+  piece('p491-tv-aerials', -69.8, 5.3, 1.1, 'low'),
+  piece('p470-side-court', -58.9, 5.3, 1.1, 'low'),
+  piece('p489-broken-slab', -48.4, 5.4, 3.2, 'full'),
+  piece('p487-trolley-frog', -38.3, 5.3, 1.1, 'low'),
+  piece('p495-one-lit-window', -26.7, 3.6, 1.1, 'low'),
+  piece('p486-banner-board', -117.2, 14.1, 1.1, 'low'),
+  piece('p467-volga', -104, 14.5, 1.1, 'low'),
+  piece('p485-carnation-trough', -92.3, 14.4, 1.1, 'low'),
+  piece('p490-steam-manhole', -82.5, 15.3, 1.1, 'low'),
+  piece('p494-hydrant-and-hose', -75.1, 15.5, 1.1, 'low'),
+  piece('p478-escalator-slot', -68.5, 15.8, 1.1, 'low'),
+  piece('p466-confetti', -61.5, 14.9, 1.1, 'low'),
+  piece('p469-bread-truck', -52.8, 14.2, 1.1, 'low'),
+  piece('p464-bleacher-numbers', -43.5, 14.4, 1.1, 'low'),
+  piece('p468-pobeda', -34.4, 14.3, 1.1, 'low'),
+  piece('p474-court-slide', -25.4, 14.4, 1.1, 'low'),
+  piece('p483-reviewing-stand', -120.7, 22.8, 1.1, 'low'),
+  piece('p475-court-line', -112.1, 22.3, 1.1, 'low'),
+  piece('p492-pigeon-spikes', -102.9, 22.3, 1.1, 'low'),
+  piece('p465-crowd-rail', -93.2, 22.1, 1.1, 'low'),
+  piece('p480-parade-kerb', -83, 22.1, 1.1, 'low'),
+  piece('p462-roof-flag', -73.9, 22.4, 1.1, 'low'),
+  piece('p473-radiator-pipe', -67.3, 23.5, 1.1, 'low'),
+  piece('p479-bronze-rail', -61, 22.4, 1.1, 'low'),
+  piece('p481-baton-stand', -53.8, 22.5, 1.1, 'low'),
+  piece('p471-panel-canopy', -47.2, 22.5, 1.1, 'low'),
+  piece('p476-coal-box', -41, 22.5, 1.1, 'low'),
+  piece('p461-portrait-frame', -34.6, 22.1, 1.1, 'low'),
+  piece('p482-militia-booth', -29, 22.1, 1.1, 'low'),
+  piece('p463-horn-cluster', -24.2, 21.8, 1.1, 'low'),
+  piece('p477-metro-m', -122.6, 28.8, 1.1, 'low'),
+  piece('p484-microphone-cluster', -118, 28.6, 0, 'none'),
+  piece('p472-panel-joint', -112.9, 28.5, 0, 'none'),
+];

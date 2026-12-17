@@ -1,6 +1,8 @@
 import { buildRegion, park } from '../districts/landscape';
 import type { MissionDefinition } from '../../sim/types';
 import { door, patrol, seg, shell, thing } from '../levelKit';
+import { moscowPieces } from '../moscowPieces';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop } from '../propKit';
 
 const F0 = 0;
@@ -33,7 +35,7 @@ const watcher = (id: string, name: string, x: number, z: number) =>
 
 const CARRIED = 'The confirmation has been carried to the reviewing stand.';
 
-export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion({
+const dieselMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_diesel_hall',
   index: 9,
@@ -86,7 +88,7 @@ export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion({
       description: 'South of River Houses. Cross the stone bridge and follow the lane north to the hall.',
       pos: { x: 14, y: F0, z: 74 },
       floor: 0,
-      facing: N,
+      facing: 0.51,
       capacity: 3,
       affinity: ['spy', 'green_beret', 'medic'],
     },
@@ -97,7 +99,7 @@ export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion({
       description: 'Off the avenue at the east end. Step onto the street while a column is passing. That is the fast path, and the noise dies with the column.',
       pos: { x: 154, y: F0, z: 74 },
       floor: 0,
-      facing: N,
+      facing: 2.62,
       capacity: 2,
       affinity: ['recon', 'radio_operator'],
     },
@@ -108,7 +110,7 @@ export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion({
       description: 'Beside Transfer Hall. Follow the freight road west to the stone bridge.',
       pos: { x: 50, y: F0, z: 114 },
       floor: 0,
-      facing: E,
+      facing: -0.56,
       capacity: 2,
       affinity: ['engineer'],
     },
@@ -469,32 +471,33 @@ export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion({
     { kind: 'stain', radius: 1.5, points: [[96, 108], [88, 32]] },
   ],
   art: { illustration: 'assets/art/mission_moscow.webp', exposure: 1.12, moonlight: false },
-}, {
+  architecture: moscowPieces(),
+  compoundOrigin: { x: 248, z: 126 },
+};
+
+offsetMission(dieselMission, 248, 126);
+
+export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion(dieselMission, {
   size: [588, 400], ground: 'concrete', palette: park,
-  drops: { A: [24,338], B: [542,56], C: [260,372] }, exit: [556,360],
-  directions: 'The three approaches meet at the parade hall in the northwest. Leave the hall by the freight vestibule and follow the sidings southeast to the end of the line.',
+  drops: { A: [24, 48], B: [560, 48], C: [24, 370] }, exit: [540, 360],
+  directions: 'The signals office is the centre of the city. The west lane comes in from the north-west, the east lane from the north-east, and the freight party from the south-west. Leave by the freight door, then the sidings run out to the south-east.',
   land: [
-    ['grass',1.3,[181,5],[428,0],[379,156],[221,189]],
-    ['cobble',0.36,[10,234],[137,174],[322,206],[363,270],[155,375],[0,400]],
+    ['grass', 0.35, [450, 340], [520, 336], [524, 392], [446, 392]],
   ],
-  bands: [
-    ['water',18,-1,[0,237],[122,237],[260,172],[412,172],[452,134],[588,134]],
-    ['concrete',14,1,[123,208],[123,262]], ['concrete',10,1,[287,146],[287,196]],
-    ['wood',7,0.75,[519,112],[519,162]],
-  ],
+  bands: [],
   roads: [
-    ['asphalt',14,[168,29],[327,29],[444,55],[581,55]],
-    ['rail',6,[35,120],[121,174],[155,174],[290,242],[454,242],[556,336]],
-    ['asphalt',9,[124,121],[124,288],[22,338]], ['cobble',7,[288,32],[288,190],[260,372]],
-    ['asphalt',9,[120,313],[369,313],[521,360],[577,360]],
+    ['asphalt', 5, [24, 48], [24, 80], [240, 80], [240, 155], [300, 160]],
+    ['asphalt', 5, [560, 48], [540, 48], [540, 360]],
+    ['asphalt', 5, [410, 162], [540, 162]],
+    ['cobble', 5, [24, 370], [108, 370], [108, 250], [300, 250]],
   ],
   blocks: [
-    ['tenement',181,27,'Printers Court'], ['civic',318,75,'Pioneer Hall'], ['arcade',441,50,'Book Arcade','rest'],
-    ['terrace',13,153,'River Houses'], ['station',184,97,'Tram Depot'], ['depot',492,162,'East Barracks'],
-    ['civic',35,248,'Cinema','quiet'], ['market',153,249,'Flower Square'],
-    ['foundry',306,184,'Engine Shop'], ['freight',402,184,'Parcel Office','lookout'],
-    ['tenement',323,252,'Canal Court'], ['depot',423,254,'Paint Stores'],
-    ['station',120,330,'Transfer Hall','supply'], ['freight',320,330,'Freight Yard'],
-    ['foundry',435,324,'Repair Shed'],
+    ['tenement', 130, 0, 'Printers Court'], ['civic', 240, 0, 'Pioneer Hall'], ['arcade', 360, 0, 'Book Arcade', 'rest'],
+    ['terrace', 8, 96, 'River Houses'], ['station', 8, 176, 'Tram Depot'], ['depot', 8, 256, 'East Barracks'],
+    ['civic', 430, 88, 'Cinema', 'quiet'], ['market', 430, 168, 'Flower Square'],
+    ['foundry', 430, 248, 'Engine Shop'], ['freight', 120, 256, 'Parcel Office', 'lookout'],
+    ['tenement', 220, 256, 'Canal Court'], ['depot', 330, 256, 'Paint Stores'],
+    ['station', 130, 332, 'Transfer Hall', 'supply'], ['freight', 230, 332, 'Freight Yard'],
+    ['foundry', 340, 332, 'Repair Shed'],
   ],
 });

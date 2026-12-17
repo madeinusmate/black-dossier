@@ -1,6 +1,8 @@
 import { buildRegion, tropical } from '../districts/landscape';
 import type { MissionDefinition, WallSegment } from '../../sim/types';
 import { door, patrol, polyZone, seg, shell, thing, type Way } from '../levelKit';
+import { cubaPieces } from '../cubaPieces';
+import { offsetMission } from '../offsetMission';
 import { poleLine, prop, scatter } from '../propKit';
 
 const F0 = 0;
@@ -70,7 +72,7 @@ const caneRow = (id: string, z: number, x0: number, x1: number, gaps: number[]) 
   return walls;
 };
 
-export const MISSION_CANE_REEL: MissionDefinition = buildRegion({
+const caneMission: MissionDefinition = {
   schemaVersion: 1,
   id: 'm_cane_reel',
   index: 10,
@@ -119,7 +121,7 @@ export const MISSION_CANE_REEL: MissionDefinition = buildRegion({
       description: 'South of the mill on the west verge. The cart track runs north to the cane rows.',
       pos: { x: 14, y: F0, z: 43 },
       floor: 0,
-      facing: E,
+      facing: -0.85,
       capacity: 3,
       affinity: ['recon', 'sapper', 'green_beret', 'medic'],
     },
@@ -130,7 +132,7 @@ export const MISSION_CANE_REEL: MissionDefinition = buildRegion({
       description: 'Palms east of the weigh house. The rail causeway crosses the river to the north.',
       pos: { x: 120, y: F0, z: 12 },
       floor: 0,
-      facing: S,
+      facing: -2.53,
       capacity: 2,
       affinity: ['spy', 'medic', 'green_beret'],
     },
@@ -141,7 +143,7 @@ export const MISSION_CANE_REEL: MissionDefinition = buildRegion({
       description: 'South mouth of the sunken east ditch. The generator is north along the ditch. The pad is west of the ditch and the ditch never enters it.',
       pos: { x: 158, y: F0, z: 108 },
       floor: 0,
-      facing: N,
+      facing: -2.41,
       capacity: 2,
       affinity: ['engineer', 'sapper', 'recon'],
     },
@@ -414,34 +416,33 @@ export const MISSION_CANE_REEL: MissionDefinition = buildRegion({
     { kind: 'puddle', radius: 1.4, points: [[158, 70], [158, 96]] },
     { kind: 'stain', radius: 1.2, points: [[86, 48], [98, 54], [108, 60]] },
   ],
-}, {
+  architecture: cubaPieces(),
+  compoundOrigin: { x: 192, z: 151 },
+};
+
+offsetMission(caneMission, 192, 151);
+CANE_REEL_PAD.x += 192;
+CANE_REEL_PAD.z += 151;
+
+export const MISSION_CANE_REEL: MissionDefinition = buildRegion(caneMission, {
   size: [580, 410], ground: 'grass', palette: tropical,
-  exit: [542,23], drops: { A: [22,369], B: [360,354] },
-  directions: 'Follow the rail cut north from the mill to the cane rows. After exposing the reel, take the river road to the north bridge or follow the rail causeway east to the palms.',
+  exit: [40, 40], drops: { A: [120, 400], B: [540, 380] },
+  directions: 'The missile pad is the centre of the cane. The cart track comes up from the south, the palms come in from the south-east, and the ditch mouth stays on the east edge of the clearing. Leave by the north-west tree line.',
   land: [
-    ['dirt',1.2,[0,138],[136,130],[185,193],[138,312],[16,385],[0,357]],
-    ['grass',2.2,[211,0],[383,0],[412,168],[345,229],[252,182]],
-    ['grass',1.6,[438,88],[580,76],[580,384],[450,353],[425,240]],
+    ['grass', 0.4, [370, 20], [440, 20], [440, 60], [370, 60]],
   ],
-  bands: [
-    ['water',17,-1,[421,0],[421,123],[404,219],[424,299],[424,410]],
-    ['wood',9,0.72,[392,78],[446,78]], ['concrete',15,0.75,[384,284],[446,284]],
-    ['dirt',13,0.12,[158,120],[158,207],[198,312],[201,410]],
-    ['dirt',12,0.15,[210,222],[322,222],[405,199]],
-  ],
+  bands: [],
   roads: [
-    ['rail',5,[62,124],[62,210],[98,284],[433,284],[562,210]],
-    ['dirt',7,[169,10],[259,10],[306,78],[450,78],[542,23]],
-    ['dirt',6,[22,369],[38,239],[38,123]], ['dirt',6,[474,398],[474,271],[524,193],[542,23]],
-    ['dirt',5,[115,324],[212,338],[360,354],[392,284]],
+    ['dirt', 5, [40, 40], [40, 84], [560, 84], [560, 380]],
+    ['dirt', 5, [120, 400], [110, 400], [110, 160], [180, 155]],
   ],
   blocks: [
-    ['farm',184,30,'Palm Nursery'], ['camp',300,6,'West Clearing'],
-    ['lodge',449,92,'River House','supply'], ['farm',205,126,'Cane Cutters'],
-    ['relay',309,123,'Radio Farm'], ['quarry',448,181,'Limestone Cut'],
-    ['freight',68,142,'Sugar Mill'], ['farm',48,214,'Cane Rows'],
-    ['depot',212,213,'Molasses Stores'], ['camp',310,212,'Field Camp'],
-    ['farm',58,336,'South Plantation','rest'], ['station',243,334,'Weigh House','rest'],
-    ['lodge',488,322,'Hillside Villa'], ['relay',435,6,'Hilltop Post','quiet'],
+    ['farm', 140, 0, 'Palm Nursery'], ['camp', 250, 0, 'West Clearing'],
+    ['lodge', 458, 96, 'River House', 'supply'], ['farm', 8, 100, 'Cane Cutters'],
+    ['relay', 368, 104, 'Radio Farm'], ['quarry', 458, 180, 'Limestone Cut'],
+    ['freight', 8, 180, 'Sugar Mill'], ['farm', 8, 260, 'Cane Rows'],
+    ['depot', 130, 290, 'Molasses Stores'], ['camp', 230, 290, 'Field Camp'],
+    ['farm', 340, 290, 'South Plantation', 'rest'], ['station', 8, 340, 'Weigh House', 'rest'],
+    ['lodge', 450, 290, 'Hillside Villa'], ['relay', 460, 0, 'Hilltop Post', 'quiet'],
   ],
 });

@@ -285,7 +285,7 @@ describe('Navigation & Multi-Floor Acceptance Criteria (PRD 18.6)', () => {
     const hongKong = order(MISSION_2_HONG_KONG, { x: 321, z: 218 }, { x: 321, z: 230.6 });
     expect(hongKong.metres, `hk ended ${hongKong.end.x},${hongKong.end.z}`).toBeLessThan(40);
 
-    const arctic = order(MISSION_3_ARCTIC, { x: 50, z: 80 }, { x: 50, z: 105 });
+    const arctic = order(MISSION_3_ARCTIC, { x: 258, z: 223 }, { x: 258, z: 248 });
     expect(arctic.metres, `arctic ended ${arctic.end.x},${arctic.end.z} (${arctic.feedback})`).toBeLessThan(45);
   });
 
