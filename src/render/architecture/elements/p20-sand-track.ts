@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureElement } from '../types';
-import { fbm, type MaterialLibrary } from '../../materials';
+import { fbm } from '../../materials';
 
 const W = 24;
 const D = 18;

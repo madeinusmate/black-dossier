@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureElement } from '../types';
-import { fbm, hashNoise, type MaterialLibrary } from '../../materials';
+import { fbm, hashNoise } from '../../materials';
 
 const W = 24;
 const D = 10;
