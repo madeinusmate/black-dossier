@@ -1301,8 +1301,11 @@ const bakeUnifiedWaterMap = (lib: MaterialLibrary, mission: MissionDefinition): 
     for (let c = 0; c < W; c++) {
       const i = r * W + c;
       const sd = field.shoreDist[i]!;
-      const shoreMeters = Math.max(0, -sd);
-      const depthMeters = Math.max(0, -field.height[i]!);
+      // Depth comes from terrain height, so a dry ditch below y=0 must not
+      // enter the water map. Only authored water (and piers over it) belong here.
+      const wet = field.waterMask[i] === 1;
+      const shoreMeters = wet ? Math.max(0, -sd) : 0;
+      const depthMeters = wet ? Math.max(0, -field.height[i]!) : 0;
       const o = i * 4;
       data[o] = Math.round(Math.min(1, shoreMeters / SHORE_MAX) * 255);
       data[o + 1] = Math.round(Math.min(1, depthMeters / 2.6) * 255);
@@ -1350,10 +1353,11 @@ const createOpticalWaterMaterial = (
   worldW: number,
   worldD: number,
   lagoon: boolean,
+  canal: boolean,
 ): THREE.ShaderMaterial => {
 
   const mat = new THREE.ShaderMaterial({
-    defines: lagoon ? { VENICE: 1 } : {},
+    defines: lagoon ? { VENICE: 1 } : canal ? { CANAL: 1 } : {},
     transparent: true,
     depthWrite: false,
     uniforms: {
@@ -1415,11 +1419,16 @@ const createOpticalWaterMaterial = (
         vec2 grad = vec2(0.0);
         crest = 0.0;
 
-        // Band 1: broad harbour swell
+        // Band 1: broad harbour swell. Inland canals keep a shorter, lower wave.
         vec2 d1 = normalize(vec2(0.82, 0.57));
         float k1 = 0.55;
         float ph1 = k1 * dot(d1, p) - 1.15 * t;
         float a1 = 0.28 * (1.0 - smoothstep(0.15, 1.4, footprint * k1));
+        #ifdef CANAL
+          k1 = 1.35;
+          a1 = 0.07 * (1.0 - smoothstep(0.15, 1.4, footprint * k1));
+          ph1 = k1 * dot(d1, p) - 0.85 * t;
+        #endif
         grad += d1 * (k1 * a1 * cos(ph1));
         crest += max(0.0, sin(ph1)) * 0.35;
 
@@ -1428,6 +1437,9 @@ const createOpticalWaterMaterial = (
         float k2 = 1.05;
         float ph2 = k2 * dot(d2, p) - 1.65 * t;
         float a2 = 0.09 * (1.0 - smoothstep(0.12, 1.1, footprint * k2));
+        #ifdef CANAL
+          a2 = 0.035 * (1.0 - smoothstep(0.12, 1.1, footprint * k2));
+        #endif
         grad += d2 * (k2 * a2 * cos(ph2));
         crest += max(0.0, sin(ph2)) * 0.3;
 
@@ -1459,6 +1471,8 @@ const createOpticalWaterMaterial = (
 
         // Leave timber piers clean above the water
         if (pierCover > 0.55) discard;
+        // Dry ground can sit below the water plane in ditches and pits.
+        if (depth < 0.02 && shoreDist < 0.04) discard;
 
         float footprint = length(fwidth(vWorld));
         vec3 N;
@@ -1494,6 +1508,9 @@ const createOpticalWaterMaterial = (
         float ripple = noise(wind * vec2(0.86, 3.6) + vec2(0.1, -0.48) * uTime);
         float fleck = noise(wind * vec2(2.4, 8.3) + vec2(-0.14, 0.56) * uTime);
         float chop = (ripple - 0.5) * detail + (fleck - 0.5) * fine * 0.6;
+        #ifdef CANAL
+          chop *= 0.42;
+        #endif
         float slope = clamp((1.0 - NoV) + 0.45 * chop, 0.0, 1.0);
         col = mix(col, uDeep, 0.15 + 0.24 * swell);
         col *= 0.85 + 0.19 * swell + 0.34 * chop;
@@ -1535,6 +1552,9 @@ const createOpticalWaterMaterial = (
 
         // Soft shoreline alpha feather so water meets curved stone/sand cleanly with zero jaggy step
         float alpha = mix(0.76, 0.96, smoothstep(0.0, 1.4, depth + shoreDist * 0.5));
+        #ifdef CANAL
+          alpha = mix(0.9, 0.98, smoothstep(0.0, 1.2, depth + shoreDist * 0.45));
+        #endif
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -2523,6 +2543,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     const harbour = m.weather === 'harbour_mist';
     const lagoon = m.weather === 'lagoon_night';
     const desert = m.weather === 'desert_night';
+    const canal = !harbour && !lagoon && !desert && !snowy;
     const worldW = m.mapWidth + WORLD_MARGIN * 2;
     const worldD = m.mapDepth + WORLD_MARGIN * 2;
     const waterMap = bakeUnifiedWaterMap(lib, m);
@@ -2537,9 +2558,9 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
             : new THREE.Vector3(-0.85, 0.62, 0.3);
     const waterMat = createOpticalWaterMaterial(
       lib,
-      lagoon ? '#0b3840' : desert ? '#1a120c' : harbour ? '#061c26' : snowy ? '#0a1826' : '#0e191e',
-      lagoon ? '#338e88' : desert ? '#5a3e22' : harbour ? '#1b6d66' : snowy ? '#22465e' : '#24423b',
-      lagoon ? '#aedadd' : desert ? '#e4c49a' : harbour ? '#c6dedc' : snowy ? '#a6c2de' : '#748aa6',
+      lagoon ? '#0b3840' : desert ? '#1a120c' : harbour ? '#061c26' : snowy ? '#0a1826' : canal ? '#0d2428' : '#0e191e',
+      lagoon ? '#338e88' : desert ? '#5a3e22' : harbour ? '#1b6d66' : snowy ? '#22465e' : canal ? '#245850' : '#24423b',
+      lagoon ? '#aedadd' : desert ? '#e4c49a' : harbour ? '#c6dedc' : snowy ? '#a6c2de' : canal ? '#8aa3b0' : '#748aa6',
       sunVec,
       waterMap,
       -WORLD_MARGIN,
@@ -2547,6 +2568,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       worldW,
       worldD,
       lagoon,
+      canal,
     );
     waterMaterial = waterMat;
     const wGeo = new THREE.PlaneGeometry(worldW, worldD, 1, 1);

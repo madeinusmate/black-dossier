@@ -488,9 +488,10 @@ export const MISSION_1_BERLIN: MissionDefinition = buildRegion(berlinMission, {
     ['dirt', 0.2, [500,140],[560,140],[560,300],[500,290]],
   ],
   bands: [
-    ['water', 14, -1.4, [388,40],[388,380]],
-    ['concrete', 16, 0.9, [368,230],[422,230]],
-    ['cobble', 8, 0.45, [16,360],[16,416],[100,416],[90,350]],
+    ['concrete', 19, 0.4, [388, 0], [388, 416]],
+    ['water', 14, -1.4, [388, 0], [388, 416]],
+    ['concrete', 16, 0.9, [368, 230], [422, 230]],
+    ['cobble', 8, 0.45, [16, 360], [16, 416], [100, 416], [90, 350]],
   ],
   roads: [
     ['asphalt', 10, [248,36],[248,176]],
@@ -512,7 +513,7 @@ export const MISSION_1_BERLIN: MissionDefinition = buildRegion(berlinMission, {
     ['civic',410,160,'East Telegraph Office'],
     ['market',410,260,'Sunday Market'],
     ['freight',200,340,'Rolling Mill'],
-    ['camp',310,340,'Night Repair Crew'],
+    ['camp', 290, 340, 'Night Repair Crew'],
     ['depot',430,340,'Boxcar Siding','supply'],
   ],
 });

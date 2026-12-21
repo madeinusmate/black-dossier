@@ -173,6 +173,11 @@ const sampleExtendedSurface = (
       ? { surface: 'water', elevation: -1.4, isPier: false, isBuilding: false }
       : { surface: 'cobble', elevation: 0.44, isPier: false, isBuilding: false };
   }
+  // A canal ribbon is clipped to the map, and a polygon excludes its far edge.
+  // Carry the Lichtenberg canal across that last row so the south seam stays wet.
+  if (mission.id === 'm1_berlin_1952' && Math.abs(x - 388) <= 7 && (z <= 0.6 || z >= mission.mapDepth - 0.6)) {
+    return { surface: 'water', elevation: -1.4, isPier: false, isBuilding: false };
+  }
   const inside = x >= 0 && z >= 0 && x <= mission.mapWidth && z <= mission.mapDepth;
   if (inside) {
     resolveGroundAt(zones, grid, x, z, true);

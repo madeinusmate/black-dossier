@@ -123,7 +123,7 @@ const surfaceSlot = (surface: SurfaceType, isBuilding: boolean, isConcreteBlock:
       return isBuilding && isConcreteBlock ? 'planks' : 'stone';
     case 'water':
     case 'wade':
-      return 'dirt';
+      return 'stone';
     default:
       return 'stone';
   }
