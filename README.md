@@ -6,7 +6,7 @@
 
 <p align="center">
   A real-time tactical stealth game in the browser.<br>
-  Cold War. Three handcrafted missions. Ten specialists. No account, no install.
+  Cold War. Thirteen handcrafted missions. Ten specialists. No account, no install.
 </p>
 
 <p align="center">
@@ -56,13 +56,31 @@ Sound starts on the first click or keypress. Headphones help locate footsteps re
 
 ## The campaign
 
-Missions are played in order. The places are real. The operations, syndicates, and named people are fiction, and the game says so in each briefing.
+All thirteen operations are open from the start. Finished files stay available for replay. The places and dates are real. The operations, syndicates, and named people are fiction, and the game says so in each briefing.
 
-| Mission | Year | Where | The job |
-| --- | --- | --- | --- |
-| **Operation Iron Veil** | 1952 | Lichtenberg sector, East Berlin | Free Agent Kestrel from the Stasi compound and take the cipher ledger. |
-| **Operation Jade Harbour** | 1956 | Victoria Harbour, Kowloon | Lift the cipher crate from the godown, silence the bunker radio, and blow the relay and the roof dish. The marine crosses the harbour in a diving kit, or ferries the squad in an inflatable. |
-| **Operation White Signal** | 1959 | Severny Polar Station, Barents Fjord | Cut the telemetry, bring down the radome and the signals dish, and walk the survivors off the pine ridge. |
+The campaign is five chapters, from the open city of the early 1950s through the night the Berlin Wall opened.
+
+| # | Mission | Year | Where | The job |
+| --- | --- | --- | --- | --- |
+| 1 | **Operation Iron Veil** | 1952 | Lichtenberg sector, East Berlin | Free Agent Kestrel from the Stasi compound and take the cipher ledger. |
+| 2 | **Operation Chalk Line** | 1953 | Conference tents, Panmunjom | Take the swapped folio off the recess table and get back south of the chalk before dawn. A shot ends the night. |
+| 3 | **Operation Sector Coin** | 1955 | Schwedenplatz, Soviet sector, Vienna | Take the liaison minute-book from the registry and extract through the north tram gap before the booth locks at dawn. |
+| 4 | **Operation Jade Harbour** | 1956 | Victoria Harbour, Kowloon | Lift the cipher crate from the godown, silence the bunker radio, and blow the relay and the roof dish. The marine crosses the harbour in a diving kit, or ferries the squad in an inflatable. |
+| 5 | **Operation Jack Iron** | 1956 | IPC pumping station, Syrian desert | Take the throughput books and limpet the station tanker. Leave the pump halls standing. |
+| 6 | **Operation Lime Roof** | 1957 | Casbah roofs, Algiers | Free the courier, take the notebook from the bindery, and extract by the south market stair. |
+| 7 | **Operation Coffer Pit** | 1959 | Downstream apron, Bratsk cofferdam | Silence the signals cabin, take the survey tapes, mine the dish, and leave on the west service road. |
+| 8 | **Operation White Signal** | 1959 | Severny Polar Station, Barents Fjord | Cut the telemetry, bring down the radome and the signals dish, and walk the survivors off the pine ridge. |
+| 9 | **Operation Diesel Hall** | 1960 | Signals office off the May Day route, Moscow | Take the confirmation that a U-2 is down and leave before a clerk carries it to the reviewing stand. |
+| 10 | **Operation Cane Reel** | 1962 | Missile site in the cane, Sagua la Grande | Kill the radar generator, expose the film reel from the cane blind, and extract through the north tree line. A shot or a blast on a missile ends the night. |
+| 11 | **Operation Tide Step** | 1966 | Ground-floor study, Dorsoduro, Venice | Carry the case upstairs before the flood peak, then extract from the landing after the water falls. |
+| 12 | **Operation Gauge Pit** | 1968 | Gauge-change yard, Chop | Throw the points, winch the archive wagon onto the western spur, take the film crate, and leave by the west gate before dawn. |
+| 13 | **Operation The Opening** | 1989 | Bornholmer Straße checkpoint, Berlin | Take the opening file, bring the passenger out, and cross the Bösebrücke in the crowd after the barrier goes up. |
+
+Each site has its own architecture: Lichtenberg brick, Panmunjom canvas, Vienna civic stone, Kowloon tong lau, the Syrian pump halls, Algiers lime terraces, the Bratsk cofferdam, the polar station, Moscow office frontage, Cuban cane, Venice squares, the Chop yard, and the Bösebrücke. [Compare all fourteen game views](docs/screenshots/campaign-environments.jpg). Historical references and modeling decisions are in [docs/campaign-environments.md](docs/campaign-environments.md).
+
+<p align="center">
+  <img src="docs/screenshots/campaign-environments.jpg" alt="Fourteen in-game views of the campaign environments, from East Berlin in 1952 to Bornholmer Straße in 1989">
+</p>
 
 ## The ten specialists
 
@@ -83,7 +101,7 @@ Deploy any six. Nobody levels up. The role is the character.
 
 ## Controls
 
-The camera is a fixed isometric view. It does not rotate. Scroll the wheel to pull back until the whole mission fits.
+The camera is an isometric view with four quarter turns. `[` turns the map counter-clockwise and `]` turns it clockwise, or use the turn buttons on the top bar. Scroll the wheel to pull back until the whole mission fits.
 
 | | |
 | --- | --- |
@@ -91,12 +109,13 @@ The camera is a fixed isometric view. It does not rotate. Scroll the wheel to pu
 | Slots | `1`–`6` select a portrait. `Ctrl+1`–`6` saves a group. `Alt+1`–`6` recalls it. `Tab` cycles. |
 | Move | Click ground to walk. Double-click to run. |
 | Crawl | `C` or `Space`. Prone is quiet, hides in the far vision band, and uses low cover. |
-| Camera | `WASD`, arrows, middle-mouse drag, or the screen edge. Click the notebook map to jump. |
+| Camera | `WASD`, arrows, middle-mouse drag, or the screen edge. Click the notebook map to jump. `[` and `]` turn the map. |
 | Map | `M` opens the tactical map. `N` shows or hides the notebook. |
 | Vision | `V` draws enemy cones. `B`, then click a guard, pins his patrol notes. |
 | Gun | `F` draws. Click to fire from where he stands. Right-click or `F` holsters. |
 | Orders | Pick a tool from the knapsack, then click the target. `Alt`-click lists every legal order. |
 | Sync | `Shift+S`. Several operatives hold until all of them are ready, then act together. |
+| Planning | `P` holds the mission clock so you can give orders. `P` again resumes. |
 | Floors | Buildings cut away when your people go inside. `Page Up` / `Page Down` force a floor. `Home` returns to automatic. |
 | Pause | `Esc` pauses. It also closes the map, the order card, and a drawn weapon. |
 
@@ -138,22 +157,28 @@ pnpm typecheck     # tsc --noEmit
 | Path | What lives there |
 | --- | --- |
 | `src/sim` | World step, stealth, combat, AI, pathfinding, boats, scoring |
-| `src/missions` | The three campaign maps and the level-authoring helpers |
+| `src/missions` | The thirteen campaign maps and the level-authoring helpers |
 | `src/render` | Isometric scene, terrain, water, characters, props |
+| `src/render/architecture` | Six hundred placeable 3D models used on the maps |
+| `src/render/districts` | Exterior architecture for each campaign site |
+| `src/render/venice` | Venice canals, houses, landmarks, and the 1966 tide |
 | `src/ui` | Menu, briefing, squad select, and the in-mission desk |
 | `src/audio` | Music and effects |
 | `src/persistence` | Browser campaign saves |
 | `src/data` | Roster and the field manual |
 | `tests` | Simulation tests |
+| `docs/campaign-environments.md` | Historical references for the thirteen sites |
 | `BLACK_DOSSIER_PRD.md` | The design and engineering baseline |
 
 Mission content is data. A new map is a `MissionDefinition`: zones, walls, patrols, and objectives. Geometry is validated when the tests load the campaign.
 
+With the development server running, `node scripts/campaign-exteriors.mjs` regenerates the district captures in `scripts/previews`. Set `BD_URL` if the server uses a port other than 5173.
+
 ### Sound design
 
-All playback uses local files in `public/assets/audio`. There are no runtime ElevenLabs requests, keys or voice lines. `src/audio/cues.ts` maps simulation events to spatial effects. `src/audio/mixer.ts` keeps three 72-second, 80 BPM score layers in sync, crossfades them by threat level and ducks the score for radio, alarms, impacts and musical cues. Each mission has a separate looping stereo soundscape with occasional off-centre details.
+All playback uses local files in `public/assets/audio`. There are no runtime ElevenLabs requests, keys or voice lines. `src/audio/cues.ts` maps simulation events to spatial effects. `src/audio/mixer.ts` keeps three 72-second, 80 BPM score layers in sync, crossfades them by threat level and ducks the score for radio, alarms, impacts and musical cues. Each weather has a looping stereo soundscape with occasional off-centre details.
 
-The shipped files are ready to play. To re-cut effects or ambience, run `python3 scripts/build_sound_bank.py` with NumPy, SciPy, SoundFile (MP3 support), curl and FFmpeg (libmp3lame). This build-only connector downloads source recordings from the ElevenLabs public library into the ignored `scripts/previews/elevenlabs` cache. It writes `foley.mp3`, its matching `src/audio/regions.json` timing index and three weather loops. Keep the index and sprite together. The score and five musical cues are separate renders.
+The shipped files are ready to play. To re-cut effects or ambience, run `python3 scripts/build_sound_bank.py` with NumPy, SciPy, SoundFile (MP3 support), curl and FFmpeg (libmp3lame). This build-only connector downloads source recordings from the ElevenLabs public library into the ignored `scripts/previews/elevenlabs` cache. It writes `foley.mp3`, its matching `src/audio/regions.json` timing index and the weather loops. Keep the index and sprite together. The score and musical cues are separate renders.
 
 ## Contributing
 
