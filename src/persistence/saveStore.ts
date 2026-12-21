@@ -1,11 +1,12 @@
 import type { AudioSettings } from '../audio/audioEngine';
+import { CAMPAIGN_MISSIONS } from '../missions';
 import type { GraphicsQuality } from '../render/capability';
 import type { PixelArtMode } from '../render/pixelPipeline';
 import type { MedalTier, MissionResult } from '../sim/types';
 
 export const SAVE_SCHEMA_VERSION = 1;
-/** Every operation on file is open from the start, through Bornholmer. */
-export const UNLOCKED_MISSION_INDEX = 13;
+/** The first operation is open. Later files unlock in campaign order. */
+export const FIRST_MISSION_INDEX = 1;
 const DB_NAME = 'black_dossier_campaign_db';
 const STORE_NAME = 'campaign_state';
 const RECORD_KEY = 'primary_save';
@@ -71,10 +72,23 @@ export const createDefaultSettings = (recommendedQuality: GraphicsQuality = 'hig
   showDiagnostics: false,
 });
 
+export const lastCampaignMissionIndex = (): number =>
+  CAMPAIGN_MISSIONS.reduce((max, mission) => Math.max(max, mission.index), FIRST_MISSION_INDEX);
+
+export const unlockedMissionIndexFromRecords = (records: Record<string, MissionRecord>): number => {
+  const last = lastCampaignMissionIndex();
+  let unlocked = FIRST_MISSION_INDEX;
+  for (const mission of CAMPAIGN_MISSIONS) {
+    if (!records[mission.id]?.completed) break;
+    unlocked = Math.min(last, mission.index + 1);
+  }
+  return unlocked;
+};
+
 export const createDefaultSaveData = (recommendedQuality: GraphicsQuality = 'high'): CampaignSaveData => ({
   schemaVersion: SAVE_SCHEMA_VERSION,
   updatedAt: Date.now(),
-  unlockedMissionIndex: UNLOCKED_MISSION_INDEX,
+  unlockedMissionIndex: FIRST_MISSION_INDEX,
   missionRecords: {},
   unlockedArchiveIds: ['arch_cold_war_overview'],
   settings: createDefaultSettings(recommendedQuality),
@@ -96,6 +110,30 @@ const readAudio = (raw: Partial<AudioSettings>, defaults: AudioSettings): AudioS
   };
 };
 
+const readMissionRecords = (raw: unknown): Record<string, MissionRecord> => {
+  const missionRecords: Record<string, MissionRecord> = {};
+  if (!raw || typeof raw !== 'object') return missionRecords;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (v && typeof v === 'object') {
+      const rec = v as Partial<MissionRecord>;
+      missionRecords[k] = {
+        missionId: typeof rec.missionId === 'string' ? rec.missionId : k,
+        completed: Boolean(rec.completed),
+        bestScore: typeof rec.bestScore === 'number' ? rec.bestScore : 0,
+        bestMedal:
+          rec.bestMedal === 'bronze' || rec.bestMedal === 'silver' || rec.bestMedal === 'gold'
+            ? rec.bestMedal
+            : 'none',
+        bestTimeSec: typeof rec.bestTimeSec === 'number' ? rec.bestTimeSec : 0,
+        bestResult: rec.bestResult ?? null,
+        recentResult: rec.recentResult ?? null,
+        attempts: Array.isArray(rec.attempts) ? rec.attempts.slice(-5) : [],
+      };
+    }
+  }
+  return missionRecords;
+};
+
 export const validateAndMigrateSaveData = (
   raw: unknown,
   recommendedQuality: GraphicsQuality = 'high',
@@ -113,11 +151,12 @@ export const validateAndMigrateSaveData = (
   if (version <= 0 || version > SAVE_SCHEMA_VERSION) {
     // Migrate legacy v0 if missionRecords exist, otherwise safe recovery
     if (version === 0 && obj.missionRecords && typeof obj.missionRecords === 'object') {
+      const missionRecords = readMissionRecords(obj.missionRecords);
       const migrated: CampaignSaveData = {
         ...defaults,
         settings: { ...defaults.settings, audio },
-        unlockedMissionIndex: UNLOCKED_MISSION_INDEX,
-        missionRecords: obj.missionRecords as Record<string, MissionRecord>,
+        unlockedMissionIndex: unlockedMissionIndexFromRecords(missionRecords),
+        missionRecords,
         unlockedArchiveIds: Array.isArray(obj.unlockedArchiveIds)
           ? (obj.unlockedArchiveIds.filter((x) => typeof x === 'string') as string[])
           : defaults.unlockedArchiveIds,
@@ -127,34 +166,12 @@ export const validateAndMigrateSaveData = (
     return { data: defaults, recovered: true, migratedFrom: null };
   }
 
-  const unlockedMissionIndex = UNLOCKED_MISSION_INDEX;
-
-  const missionRecords: Record<string, MissionRecord> = {};
-  if (obj.missionRecords && typeof obj.missionRecords === 'object') {
-    for (const [k, v] of Object.entries(obj.missionRecords as Record<string, unknown>)) {
-      if (v && typeof v === 'object') {
-        const rec = v as Partial<MissionRecord>;
-        missionRecords[k] = {
-          missionId: typeof rec.missionId === 'string' ? rec.missionId : k,
-          completed: Boolean(rec.completed),
-          bestScore: typeof rec.bestScore === 'number' ? rec.bestScore : 0,
-          bestMedal:
-            rec.bestMedal === 'bronze' || rec.bestMedal === 'silver' || rec.bestMedal === 'gold'
-              ? rec.bestMedal
-              : 'none',
-          bestTimeSec: typeof rec.bestTimeSec === 'number' ? rec.bestTimeSec : 0,
-          bestResult: rec.bestResult ?? null,
-          recentResult: rec.recentResult ?? null,
-          attempts: Array.isArray(rec.attempts) ? rec.attempts.slice(-5) : [],
-        };
-      }
-    }
-  }
+  const missionRecords = readMissionRecords(obj.missionRecords);
 
   const merged: CampaignSaveData = {
     schemaVersion: SAVE_SCHEMA_VERSION,
     updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : Date.now(),
-    unlockedMissionIndex,
+    unlockedMissionIndex: unlockedMissionIndexFromRecords(missionRecords),
     missionRecords,
     unlockedArchiveIds: Array.isArray(obj.unlockedArchiveIds)
       ? Array.from(
@@ -193,7 +210,7 @@ export const validateAndMigrateSaveData = (
 
 export const applyMissionResultToSave = (
   save: CampaignSaveData,
-  missionIndex: number,
+  _missionIndex: number,
   result: MissionResult,
   unlocksArchiveIds: string[],
 ): CampaignSaveData => {
@@ -238,9 +255,10 @@ export const applyMissionResultToSave = (
     ].slice(-5), // Bounded attempt history (PRD 5.4)
   };
 
-  const nextUnlock = result.success
-    ? Math.max(save.unlockedMissionIndex, Math.min(UNLOCKED_MISSION_INDEX, missionIndex + 1))
-    : save.unlockedMissionIndex;
+  const missionRecords = {
+    ...save.missionRecords,
+    [result.missionId]: updatedRecord,
+  };
 
   const unlockedArchives = result.success
     ? Array.from(new Set([...save.unlockedArchiveIds, ...unlocksArchiveIds]))
@@ -249,11 +267,8 @@ export const applyMissionResultToSave = (
   return {
     ...save,
     updatedAt: Date.now(),
-    unlockedMissionIndex: nextUnlock,
-    missionRecords: {
-      ...save.missionRecords,
-      [result.missionId]: updatedRecord,
-    },
+    unlockedMissionIndex: unlockedMissionIndexFromRecords(missionRecords),
+    missionRecords,
     unlockedArchiveIds: unlockedArchives,
   };
 };

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGN_MISSIONS, validateAllCampaignMissions } from '../src/missions';
 import {
   SAVE_SCHEMA_VERSION,
+  FIRST_MISSION_INDEX,
   applyMissionResultToSave,
   createDefaultSaveData,
-  UNLOCKED_MISSION_INDEX,
+  lastCampaignMissionIndex,
+  unlockedMissionIndexFromRecords,
   validateAndMigrateSaveData,
 } from '../src/persistence/saveStore';
 import {
@@ -19,7 +21,7 @@ import { issueOperativeCommand } from '../src/sim/squad';
 import { SIM_FIXED_DT } from '../src/sim/types';
 
 describe('campaign chronology', () => {
-  it('keeps the shipped operations in the gaps and leaves every file on the desk unlocked', () => {
+  it('keeps the shipped operations in the gaps and opens files in campaign order', () => {
     const berlin = CAMPAIGN_MISSIONS.find((mission) => mission.id === 'm1_berlin_1952');
     const hongKong = CAMPAIGN_MISSIONS.find((mission) => mission.id === 'm2_hong_kong_1956');
     const arctic = CAMPAIGN_MISSIONS.find((mission) => mission.id === 'm3_arctic_1959');
@@ -29,7 +31,9 @@ describe('campaign chronology', () => {
     expect(hongKong?.chapterId).toBe('ch_listening');
     expect(arctic?.index).toBe(8);
     expect(arctic?.chapterId).toBe('ch_closure');
-    expect(Math.max(...CAMPAIGN_MISSIONS.map((mission) => mission.index))).toBeLessThanOrEqual(UNLOCKED_MISSION_INDEX);
+    expect(createDefaultSaveData().unlockedMissionIndex).toBe(FIRST_MISSION_INDEX);
+    expect(unlockedMissionIndexFromRecords({})).toBe(FIRST_MISSION_INDEX);
+    expect(lastCampaignMissionIndex()).toBe(Math.max(...CAMPAIGN_MISSIONS.map((mission) => mission.index)));
   });
 });
 
@@ -137,7 +141,7 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
     // Corrupted save data does not crash
     const corrupted = validateAndMigrateSaveData('not-valid-object');
     expect(corrupted.recovered).toBe(true);
-    expect(corrupted.data.unlockedMissionIndex).toBe(UNLOCKED_MISSION_INDEX);
+    expect(corrupted.data.unlockedMissionIndex).toBe(FIRST_MISSION_INDEX);
 
     // Legacy v0 migration
     const migrated = validateAndMigrateSaveData({
@@ -147,7 +151,7 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
       unlockedArchiveIds: ['arch_berlin_1952'],
     });
     expect(migrated.migratedFrom).toBe(0);
-    expect(migrated.data.unlockedMissionIndex).toBe(UNLOCKED_MISSION_INDEX);
+    expect(migrated.data.unlockedMissionIndex).toBe(FIRST_MISSION_INDEX);
 
     // Personal best vs recent attempt preservation
     let save = createDefaultSaveData('high');
@@ -159,7 +163,7 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
     });
     const highResult = computeMissionResult(worldHigh);
     save = applyMissionResultToSave(save, 1, highResult, m1.unlocksArchiveIds);
-    expect(save.unlockedMissionIndex).toBe(UNLOCKED_MISSION_INDEX);
+    expect(save.unlockedMissionIndex).toBe(2);
     expect(save.missionRecords[m1.id]!.bestScore).toBe(highResult.totalScore);
 
     // Replay with worse score (alarms + detections) does NOT overwrite best record!
@@ -172,6 +176,24 @@ describe('Missions, Checkpoints, Scoring, Persistence & Automated Playtest (PRD 
     expect(save.missionRecords[m1.id]!.bestScore).toBe(highResult.totalScore);
     expect(save.missionRecords[m1.id]!.recentResult?.totalScore).toBe(lowResult.totalScore);
     expect(save.missionRecords[m1.id]!.attempts).toHaveLength(2);
+
+    const later = CAMPAIGN_MISSIONS[1]!;
+    const worldLater = createWorldFromMission(later, [{ role: later.recommendedRoles[0]! }]);
+    worldLater.status = 'victory';
+    worldLater.objectives.forEach((objective) => {
+      objective.status = 'completed';
+    });
+    const laterResult = computeMissionResult(worldLater);
+    const skipped = applyMissionResultToSave(createDefaultSaveData('high'), later.index, laterResult, later.unlocksArchiveIds);
+    expect(skipped.missionRecords[later.id]?.completed).toBe(true);
+    expect(skipped.unlockedMissionIndex).toBe(FIRST_MISSION_INDEX);
+
+    const forcedOpen = validateAndMigrateSaveData({
+      schemaVersion: 1,
+      unlockedMissionIndex: 13,
+      missionRecords: {},
+    });
+    expect(forcedOpen.data.unlockedMissionIndex).toBe(FIRST_MISSION_INDEX);
   });
 });
 

@@ -56,7 +56,7 @@ Sound starts on the first click or keypress. Headphones help locate footsteps re
 
 ## The campaign
 
-All thirteen operations are open from the start. Finished files stay available for replay. The places and dates are real. The operations, syndicates, and named people are fiction, and the game says so in each briefing.
+The first operation is open from the start. Later files unlock in order as each operation is completed. Finished files stay available for replay. The places and dates are real. The operations, syndicates, and named people are fiction, and the game says so in each briefing.
 
 The campaign is five chapters, from the open city of the early 1950s through the night the Berlin Wall opened.
 

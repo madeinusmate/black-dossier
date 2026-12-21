@@ -326,15 +326,18 @@
 
 .desk-chapter {
   width: min(1180px, 100%);
-  margin-top: 28px;
+  margin-top: 8px;
 }
 
 .desk-chapter-title {
+  position: relative;
+  z-index: 1;
   font-size: 15px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #e9cf8a;
   text-shadow: 0 1px 0 #1a120a;
+  margin-bottom: 6px;
 }
 
 .desk-ops-row {
@@ -344,7 +347,8 @@
   width: min(1180px, 100%);
   justify-content: flex-start;
   align-items: stretch;
-  padding-top: 18px;
+  padding-top: 40px;
+  padding-bottom: 8px;
 }
 
 .desk-dossier {

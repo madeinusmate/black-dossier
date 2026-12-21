@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { UiSound } from '../audio/audioEngine';
 import { CAMPAIGN_MISSIONS } from '../missions';
-import { UNLOCKED_MISSION_INDEX, type CampaignSaveData, type MissionRecord } from '../persistence/saveStore';
+import type { CampaignSaveData, MissionRecord } from '../persistence/saveStore';
 import { artUrl, assetUrl } from '../render/assets';
 import type { CapabilityReport } from '../render/capability';
 import type { MissionDefinition } from '../sim/types';
@@ -226,7 +226,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div className="desk-ops-head">
             <div className="bd-stencil desk-ops-title">Operations on file</div>
             <div className="bd-type desk-ops-note">
-              All {CAMPAIGN_MISSIONS.length} operations are open. Finished files stay available for replay.
+              Files unlock in order as each operation is completed. Finished files stay available for replay.
             </div>
           </div>
           {CHAPTER_ORDER.map((chapter) => {
@@ -243,7 +243,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                         key={mission.id}
                         mission={mission}
                         missionIndex={missionIndex}
-                        unlocked={mission.index <= Math.max(save.unlockedMissionIndex, UNLOCKED_MISSION_INDEX)}
+                        unlocked={mission.index <= save.unlockedMissionIndex}
                         record={save.missionRecords[mission.id]}
                         onSelect={() => {
                           sound('stamp');
