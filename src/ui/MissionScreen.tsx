@@ -140,7 +140,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
   const routePreviewKey = useRef('');
   const routePreviewAt = useRef(0);
   const middleDragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({ active: false, lastX: 0, lastY: 0 });
-  const lastClickRef = useRef<{ time: number; x: number; y: number; walked: boolean; id?: string } | null>(null);
+  const lastClickRef = useRef<{ time: number; x: number; y: number; walked: boolean; selected?: boolean } | null>(null);
 
   // Edge scrolling must see the pointer over the HUD too: the top bar covers the top screen edge
   useEffect(() => {
@@ -509,7 +509,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
 
   const focusOperative = (id: string): void => {
     const op = worldRef.current.operatives.find((o) => o.id === id);
-    if (op && op.alive) rendererRef.current?.focusCameraOn(op.pos.x, op.pos.z);
+    if (op && op.alive && !op.extracted) rendererRef.current?.focusCameraOn(op.pos.x, op.pos.z);
+  };
+
+  const selectAndFocus = (ids: string[], additive = false): void => {
+    selectOperatives(worldRef.current, ids, additive);
+    if (ids.length !== 1) return;
+    const [id] = ids;
+    if (id && worldRef.current.operatives.some((op) => op.id === id && op.selected)) {
+      focusOperative(id);
+    }
   };
 
   const buildContextMenu = (pick: PickResult, clientX: number, clientY: number): ContextMenuState | null => {
@@ -975,8 +984,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
         if (alive.length > 0) {
           const idx = alive.findIndex((o) => o.selected);
           const next = alive[(idx + 1) % alive.length]!;
-          selectOperatives(world, [next.id], false);
-          focusOperative(next.id);
+          selectAndFocus([next.id]);
           bump();
         }
         return;
@@ -990,12 +998,16 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
             else pushToast('Select a squad first', 'amber');
           } else if (e.altKey) {
             e.preventDefault();
-            if (!recallControlGroup(world, num)) pushToast(`Group ${num} is empty`, 'amber');
+            if (!recallControlGroup(world, num)) {
+              pushToast(`Group ${num} is empty`, 'amber');
+            } else {
+              const selected = getSelectedOps();
+              if (selected.length === 1) focusOperative(selected[0]!.id);
+            }
           } else {
             const op = world.operatives[num - 1];
             if (op && op.alive && !op.extracted) {
-              selectOperatives(world, [op.id], e.shiftKey);
-              if (!e.shiftKey) focusOperative(op.id);
+              selectAndFocus([op.id], e.shiftKey);
             }
           }
           bump();
@@ -1046,7 +1058,12 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     const now = performance.now();
     const last = lastClickRef.current;
     const isDouble = last !== null && now - last.time < DOUBLE_CLICK_MS && Math.hypot(clientX - last.x, clientY - last.y) < 10;
-    lastClickRef.current = { time: now, x: clientX, y: clientY, walked: false, id: pick?.id };
+    // A second click during the pan could issue an order to the ground behind the operative.
+    if (isDouble && last.selected) {
+      lastClickRef.current = null;
+      return;
+    }
+    lastClickRef.current = { time: now, x: clientX, y: clientY, walked: false };
 
     if (modesRef.current.examineMode) {
       if (pick?.kind === 'enemy' && pick.id) setExaminedId((cur) => (cur === pick.id ? null : pick.id!));
@@ -1060,8 +1077,8 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
     const armed = Boolean(modesRef.current.activeAbilityId || modesRef.current.gunDrawn);
     // No friendly fire: a drawn gun still lets you pick up another man; tools may target allies
     if (!modesRef.current.activeAbilityId && pick.kind === 'operative' && pick.id) {
-      selectOperatives(worldRef.current, [pick.id], shiftKey);
-      if (isDouble && last.id === pick.id) focusOperative(pick.id);
+      selectAndFocus([pick.id], shiftKey);
+      lastClickRef.current.selected = true;
       audio.playUi('click');
       bump();
       return;
@@ -1162,7 +1179,7 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
       if (dragged && !armed) {
         const ids = rendererRef.current.getOperativesInScreenRect(dragBox.x1, dragBox.y1, dragBox.x2, dragBox.y2, worldRef.current);
         if (ids.length > 0) {
-          selectOperatives(worldRef.current, ids, e.shiftKey);
+          selectAndFocus(ids, e.shiftKey);
           audio.playUi('click');
           bump();
         }
@@ -1282,11 +1299,10 @@ export const MissionScreen: React.FC<MissionScreenProps> = ({
               setViewQuarter((quarter) => (quarter + direction + 4) % 4);
             }}
             onSelectOperative={(id, additive) => {
-              selectOperatives(world, [id], additive);
+              selectAndFocus([id], additive);
               audio.playUi('click');
               bump();
             }}
-            onFocusOperative={focusOperative}
             onToggleCones={() => setShowCones((v) => !v)}
             onToggleExamine={toggleExamine}
             onToggleSync={toggleSync}

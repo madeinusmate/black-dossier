@@ -15,12 +15,13 @@ export interface Region {
   size: Point;
   ground: SurfaceType;
   palette: Palette;
+  groves?: boolean;
   // Landforms and ribbons lie below the original compound. The last ribbon
   // wins, so causeways and bridges can cross rivers without splitting them.
   land?: Landform[];
   bands: Band[];
   roads: Road[];
-  blocks: Parcel[];
+  blocks: (Parcel | ((mission: MissionDefinition) => void))[];
   address?: Address;
   exit?: Point;
   drops?: Partial<Record<'A' | 'B' | 'C', Point>>;
@@ -86,7 +87,11 @@ function plant(m: MissionDefinition, r: Region, core: Point, terrain: MissionDef
       x < (m.compoundOrigin?.x ?? 0) + core[0] + 3 &&
       z > (m.compoundOrigin?.z ?? 0) - 3 &&
       z < (m.compoundOrigin?.z ?? 0) + core[1] + 3) ||
-    r.blocks.some(([, a, b]) => x >= a - 1 && x <= a + 85 && z >= b - 1 && z <= b + 67) ||
+    r.blocks.some(block => {
+      if (typeof block === 'function') return false;
+      const [, a, b] = block;
+      return x >= a - 1 && x <= a + 85 && z >= b - 1 && z <= b + 67;
+    }) ||
     clear.some(({ pos }) => Math.hypot(x - pos.x, z - pos.z) < 8) ||
     r.roads.some(([, w, ...line]) => line.slice(1).some(([ex, ez], i) =>
       pointToSegmentDist(x, z, ...line[i]!, ex, ez) < w / 2 + 1.7)) ||
@@ -157,9 +162,12 @@ export function buildRegion(m: MissionDefinition, r: Region): MissionDefinition 
   }
   m.briefing.tacticalNotes.push(r.directions);
   const zones = landscape(r, m);
-  plant(m, r, core, zones);
+  if (r.groves !== false) plant(m, r, core, zones);
   m.floorZones.unshift(...zones);
-  r.blocks.forEach((block, index) => buildBlock(m, block, r.palette, index, block[3] === r.address?.[0] ? r.address : undefined));
+  r.blocks.forEach((block, index) => {
+    if (typeof block === 'function') block(m);
+    else buildBlock(m, block, r.palette, index, block[3] === r.address?.[0] ? r.address : undefined);
+  });
   if (m.floorLinks.some((link) => link.toFloor === 1) && !m.floors.includes(1)) m.floors.push(1);
   return m;
 }

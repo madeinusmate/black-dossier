@@ -85,12 +85,15 @@ export const element: ArchitectureElement = {
     box(lib, group, root, 1.38, 0.85, 0.9, 0.28, 0.05, 0.06);
     box(lib, group, trunkDark, 1.48, 1.15, 0.86, 0.06, 0.9, 0.05);
 
-    box(lib, group, leaf, 0.28, 2.15, 0.22, 2.85, 0.55, 1.85);
-    box(lib, group, leafMid, 0.65, 2.58, 0.42, 2.15, 0.62, 1.45);
-    box(lib, group, leaf, 1.15, 3.05, 0.62, 1.35, 0.42, 1.1);
-    box(lib, group, leafMid, 1.95, 2.25, 1.1, 1.2, 0.5, 0.95);
-    box(lib, group, leaf, 0.45, 2.4, 1.35, 0.9, 0.38, 0.7);
-    box(lib, group, leafMid, 2.35, 2.7, 0.55, 0.75, 0.4, 0.8);
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4;
+      const radius = 0.98 * Math.sqrt(i / 12);
+      const foliage = new THREE.Mesh(lib.track(new THREE.DodecahedronGeometry(1, 0)), i % 3 ? leafMid : leaf);
+      foliage.position.set(1.72 + Math.sin(a) * radius, 2.98 - radius * 0.61, 1.19 + Math.cos(a) * radius * 0.63);
+      foliage.scale.set(0.66, 0.45, 0.56);
+      foliage.rotation.y = a;
+      group.add(foliage);
+    }
 
     const fig = (x: number, y: number, z: number) => {
       const mesh = new THREE.Mesh(lib.track(new THREE.SphereGeometry(0.045, 7, 6)), fruit);

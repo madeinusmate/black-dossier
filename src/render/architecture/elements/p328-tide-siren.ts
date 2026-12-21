@@ -41,6 +41,7 @@ export const element: ArchitectureElement = {
   id: 'p328-tide-siren',
   name: 'Tide siren',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 2.4, d: 1.8 },
   build: (lib) => {
     const group = new THREE.Group();

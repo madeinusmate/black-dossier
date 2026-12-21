@@ -50,6 +50,7 @@ export const element: ArchitectureElement = {
   id: 'p365-west-stair',
   name: 'West stair',
   place: 'Bornholmer',
+  front: '-z',
   footprint: { w: 5.2, d: 8.6 },
   build: (lib) => {
     const group = new THREE.Group();

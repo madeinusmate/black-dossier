@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p140-charcoal-sacks',
   name: 'Charcoal sacks',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: 2.9, d: 2.3 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

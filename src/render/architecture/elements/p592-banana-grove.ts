@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leafBlade } from '../leaves';
 import { worldUvBox, worldUvPlane, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -31,19 +32,10 @@ const addLeaf = (
   angle: number,
   droop: number,
 ): void => {
-  const dx = Math.cos(angle);
-  const dz = Math.sin(angle);
-  const inner = new THREE.Mesh(lib.track(worldUvBox(0.9, 0.03, 0.5, 0.4)), mat);
-  inner.position.set(x + dx * 0.5, y, z + dz * 0.5);
-  inner.rotation.y = -angle;
-  inner.castShadow = true;
-  inner.receiveShadow = true;
-  parent.add(inner);
-  const outer = new THREE.Mesh(lib.track(worldUvBox(0.78, 0.02, 0.38, 0.4)), mat);
-  outer.position.set(x + dx * 1.2, y - droop, z + dz * 1.2);
-  outer.rotation.y = -angle;
-  outer.castShadow = true;
-  parent.add(outer);
+  const blade = new THREE.Mesh(lib.track(leafBlade(1.65, 0.6, droop, false)), mat);
+  blade.position.set(x, y, z);
+  blade.rotation.y = -angle;
+  parent.add(blade);
 };
 
 const addPlant = (

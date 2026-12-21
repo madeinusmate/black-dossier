@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p418-cinema-box',
   name: 'Cinema box',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 4.8, d: 3.2 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

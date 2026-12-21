@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p486-banner-board',
   name: 'Banner board',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 13.5, d: 3.6 },
   build: (lib) => {
     const group = new THREE.Group();

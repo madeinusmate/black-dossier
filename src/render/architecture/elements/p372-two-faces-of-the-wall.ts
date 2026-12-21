@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p372-two-faces-of-the-wall',
   name: 'Two faces of the wall',
   place: 'Bornholmer',
+  front: '-z',
   footprint: { w: 6.4, d: 3.8 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p273-typhoon-shutters',
   name: 'Typhoon shutters',
   place: 'Hong Kong harbour',
+  front: '-z',
   footprint: { w: 4.8, d: 1.5 },
   build: (lib) => {
     const group = new THREE.Group();

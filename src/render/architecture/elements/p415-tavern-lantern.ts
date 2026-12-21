@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p415-tavern-lantern',
   name: 'Tavern lantern',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 4.8, d: 4.6 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

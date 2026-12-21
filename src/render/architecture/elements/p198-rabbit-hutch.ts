@@ -14,7 +14,7 @@ const addBox = (
   d: number,
   tile = 0.35,
 ): void => {
-  if (w < 0.02 || h < 0.02 || d < 0.02) return;
+  if (w <= 0 || h <= 0 || d <= 0) return;
   const mesh = new THREE.Mesh(lib.track(worldUvBox(w, h, d, tile)), mat);
   mesh.position.set(x + w / 2, y + h / 2, z + d / 2);
   group.add(mesh);
@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p198-rabbit-hutch',
   name: 'Rabbit hutch',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 3.4, d: 2.2 },
   build: (lib) => {
     const group = new THREE.Group();

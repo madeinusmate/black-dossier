@@ -78,17 +78,20 @@ describe('Bornholmer Strasse — 9 November 1989', () => {
     expect(bad).toEqual([]);
   });
 
-  it('has no path from the office drop to extraction while the barrier is locked', () => {
+  it('keeps every drop east of the seal until the scheduled opening', () => {
     const world = createWorldFromMission(MISSION_THE_OPENING, [{ role: 'spy' }]);
-    const office = MISSION_THE_OPENING.dropZones!.find((zone) => zone.id === 'dz_office')!;
+    const drops = MISSION_THE_OPENING.dropZones!;
     const exit = MISSION_THE_OPENING.extractionPoint.pos;
-    const locked = findMultiFloorPath(world, office.pos, office.floor, exit, 0, nav);
-    expect(locked).toBeNull();
+    for (const zone of drops) {
+      expect(findMultiFloorPath(world, zone.pos, zone.floor, exit, 0, nav), zone.code).toBeNull();
+    }
     const file = world.interactables.find((item) => item.id === 'file_opening')!;
     expect(findMultiFloorPath(world, file.pos, file.floor, exit, 0, nav)).toBeNull();
-    const barrier = world.doors.find((d) => d.id === 'door_barrier')!;
-    barrier.state = 'open';
-    expect(findMultiFloorPath(world, office.pos, office.floor, exit, 0, nav)).not.toBeNull();
+    world.simTimeSec = 720;
+    stepWorld(world);
+    for (const zone of drops) {
+      expect(findMultiFloorPath(world, zone.pos, zone.floor, exit, 0, nav), zone.code).not.toBeNull();
+    }
     expect(findMultiFloorPath(world, file.pos, file.floor, exit, 0, nav)).not.toBeNull();
   }, 20000);
 
@@ -110,6 +113,9 @@ describe('Bornholmer Strasse — 9 November 1989', () => {
     )!;
     const rect = vent.zoneRect!;
     const op = world.operatives[0]!;
+    const door = world.doors.find((d) => d.id === 'door_vent')!;
+    expect(rect.x + rect.w).toBeCloseTo(door.x - 0.8);
+    expect(rect.z + rect.d / 2).toBeCloseTo(door.z);
     op.pos.x = rect.x + rect.w * 0.5;
     op.pos.z = rect.z + rect.d * 0.5;
     op.floor = rect.floor;

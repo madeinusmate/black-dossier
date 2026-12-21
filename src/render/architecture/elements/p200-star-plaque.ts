@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -14,7 +15,7 @@ const addBox = (
   d: number,
   tile = 0.45,
 ): void => {
-  if (w < 0.02 || h < 0.02 || d < 0.02) return;
+  if (w <= 0 || h <= 0 || d <= 0) return;
   const mesh = new THREE.Mesh(lib.track(worldUvBox(w, h, d, tile)), mat);
   mesh.position.set(x + w / 2, y + h / 2, z + d / 2);
   group.add(mesh);
@@ -64,6 +65,7 @@ export const element: ArchitectureElement = {
     addBox(lib, group, ink, 1.3, 1.2, 0.35, 0.4, 0.02, 0.008, 0.08);
     addBox(lib, group, ink, 1.34, 1.15, 0.35, 0.28, 0.015, 0.008, 0.08);
 
+    finishWall(group, lib, 'sandstone', 0.06, 0.04, 3.05, 3.1, 0.26);
     return group;
   },
 };

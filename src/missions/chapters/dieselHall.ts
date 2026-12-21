@@ -75,7 +75,7 @@ const dieselMission: MissionDefinition = {
     ],
     primarySummary: [
       'Take the confirmation from the signals office',
-      'Extract in the freight yard, off the parade',
+      'Extract southeast of the engine shop, off the parade',
     ],
     secondarySummary: ['Silence the office radio', 'Finish without an alarm'],
   },
@@ -85,7 +85,7 @@ const dieselMission: MissionDefinition = {
       id: 'dz_west',
       code: 'A',
       label: 'West lane',
-      description: 'South of River Houses. Cross the stone bridge and follow the lane north to the hall.',
+      description: 'North of River Houses. Follow the road east below Printers Court, then turn south to the avenue.',
       pos: { x: 14, y: F0, z: 74 },
       floor: 0,
       facing: 0.51,
@@ -96,7 +96,7 @@ const dieselMission: MissionDefinition = {
       id: 'dz_east',
       code: 'B',
       label: 'East lane',
-      description: 'Off the avenue at the east end. Step onto the street while a column is passing. That is the fast path, and the noise dies with the column.',
+      description: 'Head south past the cinema to the eastern end of the avenue. Step onto the street while a column is passing. That is the fast path, and the noise dies with the column.',
       pos: { x: 154, y: F0, z: 74 },
       floor: 0,
       facing: 2.62,
@@ -107,7 +107,7 @@ const dieselMission: MissionDefinition = {
       id: 'dz_yard',
       code: 'C',
       label: 'Freight yard',
-      description: 'Beside Transfer Hall. Follow the freight road west to the stone bridge.',
+      description: 'West of Transfer Hall. Head north to Parcel Office and follow the freight road east to the hall.',
       pos: { x: 50, y: F0, z: 114 },
       floor: 0,
       facing: -0.56,
@@ -479,17 +479,17 @@ offsetMission(dieselMission, 248, 126);
 
 export const MISSION_DIESEL_HALL: MissionDefinition = buildRegion(dieselMission, {
   size: [588, 400], ground: 'concrete', palette: park,
-  drops: { A: [24, 48], B: [560, 48], C: [24, 370] }, exit: [540, 360],
+  drops: { A: [123, 80], B: [560, 48], C: [108, 350] }, exit: [540, 360],
   directions: 'The signals office is the centre of the city. The west lane comes in from the north-west, the east lane from the north-east, and the freight party from the south-west. Leave by the freight door, then the sidings run out to the south-east.',
   land: [
     ['grass', 0.35, [450, 340], [520, 336], [524, 392], [446, 392]],
   ],
   bands: [],
   roads: [
-    ['asphalt', 5, [24, 48], [24, 80], [240, 80], [240, 155], [300, 160]],
+    ['asphalt', 5, [123, 80], [240, 80], [240, 155], [300, 160]],
     ['asphalt', 5, [560, 48], [540, 48], [540, 360]],
     ['asphalt', 5, [410, 162], [540, 162]],
-    ['cobble', 5, [24, 370], [108, 370], [108, 250], [300, 250]],
+    ['cobble', 5, [108, 350], [108, 250], [300, 250], [344, 240], [422, 240], [422, 322], [540, 322]],
   ],
   blocks: [
     ['tenement', 130, 0, 'Printers Court'], ['civic', 240, 0, 'Pioneer Hall'], ['arcade', 360, 0, 'Book Arcade', 'rest'],

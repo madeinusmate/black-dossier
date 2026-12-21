@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p472-panel-joint',
   name: 'Panel joint',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 3.8, d: 1.55 },
   build: (lib): THREE.Group => {
     const root = new THREE.Group();

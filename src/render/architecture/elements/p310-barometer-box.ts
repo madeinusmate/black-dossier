@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p310-barometer-box',
   name: 'Barometer box',
   place: 'Arctic station',
+  front: '-z',
   footprint: { w: 3.8, d: 3.0 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

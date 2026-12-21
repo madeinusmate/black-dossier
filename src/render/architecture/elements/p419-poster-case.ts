@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p419-poster-case',
   name: 'Poster case',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 3.6, d: 3.0 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

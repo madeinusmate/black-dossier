@@ -140,6 +140,8 @@ export const bakeGroundDetails = (world: WorldState, quality: GraphicsQuality): 
     scatter(mapWidth * 0.5, 16, 24, 8, VERGE, 0.7);
   } else if (mission.weather === 'harbour_mist') {
     ctx.save();
+    ctx.translate(mission.compoundOrigin?.x ?? 0, mission.compoundOrigin?.z ?? 0);
+    ctx.save();
     ctx.translate(20, 104);
     ctx.strokeStyle = '#edd596ac';
     ctx.lineWidth = 0.16;
@@ -155,12 +157,16 @@ export const bakeGroundDetails = (world: WorldState, quality: GraphicsQuality): 
     stamp('puddle_asphalt', 13, 101, 3.1, 0.68);
     stamp('oil_stain', 26, 102, 4.1, 0.72);
     scatter(18, 97, 1.6, 14, VERGE, 0.85);
-  } else if (!frozen) {
+    ctx.restore();
+  } else if (mission.id === 'm1_berlin_1952') {
+    ctx.save();
+    ctx.translate(mission.compoundOrigin?.x ?? 0, mission.compoundOrigin?.z ?? 0);
     for (const east of [40, 64, 88, 112, 136]) stamp('manhole', east, 12, 1.05, 0.91);
     for (const east of [50, 60, 70]) {
       stamp('manhole', east, 27, 1.08, 0.86);
       stamp('oil_stain', east + 0.3, 23, 2.8, 0.48);
     }
+    ctx.restore();
   }
   return canvas;
 };

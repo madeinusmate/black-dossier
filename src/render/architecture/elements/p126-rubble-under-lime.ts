@@ -8,6 +8,7 @@ export const element: ArchitectureElement = {
   id: 'p126-rubble-under-lime',
   name: 'Rubble under lime',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: W, d: D },
   build: (lib) => {
     const group = new THREE.Group();

@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p143-copper-stall',
   name: 'Copper stall',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: 3.8, d: 2.4 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

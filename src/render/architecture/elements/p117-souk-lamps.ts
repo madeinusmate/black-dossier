@@ -53,8 +53,14 @@ export const element: ArchitectureElement = {
     const glowDim = lib.color('#a87848', { roughness: 0.4, metalness: 0.1, emissive: '#ff7a28', emissiveIntensity: 0.45 });
 
     box(lib, group, joist, 0.15, 2.28, 0.48, 2.3, 0.1, 0.14);
-    box(lib, group, brassDark, 0.15, 2.22, 0.5, 2.3, 0.03, 0.04);
+    box(lib, group, brassDark, 0.15, 2.22, 0.5, 2.3, 0.06, 0.04);
 
+    const timber = lib.standard('planks', { tint: '#866546' });
+    for (const x of [0.16, 2.31]) {
+      box(lib, group, timber, x, 0, 0.48, 0.13, 2.28, 0.14);
+      box(lib, group, brassDark, x - 0.03, 0, 0.43, 0.19, 0.22, 0.24);
+      box(lib, group, brass, x - 0.01, 2.12, 0.47, 0.15, 0.055, 0.16);
+    }
     const lamp = (
       x: number,
       glassY: number,

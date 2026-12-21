@@ -30,8 +30,8 @@ export const element: ArchitectureElement = {
     const earthDark = lib.color('#6e3022', { roughness: 0.97 });
     const bark = lib.color('#8c8882', { roughness: 0.9 });
     const barkDark = lib.color('#5e5a56', { roughness: 0.94 });
-    const canopy = lib.color('#14281c', { roughness: 0.9 });
-    const canopyLift = lib.color('#1c3426', { roughness: 0.88 });
+    const canopy = lib.color('#22412a', { roughness: 0.9 });
+    const canopyLift = lib.color('#385739', { roughness: 0.88 });
     const litter = lib.color('#243628', { roughness: 0.95 });
 
     const cx = 9;
@@ -59,29 +59,35 @@ export const element: ArchitectureElement = {
       const fin = new THREE.Group();
       fin.position.set(cx, 0, cz);
       fin.rotation.y = (i / 6) * Math.PI * 2 + 0.35;
-      const plate = new THREE.Mesh(lib.track(worldUvBox(2.25, 2.9, 0.32, 0.85)), bark);
-      plate.position.set(1.25 + 1.12, 1.45, 0);
+      const root = new THREE.Shape();
+      root.moveTo(0.93, 0.05);
+      root.lineTo(1.02, 4.6);
+      root.quadraticCurveTo(1.82, 1.15, 3.85, 0.34);
+      root.lineTo(4.1, 0.05);
+      root.closePath();
+      const plate = new THREE.Mesh(lib.track(new THREE.ExtrudeGeometry(root, {
+        depth: 0.28, bevelEnabled: false, curveSegments: 5,
+      })), bark);
+      plate.position.z = -0.14;
       fin.add(plate);
-      const toe = new THREE.Mesh(lib.track(worldUvBox(0.95, 0.72, 0.4, 0.6)), barkDark);
-      toe.position.set(1.25 + 1.95, 0.36, 0);
-      fin.add(toe);
       group.add(fin);
     }
 
-    const crown = new THREE.Mesh(lib.track(new THREE.SphereGeometry(5.05, 10, 8)), canopy);
-    crown.position.set(cx, 11.15, cz);
-    group.add(crown);
-    const lumps: Array<[number, number, number, number, THREE.Material]> = [
-      [1.7, 10.4, 1.1, 2.9, canopyLift],
-      [-1.8, 10.6, 0.6, 2.7, canopy],
-      [0.4, 12.3, -1.6, 2.5, canopyLift],
-      [-0.6, 10.2, -1.5, 2.6, canopy],
-      [1.2, 11.8, 1.8, 2.15, canopyLift],
-    ];
-    for (const [ox, oy, oz, r, mat] of lumps) {
-      const lump = new THREE.Mesh(lib.track(new THREE.SphereGeometry(r, 8, 6)), mat);
-      lump.position.set(cx + ox, oy, cz + oz);
-      group.add(lump);
+    for (let i = 0; i < 9; i++) {
+      const a = i * Math.PI * 2 / 9;
+      const reach = 3.4 + 0.46 * Math.sin(i * 4);
+      const tip = new THREE.Vector3(Math.sin(a) * reach, 3.8 + Math.sin(i * 2), Math.cos(a) * reach);
+      const limb = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(0.18, 0.6, tip.length(), 7)), bark);
+      limb.position.copy(tip).multiplyScalar(0.5).add(new THREE.Vector3(cx, 6, cz));
+      limb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().normalize());
+      group.add(limb);
+      for (let j = 0; j < 2; j++) {
+        const crown = new THREE.Mesh(lib.track(new THREE.DodecahedronGeometry(1, 1)), (i + j) % 3 ? canopyLift : canopy);
+        crown.scale.set(2.8 - j * 0.25, 1.85 + 0.3 * Math.cos(i), 2.6);
+        crown.position.copy(tip).multiplyScalar(j ? 0.52 : 1).add(new THREE.Vector3(cx, j ? 10.4 : 6.35, cz));
+        crown.rotation.y = a;
+        group.add(crown);
+      }
     }
 
     for (let i = 0; i < 7; i++) {

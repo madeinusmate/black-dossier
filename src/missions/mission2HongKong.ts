@@ -89,7 +89,7 @@ const hongKongMission: MissionDefinition = {
   recommendedRoles: ['marine', 'spy', 'sniper', 'sapper', 'engineer', 'radio_operator'],
   briefing: {
     summary:
-      'Stolen cipher hardware is locked inside a brick godown on the Kowloon waterfront. Victoria Harbour fills the south: junks and sampans in the swell, the Edwardian Clock Tower above the Star Ferry pier, a rail-mounted gantry crane on the cargo wharf, and a curved sea-battery casemate guarding the relay. A Marine drops onto the typhoon breakwater and crosses in the diving kit, or launches the inflatable so the squad can board. Teams B and C close from the terraced hillside and the shophouse alley. Kill the dock generator to blind the harbour searchlight, silence the bunker radio before blowing the relay and roof dish, and extract on the west headland.',
+      'Stolen cipher hardware is locked inside a brick godown on the Kowloon waterfront. Victoria Harbour fills the south: junks and sampans in the swell, the Edwardian Clock Tower above the Star Ferry pier, a rail-mounted gantry crane on the cargo wharf, and a curved sea-battery casemate beneath the roof dish. A Marine drops onto the typhoon breakwater and crosses in the diving kit, or launches the inflatable so the squad can board. Teams B and C close from the terraced hillside and the shophouse alley. Kill the dock generator to blind the harbour searchlight, silence the bunker radio before blowing the relay and roof dish, and extract on the west headland.',
     historicalContext:
       'In the mid-1950s, British-administered Hong Kong was Asia’s busiest listening post. Agencies watched manifests, offshore relays and contraband across Victoria Harbour between the Kowloon godowns and Hong Kong Island.',
     tacticalNotes: [
@@ -129,7 +129,7 @@ const hongKongMission: MissionDefinition = {
       id: 'dz_hk_hill',
       code: 'B',
       label: 'Kowloon headland',
-      description: 'Terraced banyan hillside above the west wall. Elevated sniper sightlines over the Clock Tower plaza.',
+      description: 'Southwest ridge below Lantern Walk. Take the shore path east, then turn north for the Clock Tower.',
       pos: { x: 14, y: F0, z: 18 },
       floor: 0,
       facing: -0.61,
@@ -140,7 +140,7 @@ const hongKongMission: MissionDefinition = {
       id: 'dz_hk_alley',
       code: 'C',
       label: 'Shophouse alley',
-      description: 'Lantern-lit Kowloon backstreet beside the eastern arcade. Take the road north past the freight sheds to Salt Pier.',
+      description: 'Between Night Bazaar and Salt Pier. Follow the cross street west for the arcade or turn north for the relay.',
       pos: { x: 158, y: F0, z: 26 },
       floor: 0,
       facing: -3.04,
@@ -455,15 +455,16 @@ export const MISSION_2_HONG_KONG: MissionDefinition = buildRegion(hongKongMissio
   size: [594, 432], ground: 'grass', palette: tropical,
   address: ['Salt Pier', 'comms_relay_hk', 'yard'],
   exit: [36, 40],
-  drops: { B: [36, 400], C: [540, 240] },
+  drops: { B: [140, 383], C: [538, 260] },
   directions: 'The godown is the centre of the harbour. The marine inserts on the typhoon breakwater and faces the quay. The headland team comes up the west shore, the alley team from the east. Blow the relay at Salt Pier, then leave by the north-west headland.',
   land: [
     ['grass', 1.4, [0, 360], [180, 360], [180, 420], [0, 432]],
   ],
   bands: [],
   roads: [
-    ['dirt', 6, [36, 400], [210, 400], [210, 210], [230, 210]],
-    ['dirt', 6, [540, 240], [540, 344], [400, 344], [400, 230], [385, 216]],
+    ['dirt', 6, [140, 383], [210, 383], [210, 210], [230, 210]],
+    ['dirt', 6, [538, 260], [540, 344], [400, 344], [400, 230], [385, 216]],
+    ['cobble', 5, [538, 260], [400, 260]],
     ['asphalt', 7, [271, 198], [271, 175], [36, 175], [36, 40]],
   ],
   blocks: [

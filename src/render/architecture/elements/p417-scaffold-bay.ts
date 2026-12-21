@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p417-scaffold-bay',
   name: 'Scaffold bay',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 5.8, d: 4.0 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

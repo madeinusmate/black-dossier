@@ -46,6 +46,7 @@ export const element: ArchitectureElement = {
   id: 'p576-red-cliff',
   name: 'Red cliff',
   place: 'Cuba cane',
+  front: '-z',
   footprint: { w: 12, d: 7 },
   build: (lib) => {
     const root = new THREE.Group();

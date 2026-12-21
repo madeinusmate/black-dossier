@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import type { ArchitectureElement } from '../types';
 
 export const element: ArchitectureElement = {
   id: 'p425-copper-downpipe',
   name: 'Copper downpipe',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 3.8, d: 4.2 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();
@@ -98,6 +100,7 @@ export const element: ArchitectureElement = {
     box(wetMid, 0.4, 0.05, 0.68, 2.5, 0.008, 0.24);
     box(wet, 1.45, 0.055, 1.05, 0.45, 0.01, 0.75);
 
+    finishWall(group, lib, 'istrian', 0.15, 3.2, 3.45, 3.55, 0.36);
     return group;
   },
 };

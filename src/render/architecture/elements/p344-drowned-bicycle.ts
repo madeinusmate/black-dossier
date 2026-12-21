@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p344-drowned-bicycle',
   name: 'Drowned bicycle',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 3.6, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -84,6 +86,7 @@ export const element: ArchitectureElement = {
     group.add(lock);
     put(group, lib, rust, 0.98, 0.48, 1.28, 0.1, 0.08, 0.06, 0.1);
 
+    finishWall(group, lib, 'istrian', 0.2, 1.7, 3.2, 2.15, 0.42);
     return group;
   },
 };

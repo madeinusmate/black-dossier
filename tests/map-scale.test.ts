@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN_MISSIONS } from '../src/missions';
-import { createWorldFromMission } from '../src/sim/engine';
+import { createWorldFromMission, stepWorld } from '../src/sim/engine';
 import { findMultiFloorPath } from '../src/sim/navigation';
 import type { FloorId, MissionDefinition, Vec3 } from '../src/sim/types';
 
@@ -32,6 +32,12 @@ const canReach = (
   swim: boolean,
 ) => {
   const world = createWorldFromMission(mission, [{ role: swim ? 'marine' : 'spy' }]);
+  // All Bornholmer teams now start east of the seal. The west exit is only
+  // reachable after the scheduled opening, even for a swimmer.
+  if (mission.id === 'm_the_opening' && dist(goal, mission.extractionPoint.pos) === 0) {
+    world.simTimeSec = mission.clock!.beats.find((beat) => beat.id === 'barrier')!.atSec;
+    stepWorld(world);
+  }
   return findMultiFloorPath(world, from, fromFloor, goal, goalFloor, {
     canSwim: swim,
     canOpenUnlockedDoors: true,

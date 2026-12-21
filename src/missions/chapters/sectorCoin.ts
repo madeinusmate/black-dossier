@@ -49,7 +49,7 @@ const BANK_SHADOW: Array<[number, number]> = [
 /**
  * Vienna, the night of 26 July 1955.
  * The minute-book is on the Schwedenplatz side. The squad inserts on the far bank,
- * crosses the booth or the sewer, and crosses back to the steps. Dawn locks the booth.
+ * crosses the booth or the sewer, and leaves by the north tram gap. Dawn locks the booth.
  * The sewer stays open, and a marine can swim the canal.
  */
 const viennaMission: MissionDefinition = {
@@ -77,7 +77,7 @@ const viennaMission: MissionDefinition = {
   recommendedRoles: ['spy', 'green_beret', 'sapper', 'engineer', 'recon', 'medic'],
   briefing: {
     summary:
-      'A liaison minute-book is in Schwedenplatz Registry on the north side of the canal. The squad inserts on the far bank: sewer mouth, canal-bank shadow, or the café alley. Take the book and extract on the far canal steps, so the crossing is made twice. The booth can be talked through until dawn. After that it locks. Mirage’s coat fools Warsaw Pact regulars and nobody else. Officers and the dog still see through it. A marine can swim the canal. Everyone else uses the booth, or the sewer under it.',
+      'A liaison minute-book is in Schwedenplatz Registry on the north side of the canal. The squad inserts on the far bank: sewer mouth, canal-bank shadow, or the café alley. Take the book and follow the tram road north to extraction. The booth can be talked through until dawn. After that it locks. Mirage’s coat fools Warsaw Pact regulars and nobody else. Officers and the dog still see through it. A marine can swim the canal. Everyone else uses the booth, or the sewer under it.',
     historicalContext:
       'This mission is the night the administration of the city ends, 26–27 July 1955, when the last ratification takes effect on the 27th. Figl on the balcony was 15 May, and the treaty was not in force that day. Four-power rule of Vienna stops at dawn on the 27th. The raid is fiction.',
     tacticalNotes: [
@@ -87,7 +87,7 @@ const viennaMission: MissionDefinition = {
       'Coats hang on the laundry lines in the court. The booth hook holds the greatcoat Mirage wears. It fools regulars. The booth officer and the dog on the cobble see through it.',
       'The drinker in the café alley reports. He is not a target. The rumour on his table is optional.',
     ],
-    primarySummary: ['Take the liaison minute-book from Schwedenplatz Registry', 'Extract on the far canal steps'],
+    primarySummary: ['Take the liaison minute-book from Schwedenplatz Registry', 'Extract through the north tram gap'],
     secondarySummary: ['Hear the drinker’s rumour', 'Darken the sewer', 'Finish without an alarm'],
   },
   insertionPoint: { pos: { x: 18, y: F0, z: 100 }, floor: 0, radius: 4 },
@@ -107,7 +107,7 @@ const viennaMission: MissionDefinition = {
       id: 'dz_coin_bank',
       code: 'B',
       label: 'Canal-bank shadow',
-      description: 'Dark cobble on the south bank, in front of the booth bridge. Cross, then cross back to the steps.',
+      description: 'Dark cobble on the south bank, in front of the booth bridge. Cross to the registry while the booth is open.',
       pos: { x: 88, y: F0, z: 104 },
       floor: 0,
       facing: -1.56,
@@ -118,7 +118,7 @@ const viennaMission: MissionDefinition = {
       id: 'dz_coin_alley',
       code: 'C',
       label: 'Café alley',
-      description: 'The alley beside the canal café. The drinker reports, and he is not the target. The far steps are west of here.',
+      description: 'The alley beside the canal café. The drinker reports, and he is not the target. The booth bridge is west of the café.',
       pos: { x: 150, y: F0, z: 100 },
       floor: 0,
       facing: -2.13,
@@ -345,8 +345,8 @@ const viennaMission: MissionDefinition = {
     },
     {
       id: 'obj_coin_extract',
-      title: 'Extract on the far canal steps',
-      description: 'Cross back. The steps are on the south bank, the side you came from.',
+      title: 'Extract through the north tram gap',
+      description: 'Leave the registry to the north and follow the tram road to the gap.',
       kind: 'primary',
       type: 'extract',
       status: 'locked',
@@ -409,7 +409,7 @@ const viennaMission: MissionDefinition = {
         {
           kind: 'radio_message',
           sender: 'OVERLORD',
-          text: 'The minute-book is out. Cross back to the far steps. After dawn the booth is shut and the sewer is the walk.',
+          text: 'The minute-book is out. Head north along the tram road. Anyone still south of the canal can use the sewer after dawn.',
           priority: 'info',
         },
       ],
@@ -434,7 +434,7 @@ const viennaMission: MissionDefinition = {
   ],
   initialMarkers: [
     { id: 'mk_v_book', type: 'target', label: 'Minute-book', pos: { x: 118, y: F0, z: 18 }, floor: 0, confirmed: true },
-    { id: 'mk_v_ext', type: 'extraction', label: 'Far canal steps', pos: { x: 48, y: F0, z: 82 }, floor: 0, confirmed: true },
+    { id: 'mk_v_ext', type: 'extraction', label: 'North tram gap', pos: { x: 48, y: F0, z: 82 }, floor: 0, confirmed: true },
     { id: 'mk_v_booth', type: 'danger_zone', label: 'Sector booth — locks at dawn', pos: { x: 86, y: F0, z: 60 }, floor: 0, confirmed: true, radius: 8 },
     { id: 'mk_v_cache_a', type: 'resupply', label: 'Sewer cache', pos: { x: 14, y: F0, z: 108 }, floor: 0, confirmed: true },
     { id: 'mk_v_cache_b', type: 'resupply', label: 'Bank cache', pos: { x: 100, y: F0, z: 112 }, floor: 0, confirmed: true },
@@ -555,16 +555,16 @@ offsetMission(viennaMission, 199, 256);
 export const MISSION_SECTOR_COIN: MissionDefinition = buildRegion(viennaMission, {
   size: [566, 408], ground: 'cobble', palette: park,
   address: ['Schwedenplatz Registry', 'book_vienna', 'ground'],
-  drops: { A: [170, 396], B: [280, 396], C: [400, 396] }, exit: [300, 30],
-  directions: 'The registry is the centre of the ground. Three teams insert on the south bank, facing the canal, and cross by the sewer, the booth, or the café alley. Take the book and leave through the north tram gap.',
+  drops: { A: [206, 368], B: [280, 396], C: [372, 383] }, exit: [300, 30],
+  directions: 'The registry is the centre of the ground. Three teams insert on the south bank, facing the canal, and cross by the sewer, the booth, or a marine swim. Take the book and leave through the north tram gap.',
   land: [
     ['grass', 1.1, [0, 348], [96, 348], [96, 400], [0, 408]],
   ],
   bands: [],
   roads: [
-    ['cobble', 6, [170, 396], [217, 360]],
+    ['cobble', 6, [206, 368], [217, 360]],
     ['cobble', 6, [280, 396], [287, 366]],
-    ['cobble', 6, [400, 396], [349, 360]],
+    ['cobble', 6, [372, 383], [349, 360]],
     ['cobble', 7, [299, 286], [283, 240]],
     ['asphalt', 7, [283, 168], [300, 100], [300, 30]],
   ],

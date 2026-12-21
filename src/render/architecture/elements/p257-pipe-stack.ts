@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p257-pipe-stack',
   name: 'Pipe stack',
   place: 'Hong Kong harbour',
+  front: '-z',
   footprint: { w: 1.75, d: 0.9 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -7,6 +7,8 @@ export interface ArchitectureElement {
   id: string;
   name: string;
   place: string;
+  /** Which side of the authored model should face the starting camera. */
+  front?: '+z' | '-z';
   footprint: { w: number; d: number };
   build: (lib: MaterialLibrary) => THREE.Group;
 }

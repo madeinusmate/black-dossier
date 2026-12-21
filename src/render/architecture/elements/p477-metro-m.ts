@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p477-metro-m',
   name: 'Metro M',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 2.8, d: 2.2 },
   build: (lib) => {
     const group = new THREE.Group();

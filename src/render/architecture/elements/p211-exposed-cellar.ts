@@ -44,17 +44,17 @@ export const element: ArchitectureElement = {
 
     const rim = new THREE.Mesh(lib.track(worldUvPlane(8.2, 7.0, 1.5)), earth);
     rim.rotation.x = -Math.PI / 2;
-    rim.position.set(4.3, 2.15, 3.7);
+    rim.position.set(4.3, 0.012, 3.7);
     group.add(rim);
 
-    addBox(lib, group, brick, 1.15, 0.05, 1.05, 0.32, 2.15, 5.2, 0.6);
-    addBox(lib, group, brick, 6.95, 0.05, 1.05, 0.32, 2.15, 5.2, 0.6);
-    addBox(lib, group, brick, 1.4, 0.05, 1.05, 5.6, 2.15, 0.28, 0.6);
-    addBox(lib, group, brick, 1.4, 0.05, 5.95, 5.6, 2.15, 0.28, 0.6);
-    addBox(lib, group, earth, 0.15, 2.05, 0.2, 8.2, 0.2, 0.9, 0.8);
-    addBox(lib, group, earth, 0.15, 2.05, 6.2, 8.2, 0.2, 1.0, 0.8);
-    addBox(lib, group, earth, 0.15, 2.05, 1.0, 1.05, 0.2, 5.3, 0.8);
-    addBox(lib, group, earth, 7.2, 2.05, 1.0, 1.2, 0.2, 5.3, 0.8);
+    addBox(lib, group, brick, 1.15, 0, 1.05, 0.32, 2.2, 5.2, 0.6);
+    addBox(lib, group, brick, 6.95, 0, 1.05, 0.32, 2.2, 5.2, 0.6);
+    addBox(lib, group, brick, 1.4, 0, 1.05, 5.6, 2.2, 0.28, 0.6);
+    addBox(lib, group, brick, 1.4, 0, 5.95, 5.6, 2.2, 0.28, 0.6);
+    addBox(lib, group, earth, 0.15, 0, 0.2, 8.2, 2.25, 0.9, 0.8);
+    addBox(lib, group, earth, 0.15, 0, 6.2, 8.2, 2.25, 1.0, 0.8);
+    addBox(lib, group, earth, 0.15, 0, 1.1, 1.05, 2.25, 5.1, 0.8);
+    addBox(lib, group, earth, 7.2, 0, 1.1, 1.2, 2.25, 5.1, 0.8);
 
     addBox(lib, group, soot, 1.55, 0.06, 1.45, 5.2, 0.08, 4.35, 0.8);
     addBox(lib, group, water, 1.7, 0.14, 1.6, 2.3, 0.06, 3.9, 0.6);
@@ -75,7 +75,7 @@ export const element: ArchitectureElement = {
     addBox(lib, group, weed, 1.7, 2.2, 5.5, 0.4, 0.16, 0.25, 0.15);
 
     for (let i = 0; i < 6; i++) {
-      addBox(lib, group, brick, 6.35, 0.15 + i * 0.28, 5.2 - i * 0.45, 0.7, 0.08, 0.32, 0.25);
+      addBox(lib, group, brick, 6.35, 0.02, 5.2 - i * 0.45, 0.7, 0.21 + i * 0.28, 0.32, 0.25);
     }
     addBox(lib, group, earth, 6.2, 2.1, 2.4, 0.9, 0.12, 3.4, 0.4);
 

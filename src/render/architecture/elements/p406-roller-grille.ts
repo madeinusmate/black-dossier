@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p406-roller-grille',
   name: 'Roller grille',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 4, d: 3.05 },
   build: (lib) => {
     const group = new THREE.Group();

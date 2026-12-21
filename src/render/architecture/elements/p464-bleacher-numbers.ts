@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p464-bleacher-numbers',
   name: 'Bleacher numbers',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 7.6, d: 4.2 },
   build: (lib): THREE.Group => {
     const root = new THREE.Group();

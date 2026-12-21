@@ -50,6 +50,7 @@ export const element: ArchitectureElement = {
   id: 'p369-sector-board',
   name: 'Sector board',
   place: 'Bornholmer',
+  front: '-z',
   footprint: { w: 6.2, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();

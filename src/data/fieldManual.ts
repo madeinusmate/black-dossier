@@ -19,7 +19,7 @@ export const FIELD_MANUAL_SECTIONS: ManualSection[] = [
     items: [
       {
         heading: 'Split insertion',
-        detail: 'Some missions drop the squad in several zones instead of together. The squad sheet shows each operative\'s drop letter; click it to send him somewhere else. In the mission the same letter sits on his portrait, and double-clicking the portrait (or pressing his number key) jumps the camera to him. The zones are marked on the notebook map.',
+        detail: 'Some missions drop the squad in several zones instead of together. The squad sheet shows each operative\'s drop letter; click it to send him somewhere else. In the mission the same letter sits on his portrait, and clicking his portrait, selecting him on the map or pressing his number key centres the camera on him. The zones are marked on the notebook map.',
       },
       {
         heading: 'Selection & Control Groups',

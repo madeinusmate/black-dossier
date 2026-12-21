@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p342-tie-rod-plate',
   name: 'Tie-rod plate',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 5.8, d: 1.2 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -74,6 +76,7 @@ export const element: ArchitectureElement = {
     curl(1.9, 2.7);
     curl(3.35, 1.55);
 
+    finishWall(group, lib, 'istrian', 0.2, 0.4, 5.2, 3.4, 0.42);
     return group;
   },
 };

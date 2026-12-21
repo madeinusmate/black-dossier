@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import type { ArchitectureElement } from '../types';
 
 export const element: ArchitectureElement = {
   id: 'p144-night-stool',
   name: 'Night stool',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: 1.85, d: 1.75 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();
@@ -108,6 +110,7 @@ export const element: ArchitectureElement = {
     const handleR = box(brass, 0.92, 0.68, 1.2, 0.02, 0.07, 0.02);
     handleR.rotation.z = -0.5;
 
+    finishWall(group, lib, 'limestone', 0.12, 0.86, 1.61, 2.2, 0.48);
     return group;
   },
 };

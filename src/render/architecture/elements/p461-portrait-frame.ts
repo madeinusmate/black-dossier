@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p461-portrait-frame',
   name: 'Portrait frame',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 5.2, d: 2.7 },
   build: (lib): THREE.Group => {
     const root = new THREE.Group();

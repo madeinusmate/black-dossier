@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import type { ArchitectureElement } from '../types';
 
 const box = (
@@ -34,7 +35,11 @@ export const element: ArchitectureElement = {
     const stone = lib.color('#b7ad98', { roughness: 0.95, metalness: 0.02 });
 
     box(lib, group, lime, 0, 0, 0.2, 3.4, 2.8, 0.4);
-    box(lib, group, door, 1.15, 0.08, 0.48, 0.95, 2.05, 0.08);
+    box(lib, group, door, 1.15, 0.08, 0.57, 0.95, 2.05, 0.1);
+    for (const x of [1.05, 2.1]) box(lib, group, stone, x, 0, 0.56, 0.1, 2.13, 0.16);
+    box(lib, group, stone, 0.99, 2.13, 0.56, 1.27, 0.12, 0.19);
+    for (const y of [0.64, 1.68]) box(lib, group, leather, 1.2, y, 0.67, 0.85, 0.09, 0.04);
+    for (const x of [0.78, 2.2]) box(lib, group, bench, x, 0, 1.03, 0.08, 0.35, 0.08);
     box(lib, group, bench, 0.7, 0.35, 0.7, 1.7, 0.08, 0.45);
     box(lib, group, bench, 0.78, 0, 0.78, 0.08, 0.35, 0.08);
     box(lib, group, bench, 2.2, 0, 0.78, 0.08, 0.35, 0.08);
@@ -46,6 +51,7 @@ export const element: ArchitectureElement = {
     box(lib, group, leather, 0.9, 0, 1.95, 0.16, 0.04, 0.18);
     box(lib, group, lamp, 2.55, 1.85, 0.52, 0.16, 0.22, 0.12);
     box(lib, group, stone, 0.6, 0, 1.15, 1.4, 0.02, 0.9);
+    finishWall(group, lib, 'limestone', 0, 0.2, 3.4, 2.8, 0.4);
     return group;
   },
 };

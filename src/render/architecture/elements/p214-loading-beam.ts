@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -24,6 +25,7 @@ export const element: ArchitectureElement = {
   id: 'p214-loading-beam',
   name: 'Loading beam',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 4.2, d: 2.8 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -56,6 +58,7 @@ export const element: ArchitectureElement = {
     addBox(lib, group, dent, 1.85, 0.04, 1.2, 0.4, 0.02, 0.18, 0.15);
     addBox(lib, group, timber, 2.55, 2.55, 1.62, 0.35, 0.55, 0.18, 0.25);
 
+    finishWall(group, lib, 'sandstone', 0.15, 1.7, 3.85, 4.4, 0.4);
     return group;
   },
 };

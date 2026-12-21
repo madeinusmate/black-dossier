@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -46,7 +47,10 @@ export const element: ArchitectureElement = {
 
     addBox(lib, group, iron, 1.35, 2.05, 0.38, 0.08, 0.08, 0.72, 0.15);
     addBox(lib, group, iron, 1.32, 1.55, 0.95, 0.06, 0.52, 0.06, 0.12);
-    addBox(lib, group, iron, 1.2, 1.95, 0.55, 0.06, 0.16, 0.42, 0.12);
+    addBox(lib, group, iron, 1.36, 1.95, 0.39, 0.06, 0.16, 0.42, 0.12);
+    for (const x of [1.21, 1.48]) {
+      for (const z of [0.81, 1.08]) addBox(lib, group, iron, x, 1.35, z, 0.03, 0.32, 0.03);
+    }
     addBox(lib, group, glass, 1.22, 1.35, 0.82, 0.28, 0.32, 0.28, 0.2);
     addBox(lib, group, warm, 1.3, 1.48, 0.9, 0.12, 0.08, 0.12, 0.1);
     addBox(lib, group, iron, 1.18, 1.66, 0.78, 0.36, 0.04, 0.36, 0.15);
@@ -55,6 +59,7 @@ export const element: ArchitectureElement = {
     addBox(lib, group, iron, 0.48, 2.22, 0.38, 0.16, 0.04, 0.08, 0.1);
     addBox(lib, group, iron, 0.48, 1.15, 0.38, 0.16, 0.04, 0.08, 0.1);
 
+    finishWall(group, lib, 'sandstone', 0.08, 0.08, 2.2, 3.4, 0.32);
     return group;
   },
 };

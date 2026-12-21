@@ -50,6 +50,7 @@ export const element: ArchitectureElement = {
   id: 'p367-stamp-desk',
   name: 'Stamp desk',
   place: 'Bornholmer',
+  front: '-z',
   footprint: { w: 3.8, d: 3.4 },
   build: (lib) => {
     const group = new THREE.Group();

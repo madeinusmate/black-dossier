@@ -1,3 +1,4 @@
+import { bridgeHeight, veniceBridges } from '../missions/veniceBridges';
 import { pointInFloorZone, pointToSegmentDist } from '../sim/math';
 import type { FloorZone, MissionDefinition } from '../sim/types';
 import { fbm } from './materials';
@@ -162,6 +163,16 @@ const sampleExtendedSurface = (
   x: number,
   z: number,
 ): { surface: FloorZone['surface']; elevation: number; isPier: boolean; isBuilding: boolean } => {
+  // A polygon excludes its far edge. Continue the open lagoon across that
+  // last grid column as well, otherwise a thin bank appears at the map seam.
+  if (mission.weather === 'lagoon_night' && x >= mission.mapWidth) {
+    return { surface: 'water', elevation: -1.4, isPier: false, isBuilding: false };
+  }
+  if (mission.weather === 'lagoon_night' && z < 0 && x >= 422) {
+    return z > -12 || x >= 574
+      ? { surface: 'water', elevation: -1.4, isPier: false, isBuilding: false }
+      : { surface: 'cobble', elevation: 0.44, isPier: false, isBuilding: false };
+  }
   const inside = x >= 0 && z >= 0 && x <= mission.mapWidth && z <= mission.mapDepth;
   if (inside) {
     resolveGroundAt(zones, grid, x, z, true);
@@ -368,7 +379,11 @@ export const getTerrainField = (mission: MissionDefinition): TerrainField => {
       const macro = (fbm(wx, wz, seed + 7, 3) - 0.45) * 0.45;
       const micro = (fbm(x * 0.14, z * 0.14, seed + 19, 2) - 0.5) * 0.1;
 
-      let h = sample.elevation;
+      // Venice bridge elevations describe the playable deck. The banks under
+      // the stair approaches must stay level with the adjoining pavement.
+      let h = mission.weather === 'lagoon_night' && sample.surface === 'concrete' &&
+        veniceBridges.some(b => Math.abs(b.alongX ? z-b.z : x-b.x) <= b.width/2 &&
+          Math.abs(b.alongX ? x-b.x : z-b.z) <= b.run + 18) ? 0.44 : sample.elevation;
       if (sample.surface === 'grass' || sample.surface === 'snow' || sample.surface === 'dirt') {
         h += macro + micro;
       } else if (sample.surface === 'concrete' || sample.surface === 'cobble' || sample.surface === 'asphalt') {
@@ -444,6 +459,25 @@ export const getTerrainField = (mission: MissionDefinition): TerrainField => {
   const actorHeight = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     actorHeight[i] = waterMask[i] && !pierMask[i] ? 0.04 : Math.max(0.04, height[i]!);
+  }
+
+  if (mission.weather === 'lagoon_night') {
+    // Keep water beneath the span. The bridge deck is a separate rendered mesh.
+    for (const b of veniceBridges) {
+      const radius = b.run + 2;
+      for (let j = Math.floor((b.z - radius - originZ) / FIELD_STEP); j <= (b.z + radius - originZ) / FIELD_STEP; j++) {
+        for (let i = Math.floor((b.x - radius - originX) / FIELD_STEP); i <= (b.x + radius - originX) / FIELD_STEP; i++) {
+          const dx = originX + i * FIELD_STEP - b.x, dz = originZ + j * FIELD_STEP - b.z;
+          const u = b.alongX ? dx : dz, v = b.alongX ? dz : dx;
+          if (Math.abs(v) > b.width / 2 + 0.4) continue;
+          const k = j * cols + i;
+          if (Math.abs(u) < b.run * 0.64) height[k] = -1.2;
+          else height[k] = Math.min(0.42, height[k]!);
+          if (Math.abs(u) <= b.run) actorHeight[k] = bridgeHeight(b, u);
+          else actorHeight[k] = Math.max(0.04, height[k]!);
+        }
+      }
+    }
   }
 
   const field: TerrainField = {

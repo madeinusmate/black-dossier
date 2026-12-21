@@ -14,7 +14,7 @@ const addBox = (
   d: number,
   tile = 0.45,
 ): void => {
-  if (w < 0.02 || h < 0.02 || d < 0.02) return;
+  if (w <= 0 || h <= 0 || d <= 0) return;
   const mesh = new THREE.Mesh(lib.track(worldUvBox(w, h, d, tile)), mat);
   mesh.position.set(x + w / 2, y + h / 2, z + d / 2);
   group.add(mesh);
@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p193-newspaper-kiosk',
   name: 'Newspaper kiosk',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 3.4, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();

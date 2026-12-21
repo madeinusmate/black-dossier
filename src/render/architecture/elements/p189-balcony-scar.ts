@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -67,6 +68,7 @@ export const element: ArchitectureElement = {
     }
     addBox(lib, group, rust, 1.2, 2.5, 0.47, 1.7, 0.03, 0.02, 0.15);
 
+    finishWall(group, lib, 'sandstone', 0.08, 0.08, 4.02, 5.4, 0.36);
     return group;
   },
 };

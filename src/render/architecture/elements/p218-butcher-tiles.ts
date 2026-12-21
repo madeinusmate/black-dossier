@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p218-butcher-tiles',
   name: 'Butcher tiles',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 4.4, d: 3.6 },
   build: (lib) => {
     const group = new THREE.Group();

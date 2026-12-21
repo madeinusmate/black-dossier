@@ -74,7 +74,7 @@ const limeMission: MissionDefinition = {
       id: 'dz_street',
       code: 'A',
       label: 'Street, police coat',
-      description: 'Mirage only. A shut alley east of the dyers. The coat is police. Officers are not fooled.',
+      description: 'Mirage only. Follow the lane below Lime Kilns southeast to the north houses. The coat is police. Officers are not fooled.',
       pos: { x: 90, y: F0, z: 92 },
       floor: 0,
       facing: 0.63,
@@ -314,9 +314,9 @@ const limeMission: MissionDefinition = {
   },
   art: { illustration: 'assets/art/mission_algiers.webp', exposure: 1.02, moonlight: true },
   props: [
-    prop('palm_tree', 26, 102, { scale: 1.15, rotation: 0.4 }),
-    prop('palm_tree', 108, 64, { scale: 1.05, rotation: 1.2 }),
-    prop('palm_tree', 126, 64, { scale: 0.95, rotation: 2.1 }),
+    prop('palm_tree', 26, 108, { scale: 1.15, rotation: 0.4 }),
+    prop('palm_tree', 108, 109, { scale: 1.05, rotation: 1.2 }),
+    prop('palm_tree', 126, 109, { scale: 0.95, rotation: 2.1 }),
     prop('market_stall', 18, 117, { rotation: 0.1, scale: 1 }),
     prop('market_stall', 34, 117, { rotation: -0.15, scale: 0.95 }),
     prop('market_stall', 52, 117, { rotation: 0.2, scale: 1.05 }),
@@ -348,16 +348,16 @@ offsetMission(limeMission, 196, 140);
 export const MISSION_LIME_ROOF: MissionDefinition = buildRegion(limeMission, {
   size: [548, 420], ground: 'cobble', palette: { ...desert, plaster: '#e1d6b8', roof: '#b09d83', landmark: 'market_stall' },
   address: ['East Bindery', 'notebook_algiers', 'upper'],
-  exit: [24, 400], drops: { A: [40, 40] },
-  directions: 'The house is the centre of the casbah. The north lime and the east lime face it across the gap. The police coat comes in from the north-west street, and the notebook is upstairs in East Bindery. The south stair is the long walk off the market.',
+  exit: [24, 400], drops: { A: [126, 81] },
+  directions: 'The house is the centre of the casbah. The north lime and the east lime face it across the gap. The police coat comes in from the north-west street, and the lane around the north side of East Bindery leads to the upstairs notebook. The south stair is the long walk off the market.',
   land: [
     ['grass', 0.4, [430, 300], [520, 300], [530, 340], [420, 340]],
   ],
   bands: [],
   roads: [
-    ['cobble', 6, [40, 40], [40, 80], [160, 80], [160, 170], [250, 200]],
+    ['cobble', 6, [126, 81], [160, 81], [160, 170], [200, 185], [245, 185]],
     ['cobble', 6, [250, 250], [116, 250], [116, 390], [24, 400]],
-    ['cobble', 5, [370, 210], [500, 210]],
+    ['cobble', 5, [357, 187], [401, 187], [401, 178], [496, 178], [496, 187]],
   ],
   blocks: [
     ['terrace', 130, 0, 'Lime Kilns'], ['arcade', 230, 0, 'Silversmiths'], ['market', 330, 0, 'Spice Sellers'],

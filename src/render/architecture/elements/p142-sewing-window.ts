@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import type { ArchitectureElement } from '../types';
 
 export const element: ArchitectureElement = {
   id: 'p142-sewing-window',
   name: 'Sewing window',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: 2.4, d: 1.4 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();
@@ -125,6 +127,7 @@ export const element: ArchitectureElement = {
     bulb.position.set(1.58, 1.38, 0.84);
     group.add(bulb);
 
+    finishWall(group, lib, 'limestone', 0.12, 0.72, 2.16, 2.38, 0.46);
     return group;
   },
 };

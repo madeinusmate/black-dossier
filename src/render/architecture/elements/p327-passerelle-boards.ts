@@ -41,6 +41,7 @@ export const element: ArchitectureElement = {
   id: 'p327-passerelle-boards',
   name: 'Passerelle boards',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 7.4, d: 2.85 },
   build: (lib) => {
     const group = new THREE.Group();

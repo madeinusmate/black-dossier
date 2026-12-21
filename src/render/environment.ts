@@ -1,3 +1,17 @@
+import { bridge as bornholmerBridge } from './districts/bornholmer';
+import { archiveWagon } from './districts/chop';
+import { cane, transporter } from './districts/cuba';
+import { damFace } from './districts/bratsk';
+import { terraces } from './districts/algiers';
+import { districts } from './districts';
+import { districtKit, hut } from './districts/kit';
+import { buildMonument, parishTower, squareDetails, taperVecchie } from './venice/landmarks';
+import type { Monument } from '../missions/districts/veniceSquares';
+import { closedBlock, furnishRoom } from './venice/interiors';
+import { buildTide } from './venice/tide';
+import { buildCanals } from './venice/canals';
+import { buildHouses, planHouses } from './venice/houses';
+import { venetianSurfaces } from './venice/surfaces';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getSearchlightFootprint, isLightGroupPowered } from '../sim/collision';
@@ -1019,29 +1033,46 @@ const buildDoorVisual = (
   const leafW = door.width / 2 - 0.04;
   const ang = Math.atan2(seg.z2 - seg.z1, seg.x2 - seg.x1);
   const leaves: DoorVisual['leaves'] = [];
-  for (const [hx, hz, sign] of [
-    [seg.x1, seg.z1, 1],
-    [seg.x2, seg.z2, -1],
-  ] as Array<[number, number, number]>) {
+  const boom = door.id === 'door_barrier';
+  if (boom) {
     const pivot = new THREE.Group();
-    pivot.position.set(hx, yBase, hz);
-    pivot.rotation.y = -ang + (sign < 0 ? Math.PI : 0);
-    const ry = pivot.rotation.y;
-    const faceZ = (-Math.sin(ry) * outX + Math.cos(ry) * outZ) >= 0 ? 0.2 : -0.2;
-    const leaf = new THREE.Mesh(worldUvBox(leafW, leafH, 0.1, 1.2), woodMat);
-    lib.track(leaf.geometry);
-    leaf.position.set(leafW / 2 + 0.02, leafH / 2, faceZ);
-    leaf.castShadow = true;
-    pivot.add(leaf);
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.16), lib.color('#e6c15a', { roughness: 0.28, metalness: 0.75 }));
-    lib.track(handle.geometry);
-    handle.position.set(leafW - 0.16, 1.05, faceZ);
-    pivot.add(handle);
-    g.add(pivot);
-    leaves.push({ pivot, sign });
+    pivot.position.set(seg.x1, yBase + 1.12, seg.z1);
+    pivot.rotation.y = -ang;
+    for (let i = 0; i < 12; i++) {
+      const stripe = new THREE.Mesh(lib.track(new THREE.BoxGeometry(door.width / 12, 0.24, 0.23)), lib.color(i % 2 ? '#fff4d9' : '#da3026'));
+      stripe.position.x = (i + 0.5) * door.width / 12;
+      stripe.castShadow = true;
+      pivot.add(stripe);
+    }
+    const motor = new THREE.Mesh(lib.track(new THREE.BoxGeometry(0.71, 1.47, 0.72)), steelMat);
+    motor.position.set(seg.x1, yBase + 0.735, seg.z1);
+    g.add(pivot, motor);
+    leaves.push({ pivot, sign: 1 });
+  } else {
+    for (const [hx, hz, sign] of [
+      [seg.x1, seg.z1, 1],
+      [seg.x2, seg.z2, -1],
+    ] as Array<[number, number, number]>) {
+      const pivot = new THREE.Group();
+      pivot.position.set(hx, yBase, hz);
+      pivot.rotation.y = -ang + (sign < 0 ? Math.PI : 0);
+      const ry = pivot.rotation.y;
+      const faceZ = (-Math.sin(ry) * outX + Math.cos(ry) * outZ) >= 0 ? 0.2 : -0.2;
+      const leaf = new THREE.Mesh(worldUvBox(leafW, leafH, 0.1, 1.2), woodMat);
+      lib.track(leaf.geometry);
+      leaf.position.set(leafW / 2 + 0.02, leafH / 2, faceZ);
+      leaf.castShadow = true;
+      pivot.add(leaf);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.16), lib.color('#e6c15a', { roughness: 0.28, metalness: 0.75 }));
+      lib.track(handle.geometry);
+      handle.position.set(leafW - 0.16, 1.05, faceZ);
+      pivot.add(handle);
+      g.add(pivot);
+      leaves.push({ pivot, sign });
+    }
   }
   // Lintel fills the wall above the opening
-  if (wallHeight > leafH + 0.1) {
+  if (!boom && wallHeight > leafH + 0.1) {
     const lintelH = wallHeight - leafH;
     const lintel = new THREE.Mesh(
       worldUvBox(door.width + 0.3, lintelH, 0.3, 2.5),
@@ -1276,7 +1307,18 @@ const bakeUnifiedWaterMap = (lib: MaterialLibrary, mission: MissionDefinition): 
       data[o] = Math.round(Math.min(1, shoreMeters / SHORE_MAX) * 255);
       data[o + 1] = Math.round(Math.min(1, depthMeters / 2.6) * 255);
       data[o + 2] = field.pierMask[i] ? 255 : 0;
-      data[o + 3] = 255;
+      data[o + 3] = 0;
+    }
+  }
+  // Encode the actual frontages in the spare channel for the canal reflection.
+  if (mission.weather === 'lagoon_night') {
+    for (const b of mission.buildings) for (const lot of planHouses(b)) {
+      for (let z = Math.ceil(lot.z); z <= lot.z + lot.d; z++) {
+        for (let x = Math.ceil(lot.x); x <= lot.x + lot.w; x++) {
+          const i = Math.round((z - field.originZ) / field.step) * W + Math.round((x - field.originX) / field.step);
+          data[i * 4 + 3] = Math.round(lot.height) * 10 + lot.col;
+        }
+      }
     }
   }
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
@@ -1307,8 +1349,11 @@ const createOpticalWaterMaterial = (
   originZ: number,
   worldW: number,
   worldD: number,
+  lagoon: boolean,
 ): THREE.ShaderMaterial => {
+
   const mat = new THREE.ShaderMaterial({
+    defines: lagoon ? { VENICE: 1 } : {},
     transparent: true,
     depthWrite: false,
     uniforms: {
@@ -1456,6 +1501,23 @@ const createOpticalWaterMaterial = (
         float streak = smoothstep(0.35, 0.56, chop) * (0.08 + 0.24 * crest);
         col = mix(col, uSky, glint + streak);
 
+        #ifdef VENICE
+          // Trace the reflected orthographic sightline against the height plan.
+          // Break the warm plaster and shadow bands into moving fragments.
+          vec2 reflected = -V.xz + N.xz * 0.7 + vec2(chop, ripple - 0.5) * 0.18;
+          for (int k = 1; k <= 9; ++k) {
+            float reach = 2.9 * float(k);
+            vec2 hit = vWorld + reflected * reach;
+            float code = round(texture2D(uWaterMap,(hit-uOrigin)/uSize).a * 255.);
+            if (floor(code / 10.) < reach * V.y) continue;
+            float bay = fract((hit.x + hit.y + chop) / 2.85);
+            vec3 plaster = mix(vec3(.47,.16,.083),vec3(.86,.65,.38),mod(code,10.) / 8.);
+            vec3 reflectedColor = mix(plaster,vec3(.023,.052,.064),step(.48,bay));
+            col = mix(col, reflectedColor, (0.23 + 0.13 * chop) * (1.0 - smoothstep(14.,28.,reach)));
+            break;
+          }
+          col *= 0.66 + 0.34 * smoothstep(0.0,3.2,shoreDist);
+        #endif
         // A thin lace of foam on the stones, not a crust around the whole shore
         float surf = noise(vWorld * 1.15 + uTime * 0.12) * 0.72 + swell * 0.28;
         float wet = shoreDist + 0.36 * (surf - 0.5) + 0.33 * chop;
@@ -1677,6 +1739,14 @@ const buildInteractableVisual = (
       break;
     }
     case 'fuel_tank': {
+      if (inter.id === 'wagon_shell') {
+        archiveWagon(lib, body);
+        break;
+      }
+      if (inter.id.startsWith('missile_cuba_')) {
+        transporter(lib, body);
+        break;
+      }
       const tank = addB(new THREE.CylinderGeometry(1.0, 1.0, 2.8, 16), lib.color('#7f8a78', { roughness: 0.55, metalness: 0.4 }), 0, 1.15, 0);
       tank.rotation.z = Math.PI / 2;
       addB(new THREE.BoxGeometry(0.3, 0.3, 2.0), darkMetal, -1.0, 0.2, 0);
@@ -1966,6 +2036,12 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     zonesByBuilding.set(z.buildingId, list);
   }
 
+  const design = districts[m.id];
+  const exterior = design && districtKit(lib, (site) => {
+    if (site.b.style === 'quonset') hut(site, snowy);
+    else design(site);
+  });
+  const venice = m.weather === 'lagoon_night' ? venetianSurfaces(lib) : null;
   for (const b of m.buildings) {
     const walls = world.walls.filter((w) => w.buildingId === b.id);
     const zones = zonesByBuilding.get(b.id) ?? [];
@@ -1993,6 +2069,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       state: 'exterior',
     };
 
+    const custom = bv.hasWalls && !bv.hasRoofDeck && (b.roof !== 'none' || b.style === 'quonset') ? exterior : null;
     if (b.style === 'watchtower') {
       const tower = buildWatchtower(lib, b, snowy);
       root.add(tower.group);
@@ -2003,7 +2080,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       continue;
     }
 
-    if (b.style === 'quonset') {
+    if (b.style === 'quonset' && !custom) {
       const group = new THREE.Group();
       const radius = b.d / 2;
       const length = Math.max(2, b.w - 0.3);
@@ -2104,6 +2181,18 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       continue;
     }
 
+    if (venice && (b.id.startsWith('fondamenta_') || b.id.startsWith('venice_'))) {
+      bv.roof = b.id.startsWith('venice_')
+        ? buildMonument(lib, venice, b.id.slice(7) as Monument)
+        : buildHouses(lib, venice, b, []);
+      const base = closedBlock(lib, venice.stone, b);
+      if (b.id === 'venice_vecchie') taperVecchie(base);
+      root.add(base, bv.roof);
+      bv.floorGroups.set(0, base);
+      buildings.push(bv);
+      buildingById.set(b.id, bv);
+      continue;
+    }
     const wallMatKey = wallTextureFor(defaultWallMaterial(b));
     const tint = new THREE.Color('#ffffff').lerp(new THREE.Color(b.wallColor), 0.22).getStyle();
     const exteriorMat = weatherWallMaterial(lib.standard(wallMatKey, { tint, roughness: 0.92 }), WALL_TEXTURE_CONTRAST[wallMatKey] ?? 0.8);
@@ -2146,7 +2235,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       mergeInto(sill, sillExt, exteriorMat, lib);
       mergeInto(sill, sillInt, interiorMat, lib);
       if (sill.children.length > 0) group.add(sill);
-      if (floor === 0 && ext.length > 0) {
+      if (!venice && !custom && floor === 0 && ext.length > 0) {
         const isCasemate = b.style === 'coastal_casemate';
         const r = isCasemate ? Math.min(2.1, b.w * 0.18, b.d * 0.18) : Math.min(0.68, b.w * 0.12, b.d * 0.12);
         const postH = fw.reduce((acc, w) => Math.max(acc, w.height), 3);
@@ -2219,11 +2308,12 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
         const cg = buildCrateWall(lib, { ...cw, floor: 0 });
         group.add(cg);
       }
-      const windows = buildWindows(lib, b, fw.map((w) => ({ ...w, floor: 0 as FloorId })), world.doors.map((d) => ({ ...d, floor: d.floor === floor ? 0 : 1 })) as DoorEntity[], 0, windowMat);
+      const windows = custom || (venice && !bv.hasRoofDeck) ? new THREE.Group() : buildWindows(lib, b, fw.map((w) => ({ ...w, floor: 0 as FloorId })), world.doors.map((d) => ({ ...d, floor: d.floor === floor ? 0 : 1 })) as DoorEntity[], 0, windowMat);
       group.add(windows);
-      if (ext.length > 0 && floor === b.floors - 1) {
+      if (!venice && !custom && ext.length > 0 && floor === b.floors - 1) {
         addStoreyDress(lib, b, group, fw.reduce((acc, w) => Math.max(acc, w.height), 3));
       }
+      if (venice && (b.id === 'bldg_study' || b.id === 'bldg_cafe')) furnishRoom(lib, venice.stone, b, floor, group);
       bv.windowGroups.set(floor, windows);
       root.add(group);
       bv.floorGroups.set(floor, group);
@@ -2241,14 +2331,23 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
         root.add(slabGroup);
         bv.upperSlab = slabGroup;
       } else if (z.surface === 'roof') {
-        const deck = buildFlatRoof(lib, z, FLOOR_HEIGHT, snowy, false);
+        const attic = m.id === 'm_lime_roof' && b.id === 'bldg_attic';
+        const deck = attic ? new THREE.Group() : buildFlatRoof(lib, z, FLOOR_HEIGHT, snowy, false);
+        if (attic) {
+          const slab = placeGeo(worldUvBox(z.w, 0.25, z.d, 3), z.x + z.w / 2, FLOOR_HEIGHT - 0.06, z.z + z.d / 2, 0);
+          mergeInto(deck, [slab], lib.color('#e0c598'), lib);
+        }
         root.add(deck);
         bv.roofDeck = deck;
       }
     }
 
-    if (bv.hasWalls && !bv.hasRoofDeck && roofStyle !== 'none') {
-      if (roofStyle === 'gable' || roofStyle === 'hip') {
+    if (bv.hasWalls && !bv.hasRoofDeck && (custom || roofStyle !== 'none')) {
+      if (venice) {
+        bv.roof = buildHouses(lib, venice, b, walls);
+      } else if (custom) {
+        bv.roof = custom(b, walls, top, windowMat);
+      } else if (roofStyle === 'gable' || roofStyle === 'hip') {
         bv.roof = buildPitchedRoof(lib, b, top, roofStyle, snowy);
         // Bonded warehouse gets a classic raised clerestory skylight monitor along the roof ridge
         if (b.style === 'harbour_warehouse' && bv.roof) {
@@ -2272,7 +2371,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
         const flatTint = b.style === 'casbah' ? '#f4efe4' : b.style === 'plattenbau' ? '#8d9298' : b.style === 'pump_hall' ? '#c4b49a' : b.style === 'dam_hall' ? '#7d868a' : undefined;
         bv.roof = buildFlatRoof(lib, b, top, roofStyle === 'flat_snow' || snowy, b.style !== 'casbah', flatTint);
       }
-      if (bv.roof) addRidgeFurniture(lib, b, bv.roof, top);
+      if (!venice && !custom && bv.roof) addRidgeFurniture(lib, b, bv.roof, top);
       root.add(bv.roof);
     }
 
@@ -2288,6 +2387,12 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     const cx = z.x + z.w / 2;
     const cz = z.z + z.d / 2;
     const terrainH = sampleTerrainHeight(m, cx, cz, 'actor');
+    if (m.id === 'm_lime_roof' && (z.id === 'z_roof_north' || z.id === 'z_roof_house')) {
+      terraces(lib, deck, z, FLOOR_HEIGHT, z.id === 'z_roof_north');
+      deck.position.y += terrainH;
+      root.add(deck);
+      continue;
+    }
     const isCliffShelf = (z.label ?? '').toLowerCase().includes('shelf') || (z.label ?? '').toLowerCase().includes('ridge');
     if (isCliffShelf) {
       // Sculpted snow-streaked faceted granite crag buttress supporting the sniper ledge solidly into the ridge
@@ -2360,16 +2465,23 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   for (const w of world.walls) {
     if (w.buildingId) continue;
     let obj: THREE.Group;
-    if (w.material === 'fence') obj = buildFence(lib, w, linkTex);
+    if (m.id === 'm_cane_reel' && w.id.startsWith('cane_')) obj = cane(lib, w);
+    else if (w.material === 'fence') obj = buildFence(lib, w, linkTex);
     else if (w.material === 'sandbag') obj = buildSandbags(lib, w);
     else if (w.material === 'wood' && w.lowCover) obj = buildCrateWall(lib, w);
     else obj = buildPerimeterWall(lib, w);
     root.add(obj);
+    if (m.id === 'm_coffer_pit' && w.id === 'w_dam_face') damFace(lib, obj, w);
     looseWalls.set(w.id, obj);
   }
 
   // Doors
   for (const door of world.doors) {
+    if (door.id === 'door_barrier') {
+      const bridge = bornholmerBridge(lib, door.x, door.z);
+      bridge.position.y = sampleTerrainHeight(m, door.x - 34, door.z, 'actor');
+      root.add(bridge);
+    }
     const hostWall = world.walls.find((w) => w.buildingId === door.buildingId && w.floor === door.floor);
     const hostBuilding = m.buildings.find((b) => b.id === door.buildingId);
     const outside = hostBuilding ? { x: hostBuilding.x + hostBuilding.w / 2, z: hostBuilding.z + hostBuilding.d / 2 } : null;
@@ -2417,7 +2529,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     const sunVec = harbour
       ? new THREE.Vector3(-0.8, 0.9, 0.35)
       : lagoon
-        ? new THREE.Vector3(-0.4, 0.28, 0.15)
+        ? new THREE.Vector3(-0.56, 0.92, 0.62)
         : desert
           ? new THREE.Vector3(-0.7, 0.35, 0.25)
           : snowy
@@ -2425,15 +2537,16 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
             : new THREE.Vector3(-0.85, 0.62, 0.3);
     const waterMat = createOpticalWaterMaterial(
       lib,
-      lagoon ? '#031018' : desert ? '#1a120c' : harbour ? '#061c26' : snowy ? '#0a1826' : '#0e191e',
-      lagoon ? '#0c3038' : desert ? '#5a3e22' : harbour ? '#1b6d66' : snowy ? '#22465e' : '#24423b',
-      lagoon ? '#7e98a4' : desert ? '#e4c49a' : harbour ? '#c6dedc' : snowy ? '#a6c2de' : '#748aa6',
+      lagoon ? '#0b3840' : desert ? '#1a120c' : harbour ? '#061c26' : snowy ? '#0a1826' : '#0e191e',
+      lagoon ? '#338e88' : desert ? '#5a3e22' : harbour ? '#1b6d66' : snowy ? '#22465e' : '#24423b',
+      lagoon ? '#aedadd' : desert ? '#e4c49a' : harbour ? '#c6dedc' : snowy ? '#a6c2de' : '#748aa6',
       sunVec,
       waterMap,
       -WORLD_MARGIN,
       -WORLD_MARGIN,
       worldW,
       worldD,
+      lagoon,
     );
     waterMaterial = waterMat;
     const wGeo = new THREE.PlaneGeometry(worldW, worldD, 1, 1);
@@ -2531,10 +2644,22 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     }
   }
 
+  const updateTide = venice ? buildTide(lib, root, world, venice.stone) : null;
+  if (venice) root.add(buildCanals(lib, venice.stone), squareDetails(lib, venice));
   for (const piece of m.architecture ?? []) {
+    // The playable span is built to the actual canal width, with a matching deck profile.
+    if (venice && piece.elementId === 'p52-ponte') continue;
     const element = architectureById.get(piece.elementId);
     if (!element) continue;
-    const model = element.build(lib);
+    const model = venice && piece.elementId === 'p50-campanile' ? parishTower(lib, venice.stone) : element.build(lib);
+    if (venice) {
+      // The standalone studies include a water sample. Use the continuous
+      // lagoon surface instead, including under the boats and pilings.
+      model.traverse(child => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial &&
+            child.material.transparent && ['6e8c86','1c6b62'].includes(child.material.color.getHexString())) child.visible = false;
+      });
+    }
     model.position.set(-element.footprint.w / 2, 0, -element.footprint.d / 2);
     const pivot = new THREE.Group();
     pivot.add(model);
@@ -2547,32 +2672,34 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     root.add(pivot);
   }
 
+  const dressLocal = (name: PropSpriteName, x: number, z: number, scale: number) =>
+    dress(name, x + (m.compoundOrigin?.x ?? 0), z + (m.compoundOrigin?.z ?? 0), scale);
   if (snowy) {
-    dress('sled', 21.4, 105.5, 1.05);
-    dress('firewood_snow', 22.1, 102.5, 0.9);
-    dress('signpost_snow', 33.7, 99.3, 1.18);
-    dress('rocks_snow', 34.6, 99.4, 0.7);
-    dress('bush_snow', 26.4, 111.5, 0.67);
-    dress('snow_pile_shovel', 42.8, 108.2, 0.85);
-    dress('firewood_snow', 10.4, 35.6, 1.1);
-    dress('ice_block', 155.6, 29.9, 0.69);
+    dressLocal('sled', 21.4, 105.5, 1.05);
+    dressLocal('firewood_snow', 22.1, 102.5, 0.9);
+    dressLocal('signpost_snow', 33.7, 99.3, 1.18);
+    dressLocal('rocks_snow', 34.6, 99.4, 0.7);
+    dressLocal('bush_snow', 26.4, 111.5, 0.67);
+    dressLocal('snow_pile_shovel', 42.8, 108.2, 0.85);
+    dressLocal('firewood_snow', 10.4, 35.6, 1.1);
+    dressLocal('ice_block', 155.6, 29.9, 0.69);
   } else if (m.weather === 'harbour_mist') {
-    dress('pallet', 13.6, 106.9, 0.95);
-    dress('tyres', 11.4, 106.9, 0.94);
-    dress('crate', 27.4, 102.3, 1.05);
-    dress('barrel', 26.3, 100.8, 0.92);
-    dress('pallet', 24, 106.7, 1.25);
-    dress('tyres', 30.4, 106.5, 0.92);
-    dress('crate', 161.4, 20.7, 0.85);
-  } else {
-    dress('cart_wheel', 7.4, 110.6, 0.88);
-    dress('tall_grass', 8.2, 111.1, 0.85);
-    dress('rocks', 18.7, 91.6, 0.79);
-    dress('tall_grass', 17.1, 90.1, 0.93);
-    dress('tall_grass', 18.2, 91.3, 0.7);
-    dress('pallet', 32.1, 94.2, 1.3);
-    dress('tyres', 52.6, 35.4, 0.98);
-    dress('pallet', 158.8, 42.7, 0.84);
+    dressLocal('pallet', 13.6, 106.9, 0.95);
+    dressLocal('tyres', 11.4, 106.9, 0.94);
+    dressLocal('crate', 27.4, 102.3, 1.05);
+    dressLocal('barrel', 26.3, 100.8, 0.92);
+    dressLocal('pallet', 24, 106.7, 1.25);
+    dressLocal('tyres', 30.4, 106.5, 0.92);
+    dressLocal('crate', 161.4, 20.7, 0.85);
+  } else if (m.id === 'm1_berlin_1952') {
+    dressLocal('cart_wheel', 7.4, 110.6, 0.88);
+    dressLocal('tall_grass', 8.2, 111.1, 0.85);
+    dressLocal('rocks', 18.7, 91.6, 0.79);
+    dressLocal('tall_grass', 17.1, 90.1, 0.93);
+    dressLocal('tall_grass', 18.2, 91.3, 0.7);
+    dressLocal('pallet', 32.1, 94.2, 1.3);
+    dressLocal('tyres', 52.6, 35.4, 0.98);
+    dressLocal('pallet', 158.8, 42.7, 0.84);
   }
 
   // Seamless Scenic Surround Dressing in the WORLD_MARGIN border so scrolling anywhere feels boundless!
@@ -2611,17 +2738,17 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     const harbourVessels: Array<[PropDef['kind'], number, number, number, number]> = [
       ['junk_boat', -26, 78, 1.15, 0.3],
       ['junk_boat', -18, 128, 1.25, -0.5],
-      ['junk_boat', 48, 138, 1.1, 0.15],
-      ['junk_boat', 112, 134, 1.2, -0.35],
-      ['junk_boat', 184, 72, 1.15, 0.8],
-      ['junk_boat', 192, 122, 1.05, 1.4],
+      ['junk_boat', m.mapWidth * 0.28, m.mapDepth + 18, 1.1, 0.15],
+      ['junk_boat', m.mapWidth * 0.66, m.mapDepth + 14, 1.2, -0.35],
+      ['junk_boat', m.mapWidth + 14, m.mapDepth * 0.6, 1.15, 0.8],
+      ['junk_boat', m.mapWidth + 22, m.mapDepth + 2, 1.05, 1.4],
       ['sampan', -14, 58, 1.0, 0.6],
-      ['sampan', 78, 128, 1.0, -0.8],
-      ['sampan', 178, 96, 0.95, 1.1],
+      ['sampan', m.mapWidth * 0.46, m.mapDepth + 8, 1.0, -0.8],
+      ['sampan', m.mapWidth + 8, m.mapDepth * 0.8, 0.95, 1.1],
       ['harbour_buoy', -16, 98, 1.0, 0],
-      ['harbour_buoy', 64, 126, 1.0, 0],
-      ['harbour_buoy', 176, 56, 1.0, 0],
-      ['harbour_buoy', 150, 132, 1.0, 0],
+      ['harbour_buoy', m.mapWidth * 0.38, m.mapDepth + 6, 1.0, 0],
+      ['harbour_buoy', m.mapWidth + 6, m.mapDepth * 0.47, 1.0, 0],
+      ['harbour_buoy', m.mapWidth * 0.88, m.mapDepth + 12, 1.0, 0],
     ];
     for (const [k, sx, sz, sc, rot] of harbourVessels) addScenicProp(k, sx, sz, sc, rot);
     // Lush tropical Kowloon foothills rising north & north-west beyond the quay
@@ -2636,7 +2763,9 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
     for (let i = 0; i < 16; i++) {
       const sx = -30 + scenicRng.next() * (m.mapWidth + 60);
       const sz = m.mapDepth + 4 + scenicRng.next() * 28;
-      const kind: PropDef['kind'] = i % 3 === 0 ? 'sampan' : i % 2 === 0 ? 'palm_tree' : 'bush';
+      const shore = sampleShoreDistance(m, sx, sz);
+      if (Math.abs(shore) < 3) continue;
+      const kind: PropDef['kind'] = shore < 0 ? 'sampan' : i % 2 === 0 ? 'oak' : 'bush';
       addScenicProp(kind, sx, sz, 0.9 + scenicRng.next() * 0.4, scenicRng.next() * Math.PI * 2);
     }
   } else if (m.weather === 'desert_night') {
@@ -2709,6 +2838,9 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       kind = shore < -4 ? (i % 3 === 0 ? 'junk_boat' : i % 3 === 1 ? 'sampan' : 'harbour_buoy') : i % 3 === 0 ? 'palm_tree' : i % 2 === 0 ? 'banyan_tree' : 'bush';
     } else if (m.weather === 'arctic_snow') {
       kind = shore < -3 ? (i % 2 === 0 ? 'iceberg' : 'ice_ridge') : i % 4 === 0 ? 'boulder' : i % 5 === 0 ? 'snowdrift' : 'snow_pine';
+    } else if (shore < 0) {
+      if (m.weather !== 'lagoon_night' || shore > -3) continue;
+      kind = 'sampan';
     } else {
       kind = i % 5 === 0 ? 'ruined_wall' : i % 3 === 0 ? 'oak' : i % 2 === 0 ? 'pine' : 'bush';
     }
@@ -2810,6 +2942,10 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       const target = d.state === 'open' ? 1 : 0;
       dv.openAmount += (target - dv.openAmount) * Math.min(1, dt * 6);
       for (const leaf of dv.leaves) {
+        if (d.id === 'door_barrier') {
+          leaf.pivot.rotation.z = dv.openAmount * 1.48;
+          continue;
+        }
         const base = leaf.pivot.userData.baseRot ?? (leaf.pivot.userData.baseRot = leaf.pivot.rotation.y);
         leaf.pivot.rotation.y = base + leaf.sign * dv.openAmount * 1.45 * (leaf.sign > 0 ? 1 : 1);
         const leafMesh = leaf.pivot.children[0] as THREE.Mesh;
@@ -2865,6 +3001,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
       }
     }
 
+    updateTide?.(w, time);
     if (waterMaterial) waterMaterial.uniforms.uTime!.value = time;
   };
 
@@ -2893,7 +3030,7 @@ export const buildEnvironment = (lib: MaterialLibrary, world: WorldState): Envir
   const pebbles: THREE.BufferGeometry[] = [];
   const pebbleMat = lib.standard('rock', { tint: snowy ? '#c1d4e4' : '#aeb2a7', grayscale: true });
   const shoreRng = createRng(2487);
-  for (const s of shoreDressing(m)) {
+  for (const s of venice ? [] : shoreDressing(m)) {
     for (let index = 0; index < 5; index++) {
       const east = s.x + shoreRng.range(-1.1, 1.1);
       const south = s.z + shoreRng.range(-1.1, 1.1);
@@ -2937,6 +3074,7 @@ const cutFloorOpen = (g: THREE.Group | undefined, open: boolean): void => {
   }
   g.traverse((o) => {
     if (o === g) return;
+    if (o.userData.interiorDetail || o.parent?.userData.interiorDetail) return;
     if (o.userData.floorLink || o.parent?.userData.floorLink) return;
     if (o.userData.sill || o.parent?.userData.sill) {
       o.visible = open;

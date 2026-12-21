@@ -17,7 +17,6 @@ interface TopBarProps {
   onRotateMap: (direction: 1 | -1) => void;
   planning: boolean;
   onSelectOperative: (id: string, additive: boolean) => void;
-  onFocusOperative: (id: string) => void;
   onToggleCones: () => void;
   onToggleExamine: () => void;
   onToggleSync: () => void;
@@ -167,7 +166,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onRotateMap,
   planning,
   onSelectOperative,
-  onFocusOperative,
   onToggleCones,
   onToggleExamine,
   onToggleSync,
@@ -265,7 +263,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               disabled={dead || away}
               aria-keyshortcuts={String(operativeIndex + 1)}
               onClick={(event) => onSelectOperative(operative.id, event.shiftKey)}
-              onDoubleClick={() => onFocusOperative(operative.id)}
             >
               <img className="tb-photo" src={portraitUrl(operative.role)} alt="" draggable={false} />
               <span className="tb-index">{operativeIndex + 1}</span>

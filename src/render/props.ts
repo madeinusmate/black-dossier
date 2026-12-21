@@ -644,8 +644,22 @@ const buildClockTower = (ctx: PropBuildContext): PropVisual => {
   ] as Array<[number, number, number]>) {
     placeMesh(g, new THREE.CircleGeometry(0.62, 20), dialGlow, x, 9.5, z, { ry, cast: false });
     placeMesh(g, new THREE.RingGeometry(0.56, 0.66, 20), rim, x * 1.005, 9.5, z * 1.005, { ry, cast: false });
-    placeMesh(g, boxGeo(0.05, 0.36, 0.03), rim, x * 1.015, 9.62, z * 1.015, { ry, cast: false });
-    placeMesh(g, boxGeo(0.28, 0.05, 0.03), rim, x * 1.015, 9.5, z * 1.015, { ry, cast: false });
+  }
+  // Recessed vents below the dials. Rotate each complete face, including
+  // the hands so the east and west dials also read in profile.
+  for (let side = 0; side < 4; side++) {
+    const face = new THREE.Group();
+    face.rotation.y = side * Math.PI / 2;
+    g.add(face);
+    placeMesh(face, boxGeo(0.86, 2.65, 0.06), granite, 0, 6.17, 1.15);
+    placeMesh(face, boxGeo(0.62, 2.39, 0.06), dark, 0, 6.17, 1.19);
+    for (let i = 0; i < 8; i++) placeMesh(face, boxGeo(0.64, 0.08, 0.1), copper, 0, 5.15 + i * 0.29, 1.24);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      placeMesh(face, boxGeo(0.052, 0.07, 0.03), rim, Math.sin(a) * 0.49, 9.5 + Math.cos(a) * 0.49, 1.271);
+    }
+    placeMesh(face, boxGeo(0.05, 0.4, 0.03), rim, 0, 9.67, 1.28);
+    placeMesh(face, boxGeo(0.31, 0.05, 0.03), rim, 0.14, 9.5, 1.28);
   }
   // Open cupola pillars + patinated green-copper dome + lightning spire
   for (let i = 0; i < 8; i++) {

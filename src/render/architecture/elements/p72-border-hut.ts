@@ -50,6 +50,7 @@ export const element: ArchitectureElement = {
   id: 'p72-border-hut',
   name: 'Border hut',
   place: 'Chop gauge yard',
+  front: '-z',
   footprint: { w: 5.6, d: 4.8 },
   build: (lib) => {
     const root = new THREE.Group();

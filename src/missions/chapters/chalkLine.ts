@@ -88,7 +88,7 @@ const chalkMission: MissionDefinition = {
     tacticalNotes: [
       'A shot ends the mission. Suppressed rounds count. Do not bring a rifle you mean to fire.',
       'The recess flap starts locked. A few minutes after insertion it is unwatched and open, then it closes again. The latrine trench on the west, and the cut behind the tent, still reach the table.',
-      'Three teams insert south of the chalk: the west gravel, the road east of the orchard, and the trench mouth.',
+      'Three teams insert south of the chalk: the west gravel, the convoy track west of Rear Camp, and the trench mouth.',
       'North of the chalk, a body left in the open is an incident. South of the line, or a body stowed in a hide, is not.',
       'Dawn sits the delegates down. The wrong sheet cannot still be on the table. Extract is south of the chalk.',
     ],
@@ -104,10 +104,10 @@ const chalkMission: MissionDefinition = {
       id: 'dz_west',
       code: 'A',
       label: 'South-west gravel',
-      description: 'At the far end of the trench, west of the orchard. Follow the low ground north.',
+      description: 'East of Plum Orchard. Follow the low ground north past the paddy gate to the west side of the wire.',
       pos: { x: 46, y: F0, z: 116 },
       floor: 0,
-      facing: -0.92,
+      facing: -1.69,
       capacity: 3,
       affinity: ['green_beret', 'sapper', 'medic', 'recon'],
     },
@@ -115,7 +115,7 @@ const chalkMission: MissionDefinition = {
       id: 'dz_south',
       code: 'B',
       label: 'South track',
-      description: 'The south convoy track. Head northwest past the orchard for the conference tents.',
+      description: 'Follow the convoy track northwest around Rear Camp, then turn north toward the canvas shelters.',
       pos: { x: 78, y: F0, z: 114 },
       floor: 0,
       facing: -1.5,
@@ -129,7 +129,7 @@ const chalkMission: MissionDefinition = {
       description: 'The sunken trench south of the chalk. It runs north behind the conference tent and still reaches the folio after the flap closes.',
       pos: { x: 16, y: F0, z: 104 },
       floor: 0,
-      facing: -0.91,
+      facing: -1.57,
       capacity: 2,
       affinity: ['engineer', 'sapper', 'medic'],
     },
@@ -572,7 +572,7 @@ offsetMission(chalkMission, 196, 173);
 
 export const MISSION_CHALK_LINE: MissionDefinition = buildRegion(chalkMission, {
   size: [568, 432], ground: 'dirt', palette: forest,
-  drops: { A: [160, 380], B: [270, 408], C: [140, 400] }, exit: [540, 250],
+  drops: { A: [160, 380], B: [270, 408], C: [212, 310] }, exit: [540, 250],
   directions: 'The conference tents are the centre of the ground. Three teams insert on the south approaches, facing the chalk. After the exchange, cross the east creek and meet the convoy at the bend.',
   land: [
     ['grass', 1.4, [0, 16], [120, 20], [120, 150], [0, 160]],
@@ -584,9 +584,9 @@ export const MISSION_CHALK_LINE: MissionDefinition = buildRegion(chalkMission, {
     ['wood', 12, 0.7, [360, 250], [410, 250]],
   ],
   roads: [
-    ['dirt', 6, [160, 380], [212, 310]],
-    ['dirt', 6, [270, 408], [180, 400], [212, 310]],
-    ['dirt', 5, [140, 400], [180, 400]],
+    ['dirt', 6, [160, 380], [153, 324], [179, 281], [206, 267]],
+    ['dirt', 6, [270, 408], [234, 384], [231, 311], [253, 291]],
+    ['dirt', 5, [212, 310], [212, 289]],
     ['dirt', 7, [368, 250], [540, 250]],
   ],
   blocks: [

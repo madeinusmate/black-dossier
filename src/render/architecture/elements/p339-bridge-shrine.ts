@@ -23,6 +23,7 @@ export const element: ArchitectureElement = {
   id: 'p339-bridge-shrine',
   name: 'Bridge shrine',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 4.8, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -6,6 +6,7 @@ export const element: ArchitectureElement = {
   id: 'p54-flooded-gate',
   name: 'Flooded water-gate',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 14, d: 11 },
   build: (lib: MaterialLibrary): THREE.Group => {
     const group = new THREE.Group();

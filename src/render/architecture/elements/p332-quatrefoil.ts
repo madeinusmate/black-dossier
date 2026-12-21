@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p332-quatrefoil',
   name: 'Quatrefoil',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 3.6, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -67,6 +69,7 @@ export const element: ArchitectureElement = {
     put(group, lib, iron, 1.2, 1.1, 0.78, 0.22, 0.06, 0.18, 0.1);
     put(group, lib, dark, 1.45, 1.36, 1.16, 0.7, 0.08, 0.08, 0.15);
 
+    finishWall(group, lib, 'istrian', 0.18, 1.25, 3.24, 3.4, 0.72);
     return group;
   },
 };

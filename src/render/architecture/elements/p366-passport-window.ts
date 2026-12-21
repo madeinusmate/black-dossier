@@ -14,7 +14,7 @@ const addBox = (
   d: number,
   tile = 0.4,
 ): void => {
-  if (w < 0.005 || h < 0.005 || d < 0.005) return;
+  if (w <= 0 || h <= 0 || d <= 0) return;
   const mesh = new THREE.Mesh(lib.track(worldUvBox(w, h, d, tile)), mat);
   mesh.position.set(x + w / 2, y + h / 2, z + d / 2);
   group.add(mesh);
@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p366-passport-window',
   name: 'Passport window',
   place: 'Bornholmer',
+  front: '-z',
   footprint: { w: 4.8, d: 3.4 },
   build: (lib) => {
     const group = new THREE.Group();

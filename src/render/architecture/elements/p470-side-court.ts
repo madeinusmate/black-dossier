@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p470-side-court',
   name: 'Side court',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 9.4, d: 7.8 },
   build: (lib): THREE.Group => {
     const root = new THREE.Group();

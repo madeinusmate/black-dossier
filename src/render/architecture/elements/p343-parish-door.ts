@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p343-parish-door',
   name: 'Parish door',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 3.8, d: 3.4 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -69,6 +71,7 @@ export const element: ArchitectureElement = {
     put(group, lib, stone, 2.56, 1.4, 1.88, 0.14, 0.26, 0.08, 0.12);
     put(group, lib, glow, 2.59, 1.38, 1.86, 0.06, 0.08, 0.04, 0.08);
 
+    finishWall(group, lib, 'istrian', 0.3, 2.05, 3.2, 3.15, 0.75);
     return group;
   },
 };

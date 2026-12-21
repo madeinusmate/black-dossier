@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p489-broken-slab',
   name: 'Broken slab',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 8.8, d: 8.0 },
   build: (lib) => {
     const group = new THREE.Group();

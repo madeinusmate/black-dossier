@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p270-godown-catwalk',
   name: 'Godown catwalk',
   place: 'Hong Kong harbour',
+  front: '-z',
   footprint: { w: 8.8, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();

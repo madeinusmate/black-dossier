@@ -14,7 +14,7 @@ const addBox = (
   d: number,
   tile = 0.8,
 ): void => {
-  if (w < 0.02 || h < 0.02 || d < 0.02) return;
+  if (w <= 0 || h <= 0 || d <= 0) return;
   const geo = lib.track(worldUvBox(w, h, d, tile));
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x + w / 2, y + h / 2, z + d / 2);

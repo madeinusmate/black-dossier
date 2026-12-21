@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p253-gold-grille',
   name: 'Gold grille',
   place: 'Hong Kong harbour',
+  front: '-z',
   footprint: { w: 3.6, d: 2.7 },
   build: (lib) => {
     const group = new THREE.Group();

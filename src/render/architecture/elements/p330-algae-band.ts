@@ -23,6 +23,7 @@ export const element: ArchitectureElement = {
   id: 'p330-algae-band',
   name: 'Algae band',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 5.2, d: 1.55 },
   build: (lib) => {
     const group = new THREE.Group();

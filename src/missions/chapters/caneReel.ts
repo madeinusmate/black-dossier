@@ -96,7 +96,7 @@ const caneMission: MissionDefinition = {
   maxSquadSize: 6,
   recommendedRoles: ['recon', 'sapper', 'green_beret', 'spy', 'engineer', 'medic'],
   briefing: {
-    summary: `${ANDERSON} A shot on a missile ends the night. The legal rifle targets are the radar crew. Hawkeye exposes one film reel from the single cane blind after the radar generator is dead. A sunken ditch along the east edge reaches that generator and never crosses the missile pad. Extract through the northeast tree line beyond the river.`,
+    summary: `${ANDERSON} A shot on a missile ends the night. The legal rifle targets are the radar crew. Hawkeye exposes one film reel from the single cane blind after the radar generator is dead. A sunken ditch along the east edge reaches that generator and never crosses the missile pad. Extract through the northwest tree line beyond the nursery.`,
     historicalContext:
       '27 October 1962, Black Saturday. Major Rudolf Anderson Jr. was shot down over eastern Cuba in his U-2. Missile sites in the cane, including around Sagua la Grande, were real. Your site is fiction in that cane, that night. You do not shoot down the aircraft.',
     tacticalNotes: [
@@ -129,7 +129,7 @@ const caneMission: MissionDefinition = {
       id: 'dz_tree',
       code: 'B',
       label: 'Far tree line',
-      description: 'Palms east of the weigh house. The rail causeway crosses the river to the north.',
+      description: 'Between South Plantation and Hillside Villa. Follow the palm track north and turn west to the ditch.',
       pos: { x: 120, y: F0, z: 12 },
       floor: 0,
       facing: -2.53,
@@ -426,15 +426,16 @@ CANE_REEL_PAD.z += 151;
 
 export const MISSION_CANE_REEL: MissionDefinition = buildRegion(caneMission, {
   size: [580, 410], ground: 'grass', palette: tropical,
-  exit: [40, 40], drops: { A: [120, 400], B: [540, 380] },
+  exit: [40, 40], drops: { A: [110, 352], B: [436, 329] },
   directions: 'The missile pad is the centre of the cane. The cart track comes up from the south, the palms come in from the south-east, and the ditch mouth stays on the east edge of the clearing. Leave by the north-west tree line.',
   land: [
     ['grass', 0.4, [370, 20], [440, 20], [440, 60], [370, 60]],
   ],
   bands: [],
   roads: [
-    ['dirt', 5, [40, 40], [40, 84], [560, 84], [560, 380]],
-    ['dirt', 5, [120, 400], [110, 400], [110, 160], [180, 155]],
+    ['dirt', 5, [40, 40], [40, 84], [197, 84], [197, 156]],
+    ['dirt', 5, [110, 352], [110, 221], [192, 221]],
+    ['dirt', 4, [436, 329], [436, 275], [397, 256], [362, 256]],
   ],
   blocks: [
     ['farm', 140, 0, 'Palm Nursery'], ['camp', 250, 0, 'West Clearing'],

@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p192-static-tram',
   name: 'Static tram',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 10.2, d: 3.8 },
   build: (lib) => {
     const group = new THREE.Group();

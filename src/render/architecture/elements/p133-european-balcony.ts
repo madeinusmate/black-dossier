@@ -8,6 +8,7 @@ export const element: ArchitectureElement = {
   id: 'p133-european-balcony',
   name: 'European balcony',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: W, d: D },
   build: (lib) => {
     const group = new THREE.Group();

@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p512-mudroom',
   name: 'Mudroom',
   place: 'Bratsk dam',
+  front: '-z',
   footprint: { w: 6.8, d: 4.4 },
   build: (lib) => {
     const group = new THREE.Group();

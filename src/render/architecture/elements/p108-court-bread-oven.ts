@@ -35,14 +35,31 @@ export const element: ArchitectureElement = {
     dome.position.set(1.25, 0.35, 1.15);
     group.add(dome);
     box(lib, group, clayDark, 0.45, 0, 0.45, 1.6, 0.38, 1.4);
-    box(lib, group, mouth, 0.85, 0.28, 1.55, 0.7, 0.42, 0.18);
-    box(lib, group, soot, 0.78, 0.68, 1.58, 0.84, 0.28, 0.06);
+    const opening = new THREE.Shape();
+    opening.moveTo(-0.32, 0);
+    opening.lineTo(-0.32, 0.16);
+    opening.absarc(0, 0.16, 0.32, Math.PI, 0, true);
+    opening.lineTo(0.32, 0);
+    opening.closePath();
+    const throat = new THREE.Mesh(lib.track(new THREE.ExtrudeGeometry(opening, {
+      depth: 0.46, curveSegments: 8, bevelEnabled: false,
+    })), mouth);
+    throat.position.set(1.25, 0.38, 1.47);
+    group.add(throat);
+    for (let i = 0; i < 11; i++) {
+      const a = (i + 0.5) * Math.PI / 11;
+      const brick = box(lib, group, i === 5 ? soot : clayDark, 0, 0, 0, 0.105, 0.13, 0.3);
+      brick.position.set(1.25 + Math.cos(a) * 0.37, 0.54 + Math.sin(a) * 0.37, 1.8);
+      brick.rotation.z = a - Math.PI / 2;
+    }
+    for (const x of [0.82, 1.56]) box(lib, group, clayDark, x, 0.38, 1.57, 0.12, 0.16, 0.38);
+    box(lib, group, clay, 0.77, 0.29, 1.82, 0.96, 0.09, 0.28);
     box(lib, group, wood, 1.85, 0, 0.35, 0.12, 0.12, 0.7);
-    box(lib, group, wood, 2.05, 0.08, 0.4, 0.1, 0.1, 0.55);
-    box(lib, group, wood, 1.95, 0.16, 0.5, 0.08, 0.08, 0.4);
+    box(lib, group, wood, 2.05, 0, 0.4, 0.1, 0.1, 0.55);
+    box(lib, group, wood, 1.95, 0.1, 0.5, 0.08, 0.08, 0.4);
     const peel = box(lib, group, wood, 0.2, 0.1, 1.7, 0.08, 1.15, 0.28);
     peel.rotation.z = -0.28;
-    peel.position.set(0.48, 0.85, 1.82);
+    peel.position.set(0.48, 0.56, 1.82);
     return group;
   },
 };

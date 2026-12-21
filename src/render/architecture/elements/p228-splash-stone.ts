@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p228-splash-stone',
   name: 'Splash stone',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 2.6, d: 2.4 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p478-escalator-slot',
   name: 'Escalator slot',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 4.8, d: 7.0 },
   build: (lib) => {
     const group = new THREE.Group();

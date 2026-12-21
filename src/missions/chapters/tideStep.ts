@@ -1,3 +1,6 @@
+import { buildSquares } from '../districts/veniceSquares';
+import { crossCanal } from '../veniceBridges';
+import { buildFondamente } from '../districts/dorsoduro';
 import { buildRegion, park } from '../districts/landscape';
 import { FLOOR_HEIGHT, type MissionDefinition } from '../../sim/types';
 import { door, patrol, shell, thing } from '../levelKit';
@@ -52,7 +55,7 @@ const tideMission: MissionDefinition = {
       'Every ground room has a stair. The stair halls stay dry when the ground floor is lost. Someone left in a ground room at 18:00 is lost. The piano nobile does not flood.',
       'The high bridge stays concrete, above the peak. You do not open a sluice.',
       'The case can sit on the piano nobile through the peak and leave by the landing after 21:00.',
-      'The lamps are dead. The water is black. This is the storm, not a night you can drain.',
+      'The street lamps are out. Watch the waterline on the quay. The flood recedes only after the peak.',
     ],
     primarySummary: ['Carry the case above the ground floor', 'Extract from the landing after 21:00'],
     secondarySummary: ['Be on the piano nobile when the peak hits', 'Leave the rio to the marine'],
@@ -85,8 +88,8 @@ const tideMission: MissionDefinition = {
     {
       id: 'dz_south',
       code: 'C',
-      label: 'South campo edge',
-      description: 'The gardens at the south end of the long canal. Cross west at the boatbuilders.',
+      label: 'West campo edge',
+      description: 'North of Old Ferry. Follow the canal approach east over the high bridge to the study.',
       pos: { x: 150, y: F0, z: 100 },
       floor: 0,
       facing: -0.09,
@@ -104,7 +107,7 @@ const tideMission: MissionDefinition = {
       w: 22,
       d: 16,
       floors: 2,
-      style: 'colonial_shophouse',
+      style: 'calle',
       roofColor: '#5c4638',
       wallColor: '#d8c8ae',
       roof: 'hip',
@@ -119,7 +122,7 @@ const tideMission: MissionDefinition = {
       w: 18,
       d: 14,
       floors: 2,
-      style: 'colonial_shophouse',
+      style: 'calle',
       roofColor: '#5c4638',
       wallColor: '#d2c2a6',
       roof: 'hip',
@@ -133,7 +136,7 @@ const tideMission: MissionDefinition = {
     { id: 'z_bridge', x: 0, z: 46, w: 42, d: 16, floor: 0, surface: 'concrete', baseLighting: 0.2, elevation: 2.6, label: 'Bridge above the peak' },
     { id: 'z_mole', x: 4, z: 8, w: 9, d: 8, floor: 0, surface: 'concrete', baseLighting: 0.18, elevation: 0.66, label: 'Rio mooring' },
     { id: 'z_landing', x: 314, z: 181, w: 36, d: 18, floor: 0, surface: 'water', baseLighting: 0.12, elevation: 0.2, label: 'Boat landing' },
-    { id: 'z_campo', x: 28, z: 36, w: 90, d: 40, floor: 0, surface: 'cobble', baseLighting: 0.14, elevation: 0.4, label: 'Campo' },
+    { id: 'z_campo', x: 28, z: 36, w: 90, d: 40, floor: 0, surface: 'cobble', baseLighting: 0.14, elevation: 0.4, label: 'Campo Santa Margherita' },
     { id: 'z_calle_n', x: 24, z: 8, w: 120, d: 18, floor: 0, surface: 'cobble', baseLighting: 0.15, elevation: 0.32, isShadow: true, label: 'Calle north' },
     { id: 'z_calle_e', x: 120, z: 8, w: 48, d: 108, floor: 0, surface: 'cobble', baseLighting: 0.15, elevation: 0.32, isShadow: true, label: 'Calle east' },
     { id: 'z_dry', x: 128, z: 2, w: 36, d: 12, floor: 0, surface: 'concrete', baseLighting: 0.18, elevation: 1.5, label: 'Dry start' },
@@ -203,13 +206,13 @@ const tideMission: MissionDefinition = {
     patrol('en_t_pair', 'regular_guard', 'warsaw_pact', 'Pair', 84, 66, 0, W, loop([[76, 64, 4, W], [94, 68, 4, E]])),
     patrol('en_t_elite', 'elite_soldier', 'warsaw_pact', 'Launch watch', 36, 64, 0, N, loop([[32, 60, 4, N], [44, 68, 4, S]])),
     patrol('en_t_radio', 'radio_operator', 'warsaw_pact', 'Dead-phone man', 100, 64, 0, W, loop([[94, 62, 5, W], [108, 66, 4, E]])),
-    patrol('en_t_far', 'regular_guard', 'warsaw_pact', 'Far campo', 110, 48, 0, W, loop([[102, 46, 4, W], [116, 52, 4, E]])),
+    patrol('en_t_far', 'regular_guard', 'warsaw_pact', 'Far campo', 110, 48, 0, W, loop([[102, 46, 4, W], [112, 50, 4, E]])),
     patrol('en_t_lane', 'regular_guard', 'warsaw_pact', 'Lane', 48, 62, 0, E, loop([[42, 58, 4, E], [56, 64, 4, W]])),
     patrol('en_t_tech', 'technician', 'warsaw_pact', 'Lamp man', 74, 46, 0, S, loop([[68, 44, 4, S], [82, 48, 4, N]])),
     patrol('en_t_south2', 'regular_guard', 'warsaw_pact', 'South pair', 88, 72, 0, N, loop([[80, 70, 4, N], [98, 74, 4, S]])),
     patrol('en_t_civ', 'civilian', 'civilian', 'A neighbour', 64, 64, 0, E, loop([[58, 62, 6, E], [72, 66, 5, W]]), { civilianBehavior: 'report' }),
     patrol('en_t_civ2', 'civilian', 'civilian', 'A boatman', 50, 54, 0, S, loop([[46, 52, 6, S], [56, 56, 5, N]]), { civilianBehavior: 'report' }),
-    patrol('en_t_east_c', 'regular_guard', 'warsaw_pact', 'Campo east', 108, 60, 0, W, loop([[100, 56, 4, W], [114, 64, 4, E]])),
+    patrol('en_t_east_c', 'regular_guard', 'warsaw_pact', 'Campo east', 108, 60, 0, W, loop([[100, 56, 4, W], [111, 64, 4, E]])),
     patrol('en_t_bridge2', 'elite_soldier', 'warsaw_pact', 'Bridge elite', 30, 50, 0, S, loop([[26, 48, 4, S], [36, 52, 4, N]])),
     patrol('en_t_dry_a', 'regular_guard', 'warsaw_pact', 'Dry-start sentry', 140, 6, 0, S, loop([[136, 6, 4, S], [146, 6, 3, E]]), { initiallySpotted: true }),
     patrol('en_t_dry_b', 'regular_guard', 'warsaw_pact', 'Dry-start patrol', 156, 7, 0, W, loop([[152, 6, 3, W], [160, 8, 3, E]])),
@@ -323,47 +326,64 @@ const tideMission: MissionDefinition = {
     ],
   },
   props: [
-    prop('palm_tree', 30, 44, { scale: 1.1 }, 'palm_campo'),
-    prop('palm_tree', 44, 108, { scale: 1 }, 'palm_south'),
-    prop('palm_tree', 158, 70, { scale: 0.95, rotation: 0.6 }, 'palm_east'),
+    prop('lamp_post', 30, 44, { scale: 1.1 }, 'palm_campo'),
+    prop('oak', 44, 108, { scale: 1 }, 'palm_south'),
+    prop('lamp_post', 162, 70, { scale: 0.95, rotation: 0.6 }, 'palm_east'),
     prop('palm_tree', 148, 16, { scale: 1.05, rotation: 1.2 }, 'palm_dry'),
     prop('sampan', 12, 30, { rotation: 0.4 }, 'sampan_north'),
     prop('sampan', 6, 36, { scale: 0.95, rotation: 1.1 }, 'sampan_mid'),
     prop('sampan', 14, 78, { rotation: 0.3 }, 'sampan_south'),
-    prop('sampan', 330, 208, { scale: 0.9, rotation: 2 }, 'sampan_landing'),
-    prop('boulder', 36, 18, { scale: 0.85, rotation: 0.4 }, 'stone_calle'),
-    prop('rock', 124, 108, { scale: 0.8, rotation: 1 }, 'stone_south'),
-    prop('rock', 90, 20, { scale: 0.75, rotation: 0.2 }, 'stone_north'),
+    prop('sampan', 350, 208, { scale: 0.9, rotation: 2 }, 'sampan_landing'),
+    prop('oak', 37, 19, { scale: 0.84 }, 'campo_plane'),
+    prop('rock', 124, 96, { scale: 0.8, rotation: 1 }, 'stone_south'),
+    prop('oak', 90, 20, { scale: 0.72 }, 'parish_tree'),
     prop('lamp_post', 40, 52),
     prop('lamp_post', 110, 50),
     prop('barrel', 120, 40),
-    prop('crate_stack', 140, 60, { scale: 0.8 }),
+    prop('market_stall', 127, 55, {rotation: Math.PI / 2}, 'campo_pescheria'),
+    prop('market_stall', 127, 61, {rotation: Math.PI / 2}, 'campo_produce'),
+    prop('oak', 125, 45, {scale: 0.88}, 'campo_east_tree'),
+    prop('oak', 86, 75, {scale: 0.77}, 'campo_south_tree'),
+    prop('oak', 43, 68, {scale: 0.67}, 'campo_west_tree'),
+    // Green canvas produce stalls along the Zattere, with a clear strip by the water.
+    prop('market_stall', 334, -9, { rotation: Math.PI / 2 }, 'zattere_fruit'),
+    prop('market_stall', 334, -3, { rotation: Math.PI / 2 }, 'zattere_fish'),
+    prop('market_stall', 334, 58, { rotation: Math.PI / 2 }, 'zattere_herbs'),
+    prop('crate_stack', 333, 54, { scale: 0.72 }, 'zattere_crates'),
+    prop('crate_stack', 138, 60, { scale: 0.8 }),
   ],
   groundPaint: [
     { kind: 'puddle', radius: 2.2, points: [[48, 60], [90, 70], [120, 48]] },
-    { kind: 'path', surface: 'dirt', width: 1.6, points: [[40, 40], [56, 40], [66, 36]] },
   ],
-  art: { illustration: 'assets/art/mission_venice.webp', exposure: 0.86, moonlight: false },
+  art: { illustration: 'assets/art/mission_venice.webp', exposure: 1.04, moonlight: false },
   architecture: venicePieces(),
   compoundOrigin: { x: 236, z: 187 },
 };
 
 offsetMission(tideMission, 236, 187);
 
-export const MISSION_TIDE_STEP: MissionDefinition = buildRegion(tideMission, {
-  size: [608, 434], ground: 'cobble', palette: { ...park, trees: ['palm_tree', 'oak'], landmark: 'lamp_post', roof: '#a86143' },
-  drops: { B: [560, 40], C: [40, 240] }, exit: [566, 377],
-  directions: 'The study is the centre of Dorsoduro. Neptune comes in from the rio on the west, the east calle comes down from the north-east, and the gardens come in from the west. The boat landing stays on the south-east quay.',
-  land: [
-    ['grass', 0.4, [470, 8], [530, 8], [530, 28], [470, 28]],
+export const MISSION_TIDE_STEP: MissionDefinition = buildFondamente(buildRegion(tideMission, {
+  groves: false,
+  size: [608, 434], ground: 'cobble', palette: { ...park, trees: ['oak'], landmark: 'lamp_post', roof: '#a86143' },
+  drops: { B: [422, 54], C: [159, 231] }, exit: [566, 377],
+  directions: 'The study faces Campo Santa Margherita. Piazza San Marco lies to the north-east, across the canal. Neptune comes in from the rio on the west, the east calle comes down from the north-east, and the Old Ferry team crosses the high bridge from the west. The boat landing stays on the south-east quay.',
+  bands: [
+    ['water', 10, -1.4, [0, 122], [590, 122]],
+    ...crossCanal.map((x): ['concrete', number, number, [number, number], [number, number]] =>
+      ['concrete', 6, 1.05, [x, 114], [x, 130]]),
+    ['water', 20, -1.4, [246, 0], [246, 187]],
+    ['water', 18, -1.4, [245, 307], [236, 327], [236, 434]],
+    ['water', 34, -1.4, [591, 0], [591, 434]],
+    ['concrete', 8, 1.2, [226, 142], [268, 142]],
+    ['concrete', 7, 1.2, [221, 313], [260, 313]],
   ],
-  bands: [],
   roads: [
-    ['cobble', 6, [560, 40], [400, 40], [400, 175]],
-    ['cobble', 6, [40, 240], [230, 240]],
+    ['cobble', 5, [353, 269], [404, 284], [540, 284], [540, 377], [550, 377]],
+    ['cobble', 6, [422, 54], [405, 81], [405, 175], [345, 185]],
+    ['cobble', 6, [159, 231], [230, 240], [263, 240]],
   ],
   blocks: [
-    ['tenement', 40, 52, 'North Calle'], ['market', 140, 52, 'Paper Market'], ['civic', 440, 52, 'Music School'],
+    ['tenement', 40, 52, 'North Calle'], ['market', 140, 52, 'Paper Market'], buildSquares,
     ['arcade', 40, 130, 'Theatre'], ['terrace', 140, 130, 'West Loggia'],
     ['tenement', 440, 130, 'East Loggia'], ['market', 40, 250, 'Rialto Stalls'],
     ['docks', 140, 250, 'Old Ferry'], ['arcade', 300, 52, 'Glass Market', 'supply'],
@@ -372,4 +392,4 @@ export const MISSION_TIDE_STEP: MissionDefinition = buildRegion(tideMission, {
     ['tenement', 140, 322, 'Garden Houses', 'rest'], ['arcade', 450, 366, 'Customs Walk'],
     ['docks', 440, 290, 'Salt Quay'],
   ],
-});
+}));

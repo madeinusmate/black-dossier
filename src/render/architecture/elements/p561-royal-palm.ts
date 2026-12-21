@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leafBlade } from '../leaves';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -31,20 +32,10 @@ const addFrond = (
   droop: number,
   width: number,
 ): void => {
-  const frond = new THREE.Group();
-  frond.position.set(cx, cy, cz);
-  frond.rotation.y = ang;
-  const leaf = new THREE.Mesh(lib.track(worldUvBox(len, 0.035, width, 0.4)), mat);
-  const c = Math.cos(droop);
-  const s = Math.sin(droop);
-  leaf.rotation.z = -droop;
-  leaf.position.set(0.22 + (len / 2) * c, 0.04 - (len / 2) * s, 0);
-  frond.add(leaf);
-  const rib = new THREE.Mesh(lib.track(worldUvBox(len * 0.92, 0.02, 0.035, 0.25)), mat);
-  rib.rotation.z = -droop;
-  rib.position.set(0.24 + (len * 0.46) * c, 0.055 - (len * 0.46) * s, 0);
-  frond.add(rib);
-  group.add(frond);
+  const leaf = new THREE.Mesh(lib.track(leafBlade(len, width * 1.4, len * Math.sin(droop), true)), mat);
+  leaf.position.set(cx, cy, cz);
+  leaf.rotation.y = ang;
+  group.add(leaf);
 };
 
 export const element: ArchitectureElement = {
@@ -56,11 +47,11 @@ export const element: ArchitectureElement = {
     const group = new THREE.Group();
     const earth = lib.standard('dirt', { tint: '#a84630', roughness: 0.98 });
     const earthDark = lib.color('#7a3424', { roughness: 0.97 });
-    const shaft = lib.color('#2f7a40', { roughness: 0.36, metalness: 0.02 });
+    const shaft = lib.color('#928574', { roughness: 0.36, metalness: 0.02 });
     const shaftBright = lib.color('#3d9454', { roughness: 0.3, metalness: 0.02 });
     const ring = lib.color('#efeae0', { roughness: 0.62 });
-    const frond = lib.color('#1a3c24', { roughness: 0.84 });
-    const frondDeep = lib.color('#122e1c', { roughness: 0.88 });
+    const frond = lib.color('#386334', { roughness: 0.84 });
+    const frondDeep = lib.color('#234528', { roughness: 0.88 });
 
     addBox(lib, group, earth, 0.35, 0, 0.35, 8.9, 0.06, 8.9, 1.4);
     addBox(lib, group, earthDark, 2.4, 0.06, 2.2, 4.8, 0.03, 5.1, 1.1);
@@ -83,6 +74,12 @@ export const element: ArchitectureElement = {
     crownshaft.position.set(cx, 8.7, cz);
     group.add(crownshaft);
 
+    for (let i = 0; i < 16; i++) {
+      const radius = 0.31 - i * 0.005;
+      const scar = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(radius, radius + 0.007, 0.045, 12)), ring);
+      scar.position.set(cx, 0.65 + i * 0.47, cz);
+      group.add(scar);
+    }
     const crownY = 9.22;
     for (let i = 0; i < 8; i++) {
       addFrond(lib, group, frond, cx, crownY, cz, (i / 8) * Math.PI * 2, 2.15, 0.22, 0.42);

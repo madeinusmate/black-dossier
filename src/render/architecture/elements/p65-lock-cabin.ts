@@ -53,6 +53,7 @@ export const element: ArchitectureElement = {
   id: 'p65-lock-cabin',
   name: 'Lock cabin',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 8.6, d: 8.2 },
   build: (lib) => {
     const group = new THREE.Group();

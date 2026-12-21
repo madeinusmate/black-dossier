@@ -23,6 +23,7 @@ export const element: ArchitectureElement = {
   id: 'p326-stacked-chairs',
   name: 'Stacked chairs',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 3.2, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();

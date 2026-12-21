@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p341-fresco-patch',
   name: 'Fresco patch',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 5.6, d: 1.3 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -69,6 +71,7 @@ export const element: ArchitectureElement = {
     put(group, lib, brick, 4.4, 1.2, 0.38, 0.55, 0.9, 0.06, 0.25);
     put(group, lib, brick, 0.4, 1.5, 0.4, 0.4, 0.7, 0.05, 0.2);
 
+    finishWall(group, lib, 'istrian', 0.15, 0.45, 5.3, 3.35, 0.42);
     return group;
   },
 };

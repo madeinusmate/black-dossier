@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p482-militia-booth',
   name: 'Militia booth',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 3.2, d: 2.8 },
   build: (lib) => {
     const group = new THREE.Group();

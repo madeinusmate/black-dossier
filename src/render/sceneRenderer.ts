@@ -178,17 +178,17 @@ const PRESETS: Record<string, WeatherPreset> = {
     grade: { saturation: 0.92, contrast: 1.04, shadowTint: [0.004, 0.016, 0.043], highlightTint: [0.036, 0.025, 0.018] },
   },
   lagoon_night: {
-    background: '#141c22',
-    fog: '#2a3a42',
-    hemiSky: '#8aa0ad',
-    hemiGround: '#3d4638',
-    hemi: 1.15,
-    sun: '#9eb4c4',
-    sunIntensity: 0.72,
-    sunDir: [-0.4, 0.28, 0.15],
-    exposure: 0.82,
+    background: '#b4c4c6',
+    fog: '#b5c5cc',
+    hemiSky: '#e7f2ff',
+    hemiGround: '#c8ac93',
+    hemi: 1.95,
+    sun: '#ffe2ba',
+    sunIntensity: 2.65,
+    sunDir: [-0.56, 0.92, 0.62],
+    exposure: 1.13,
     pointScale: 28,
-    grade: { saturation: 0.78, contrast: 1.08, shadowTint: [0.0, 0.02, 0.04], highlightTint: [0.01, 0.02, 0.03] },
+    grade: { saturation: 1.06, contrast: 1.02, shadowTint: [0.01, 0.022, 0.038], highlightTint: [0.045, 0.021, 0.005] },
   },
   overcast_day: {
     background: '#8b9298',
@@ -208,11 +208,11 @@ const PRESETS: Record<string, WeatherPreset> = {
     fog: '#4a3b2e',
     hemiSky: '#c4a27a',
     hemiGround: '#6a4a32',
-    hemi: 1.35,
+    hemi: 1.68,
     sun: '#ffc48a',
     sunIntensity: 0.9,
     sunDir: [-0.7, 0.35, 0.25],
-    exposure: 0.94,
+    exposure: 1.08,
     pointScale: 48,
     grade: { saturation: 0.9, contrast: 1.06, shadowTint: [0.03, 0.012, 0.0], highlightTint: [0.05, 0.02, -0.02] },
   },
@@ -1052,7 +1052,7 @@ export const createTacticalSceneRenderer = (
       m.weather === 'lagoon_night' ? 16 : m.weather === 'harbour_mist' ? 8 : m.weather === 'overcast_day' ? 10 : m.weather === 'desert_night' ? 7 : m.weather === 'clear_night' ? 5 : 0;
     const mistColor =
       m.weather === 'lagoon_night' ? '#6a7c86' : m.weather === 'desert_night' ? '#c4a070' : m.weather === 'overcast_day' ? '#d7dbe0' : m.weather === 'clear_night' ? '#9fb3c8' : '#d5e4e2';
-    const mistOpacity = m.weather === 'lagoon_night' ? 0.22 : m.weather === 'desert_night' ? 0.08 : m.weather === 'overcast_day' ? 0.16 : m.weather === 'harbour_mist' ? 0.14 : 0.1;
+    const mistOpacity = m.weather === 'lagoon_night' ? 0.065 : m.weather === 'desert_night' ? 0.08 : m.weather === 'overcast_day' ? 0.16 : m.weather === 'harbour_mist' ? 0.14 : 0.1;
     const mistLift = m.weather === 'lagoon_night' ? 2.2 : m.weather === 'desert_night' ? 4 : 9;
     for (let i = 0; i < mistCount; i++) {
       const mat = new THREE.SpriteMaterial({

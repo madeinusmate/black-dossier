@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p331-fallen-plaster-at-the-water',
   name: 'Fallen plaster at the water',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 6.8, d: 3.8 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -75,6 +77,7 @@ export const element: ArchitectureElement = {
     put(group, lib, edge, 5.35, 0.18, 0.78, 0.36, 0.06, 0.22, 0.12);
     put(group, lib, brick, 3.9, 0.18, 0.82, 0.18, 0.06, 0.14, 0.12);
 
+    finishWall(group, lib, 'istrian', 0.4, 1.95, 6, 3.45, 0.46);
     return group;
   },
 };

@@ -40,7 +40,7 @@ export const element: ArchitectureElement = {
     const ink = lib.color('#161616', { roughness: 0.7, metalness: 0.05 });
 
     const face = new THREE.Group();
-    face.position.set(11, 6.8, 6.2);
+    face.position.set(11, 6.03, 6.2);
     face.rotation.x = -0.46;
     group.add(face);
 

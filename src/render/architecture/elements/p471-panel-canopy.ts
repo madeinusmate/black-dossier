@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p471-panel-canopy',
   name: 'Panel canopy',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 4.8, d: 3.6 },
   build: (lib): THREE.Group => {
     const root = new THREE.Group();

@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p195-shop-sign-in-rubble',
   name: 'Shop sign in rubble',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 6.4, d: 4.6 },
   build: (lib) => {
     const group = new THREE.Group();

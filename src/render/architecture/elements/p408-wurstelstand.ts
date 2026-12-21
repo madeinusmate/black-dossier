@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p408-wurstelstand',
   name: 'Wurstelstand',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 4, d: 3.6 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -49,7 +50,7 @@ export const element: ArchitectureElement = {
     add(lime, 0.9, 0.04, 1.05, 2.2, 0.03, 1.6);
 
     const cartX = 1.15;
-    const cartY = 0.38;
+    const cartY = 0.39;
     const cartZ = 1.28;
     const cartW = 1.85;
     const cartH = 0.82;
@@ -88,43 +89,35 @@ export const element: ArchitectureElement = {
       for (let j = 0; j < wheelZ.length; j += 1) {
         const wheel = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 10)), rubber);
         wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(wheelX[i] ?? 0, 0.16, wheelZ[j] ?? 0);
+        wheel.position.set(wheelX[i] ?? 0, 0.23, wheelZ[j] ?? 0);
         group.add(wheel);
         const hub = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(0.04, 0.04, 0.07, 8)), steelDark);
         hub.rotation.z = Math.PI / 2;
-        hub.position.set(wheelX[i] ?? 0, 0.16, wheelZ[j] ?? 0);
+        hub.position.set(wheelX[i] ?? 0, 0.23, wheelZ[j] ?? 0);
         group.add(hub);
       }
     }
 
     rod(iron, ux, cartY + cartH, uz, 0.035, 1.02, 8);
-    add(red, ux - 0.16, 2.24, uz - 0.16, 0.32, 0.05, 0.32);
-
-    for (let i = 0; i < 8; i += 1) {
-      const a = (i / 8) * Math.PI * 2 + 0.2;
-      const panel = new THREE.Mesh(lib.track(new THREE.BoxGeometry(0.46, 0.03, 1.12)), red);
-      panel.position.set(ux + Math.sin(a) * 0.5, 2.18, uz + Math.cos(a) * 0.5);
-      panel.rotation.y = a;
+    // Adjacent cloth gores meet at the mast and follow the same octagonal rim.
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const cloth = i % 2 ? white : red;
+      const panel = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(
+        0.045, 1.13, 0.4, 1, 1, true, a, Math.PI / 4,
+      )), cloth);
+      panel.position.set(ux, 2.23, uz);
       group.add(panel);
-      const stripe = new THREE.Mesh(lib.track(new THREE.BoxGeometry(0.4, 0.016, 0.16)), white);
-      stripe.position.set(ux + Math.sin(a) * 0.92, 2.2, uz + Math.cos(a) * 0.92);
-      stripe.rotation.y = a;
-      group.add(stripe);
-    }
-
-    for (let i = 0; i < 12; i += 1) {
-      const a = (i / 12) * Math.PI * 2;
-      const flap = new THREE.Mesh(
-        lib.track(new THREE.BoxGeometry(0.14, 0.16, 0.07)),
-        i % 2 === 0 ? red : white,
-      );
-      flap.position.set(ux + Math.sin(a) * 1.02, 2.05, uz + Math.cos(a) * 1.02);
-      flap.rotation.y = a;
+      const flap = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(
+        1.13, 1.13, 0.15, 1, 1, true, a, Math.PI / 4,
+      )), cloth);
+      flap.position.set(ux, 1.955, uz);
       group.add(flap);
     }
+    rod(brass, ux, 2.2, uz, 0.052, 0.28);
 
     const bx = 0.42;
-    const bz = 3.28;
+    const bz = 3.1;
     const bottle = new THREE.Mesh(lib.track(new THREE.CylinderGeometry(0.09, 0.12, 0.58, 10)), iron);
     bottle.position.set(bx, 0.29, bz);
     group.add(bottle);

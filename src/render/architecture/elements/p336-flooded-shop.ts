@@ -23,6 +23,7 @@ export const element: ArchitectureElement = {
   id: 'p336-flooded-shop',
   name: 'Flooded shop',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 5.0, d: 4.4 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -41,6 +41,7 @@ export const element: ArchitectureElement = {
   id: 'p322-watergate-bell',
   name: 'Watergate bell',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 3.1, d: 2.7 },
   build: (lib) => {
     const group = new THREE.Group();

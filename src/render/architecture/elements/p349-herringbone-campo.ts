@@ -33,68 +33,36 @@ export const element: ArchitectureElement = {
 
     addBox(lib, group, bed, 0.15, 0, 0.15, 8.7, 0.02, 7.7, 0.8);
 
-    const ax0 = 1.15;
-    const az0 = 1.05;
-    const ax1 = 7.7;
-    const az1 = 6.85;
-    const beta = Math.atan2(az1 - az0, ax1 - ax0);
-    const dirX = Math.cos(beta);
-    const dirZ = Math.sin(beta);
-    const perpX = -Math.sin(beta);
-    const perpZ = Math.cos(beta);
-    const abx = ax1 - ax0;
-    const abz = az1 - az0;
-    const ab2 = abx * abx + abz * abz;
-    const distToDrain = (px: number, pz: number): number => {
-      const t = Math.max(0, Math.min(1, ((px - ax0) * abx + (pz - az0) * abz) / ab2));
-      const dx = px - (ax0 + abx * t);
-      const dz = pz - (az0 + abz * t);
-      return Math.hypot(dx, dz);
-    };
-
-    const L = 0.46;
-    const W = 0.18;
-    const spread = 0.42;
-    const back = beta + Math.PI;
-    const placeBrick = (apexX: number, apexZ: number, ang: number): void => {
-      const cx = apexX + Math.cos(ang) * (L * 0.5);
-      const cz = apexZ + Math.sin(ang) * (L * 0.5);
-      const hx = (L * 0.5) * Math.abs(Math.cos(ang)) + (W * 0.5) * Math.abs(Math.sin(ang));
-      const hz = (L * 0.5) * Math.abs(Math.sin(ang)) + (W * 0.5) * Math.abs(Math.cos(ang));
-      if (cx - hx < 0.18 || cx + hx > 8.82 || cz - hz < 0.18 || cz + hz > 7.82) return;
-      if (cx > 7.25 && cz > 6.05) return;
-      const dist = distToDrain(cx, cz);
-      if (dist < 0.22) return;
-      const mat = dist < 0.78 ? worn : brick;
-      const mesh = new THREE.Mesh(lib.track(worldUvBox(L, 0.05, W, 0.22)), mat);
-      mesh.position.set(cx, 0.055, cz);
-      mesh.rotation.y = -ang;
-      group.add(mesh);
-    };
-
-    for (let i = 0; i < 16; i++) {
-      for (let j = -6; j <= 6; j++) {
-        const along = i * 0.52;
-        const across = j * 0.66;
-        const apexX = 1.35 + along * dirX + across * perpX;
-        const apexZ = 1.15 + along * dirZ + across * perpZ;
-        placeBrick(apexX, apexZ, back - spread);
-        placeBrick(apexX, apexZ, back + spread);
+    // A two-to-one brick laid in alternating L pairs. Each diagonal strip
+    // advances by one brick width, with a flush stone surround at the edge.
+    const pavers = new THREE.BoxGeometry(0.51, 0.04, 0.248);
+    lib.track(pavers);
+    const transforms: THREE.Matrix4[][] = [[], []];
+    const pitch = 0.26;
+    for (let row = -16; row < 16; row++) {
+      for (let col = -32; col < 32; col++) {
+        for (const vertical of [false, true]) {
+          const x = (col + 2 * row + (vertical ? 2.5 : 1)) * pitch;
+          const z = (-col + 2 * row + (vertical ? 1 : 0.5)) * pitch;
+          const east = 4.5 + (x - z) * Math.SQRT1_2;
+          const south = 4 + (x + z) * Math.SQRT1_2;
+          if (east < 0.62 || east > 8.38 || south < 0.62 || south > 7.38) continue;
+          const matrix = new THREE.Matrix4().makeRotationY(vertical ? Math.PI / 4 : -Math.PI / 4);
+          matrix.setPosition(east, 0.042, south);
+          transforms[(col * 3 + row) % 7 === 0 ? 1 : 0]!.push(matrix);
+        }
       }
     }
-
-    for (let i = 0; i < 16; i++) {
-      const t = i / 15;
-      const cx = ax0 + abx * t;
-      const cz = az0 + abz * t;
-      const stone = new THREE.Mesh(lib.track(worldUvBox(0.5, 0.032, 0.22, 0.2)), pale);
-      stone.position.set(cx, 0.028, cz);
-      stone.rotation.y = -beta;
-      group.add(stone);
-    }
-
-    addBox(lib, group, pale, 0.55, 0, 0.42, 0.7, 0.04, 0.62, 0.3);
-    addBox(lib, group, pale, 7.35, 0, 6.15, 1.25, 0.04, 1.2, 0.35);
+    transforms.forEach((matrices, i) => {
+      const blocks = new THREE.InstancedMesh(pavers, i ? worn : brick, matrices.length);
+      matrices.forEach((matrix, index) => blocks.setMatrixAt(index, matrix));
+      blocks.receiveShadow = true;
+      group.add(blocks);
+    });
+    for (const x of [0.29, 8.41]) addBox(lib, group, pale, x, 0, 0.29, 0.3, 0.08, 7.42);
+    for (const z of [0.29, 7.41]) addBox(lib, group, pale, 0.59, 0, z, 7.82, 0.08, 0.3);
+    addBox(lib, group, pale, 4.14, 0, 3.64, 0.72, 0.08, 0.72);
+    for (let i = 0; i < 5; i++) addBox(lib, group, bed, 4.25 + i * 0.11, 0.08, 3.74, 0.055, 0.01, 0.52);
 
     return group;
   },

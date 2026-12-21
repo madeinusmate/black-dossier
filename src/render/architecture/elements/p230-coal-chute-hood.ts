@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p230-coal-chute-hood',
   name: 'Coal chute hood',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 2.8, d: 2.2 },
   build: (lib) => {
     const group = new THREE.Group();

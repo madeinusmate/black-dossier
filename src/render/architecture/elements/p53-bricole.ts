@@ -43,7 +43,7 @@ export const element: ArchitectureElement = {
       for (const p of poles) {
         const ox = p.ox * cos - p.oz * sin;
         const oz = p.ox * sin + p.oz * cos;
-        const base = new THREE.Vector3(cx + ox, 0.1, cz + oz);
+        const base = new THREE.Vector3(cx + ox, 0, cz + oz);
         const top = new THREE.Vector3(cx + biasX, meetY, cz + biasZ);
         const dir = top.clone().sub(base);
         const len = dir.length();

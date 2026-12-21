@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -24,6 +25,7 @@ export const element: ArchitectureElement = {
   id: 'p213-fire-escape',
   name: 'Fire escape',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 4.6, d: 2.5 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -77,6 +79,7 @@ export const element: ArchitectureElement = {
       addBox(lib, group, door, 1.85, y, 1.68, 0.75, 1.7, 0.06, 0.3);
     }
 
+    finishWall(group, lib, 'sandstone', 0.15, 1.7, 4.25, 12.2, 0.42);
     return group;
   },
 };

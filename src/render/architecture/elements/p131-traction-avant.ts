@@ -8,6 +8,7 @@ export const element: ArchitectureElement = {
   id: 'p131-traction-avant',
   name: 'Traction Avant',
   place: 'Algiers casbah',
+  front: '-z',
   footprint: { w: W, d: D },
   build: (lib) => {
     const group = new THREE.Group();

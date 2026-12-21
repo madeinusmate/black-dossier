@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p223-ash-bins',
   name: 'Ash bins',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 4.4, d: 2.4 },
   build: (lib) => {
     const group = new THREE.Group();

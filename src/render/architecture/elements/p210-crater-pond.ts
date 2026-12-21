@@ -43,13 +43,13 @@ export const element: ArchitectureElement = {
 
     const lot = new THREE.Mesh(lib.track(worldUvPlane(10.1, 9.1, 1.8)), earth);
     lot.rotation.x = -Math.PI / 2;
-    lot.position.set(5.25, 0.55, 4.8);
+    lot.position.set(5.25, 0.015, 4.8);
     group.add(lot);
 
-    addBox(lib, group, earth, 1.3, 0.15, 1.2, 7.6, 0.35, 1.1, 1);
-    addBox(lib, group, earth, 1.5, 0.1, 6.9, 7.2, 0.4, 1.3, 1);
-    addBox(lib, group, earth, 1.15, 0.12, 2.1, 1.15, 0.38, 5.0, 0.8);
-    addBox(lib, group, earth, 8.0, 0.1, 2.3, 1.2, 0.42, 4.6, 0.8);
+    addBox(lib, group, earth, 1.3, 0, 1.2, 7.6, 0.5, 1.1, 1);
+    addBox(lib, group, earth, 1.5, 0, 6.9, 7.2, 0.5, 1.3, 1);
+    addBox(lib, group, earth, 1.15, 0, 2.1, 1.15, 0.5, 5.0, 0.8);
+    addBox(lib, group, earth, 8.0, 0, 2.3, 1.2, 0.52, 4.6, 0.8);
     addBox(lib, group, water, 2.35, 0.08, 2.45, 5.6, 0.08, 4.3, 1.2);
 
     addBox(lib, group, brick, 2.4, 0.16, 2.5, 0.9, 0.55, 0.28, 0.35);

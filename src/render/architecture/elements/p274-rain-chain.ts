@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p274-rain-chain',
   name: 'Rain chain',
   place: 'Hong Kong harbour',
+  front: '-z',
   footprint: { w: 2.8, d: 2.4 },
   build: (lib) => {
     const group = new THREE.Group();

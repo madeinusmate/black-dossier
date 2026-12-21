@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p513-bunk-light',
   name: 'Bunk light',
   place: 'Bratsk dam',
+  front: '-z',
   footprint: { w: 5.8, d: 2.5 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p203-vopo-box',
   name: 'VoPo box',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 3.4, d: 3.4 },
   build: (lib) => {
     const group = new THREE.Group();

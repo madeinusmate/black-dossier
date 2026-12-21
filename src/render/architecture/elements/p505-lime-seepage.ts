@@ -41,6 +41,7 @@ export const element: ArchitectureElement = {
   id: 'p505-lime-seepage',
   name: 'Lime seepage',
   place: 'Bratsk dam',
+  front: '-z',
   footprint: { w: 7.2, d: 2.6 },
   build: (lib) => {
     const group = new THREE.Group();

@@ -118,7 +118,7 @@ const cofferMission: MissionDefinition = {
       id: 'dz_west_road',
       code: 'A',
       label: 'West service road',
-      description: 'The dry dirt road along the west edge. It stays open all night, and the extraction is south along the same road.',
+      description: 'The dry dirt road along the west edge. It stays open all night, and the extraction is at the southeast bend.',
       pos: { x: 12, y: F0, z: 76 },
       floor: 0,
       facing: E,
@@ -132,7 +132,7 @@ const cofferMission: MissionDefinition = {
       description: 'Dark ground south of the pit road, short of the east river. The apron is north. You never need the water.',
       pos: { x: 34, y: F0, z: 110 },
       floor: 0,
-      facing: -0.7,
+      facing: -1.57,
       capacity: 2,
       affinity: ['spy', 'recon', 'sniper'],
     },
@@ -140,7 +140,7 @@ const cofferMission: MissionDefinition = {
       id: 'dz_gantry',
       code: 'C',
       label: 'Gantry',
-      description: 'The east gantry on the cofferdam crest, beside the crane. Drop south onto the apron. The crest is concrete, not the river.',
+      description: 'Start east of Gantry station. Follow the crane road southwest to the crest, then descend to the apron.',
       pos: { x: 150, y: F0, z: 16 },
       floor: 0,
       facing: 2.56,
@@ -807,16 +807,16 @@ offsetMission(cofferMission, 225, 124);
 
 export const MISSION_COFFER_PIT: MissionDefinition = buildRegion(cofferMission, {
   size: [590, 416], ground: 'grass', palette: forest,
-  drops: { A: [48, 208], B: [80, 390], C: [540, 48] },
+  drops: { A: [99, 208], B: [110, 343], C: [458, 64] },
   directions: 'The signals cabin is the centre of the cofferdam. The west party comes in from the outer west, the downstream party from the south, and the gantry party from the north-east. The survey dish stands on the dry plinth in the south-east. Extraction stays on the west service road, off the pit road.',
   land: [
     ['dirt', 1.1, [0, 300], [60, 308], [48, 360], [0, 368]],
   ],
   bands: [],
   roads: [
-    ['dirt', 5, [48, 208], [230, 208]],
-    ['dirt', 5, [80, 390], [110, 390], [110, 252], [540, 252], [540, 380], [556, 390]],
-    ['dirt', 5, [540, 48], [540, 84], [120, 84], [120, 208]],
+    ['dirt', 5, [99, 208], [230, 208], [237, 232]],
+    ['dirt', 5, [110, 343], [110, 252], [540, 252], [540, 380], [556, 390]],
+    ['dirt', 5, [458, 64], [427, 84], [334, 84], [334, 123]],
   ],
   blocks: [
     ['quarry', 140, 4, 'Blasting Cut'], ['depot', 250, 4, 'Gravel Bins'], ['station', 360, 4, 'Gantry', 'rest'],

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -23,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p340-lion-relief',
   name: 'Lion relief',
   place: 'Venice',
+  front: '-z',
   footprint: { w: 3.6, d: 1.8 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -63,6 +65,7 @@ export const element: ArchitectureElement = {
 
     put(group, lib, stone, 0.55, 3.4, 0.55, 2.5, 0.12, 0.18, 0.3);
 
+    finishWall(group, lib, 'istrian', 0.25, 0.7, 3.1, 3.65, 0.55);
     return group;
   },
 };

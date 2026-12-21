@@ -24,6 +24,7 @@ export const element: ArchitectureElement = {
   id: 'p166-bilingual-sign',
   name: 'Bilingual sign',
   place: 'Syria pump station',
+  front: '-z',
   footprint: { w: 2.8, d: 1.15 },
   build: (lib) => {
     const group = new THREE.Group();

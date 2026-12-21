@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import type { ArchitectureElement } from '../types';
 
 const box = (
@@ -37,11 +38,11 @@ export const element: ArchitectureElement = {
 
     box(lib, group, lime, 0.08, 0, 0.06, 1.52, 2.15, 0.28);
     box(lib, group, limeDark, 0.08, 0, 0.32, 0.55, 0.7, 0.03);
-    box(lib, group, gap, 0.14, 0.02, 0.08, 0.42, 1.95, 0.12);
+    box(lib, group, gap, 0.14, 0.02, 0.32, 0.42, 1.95, 0.045);
     box(lib, group, timber, 0.1, 0, 0.06, 0.06, 2.05, 0.34);
     box(lib, group, timber, 0.5, 0, 0.06, 0.06, 2.05, 0.34);
     box(lib, group, timberDark, 0.1, 1.95, 0.06, 0.46, 0.08, 0.34);
-    box(lib, group, timberDark, 0.16, 0.9, 0.16, 0.38, 0.04, 0.06);
+    box(lib, group, timberDark, 0.16, 0.9, 0.35, 0.38, 0.04, 0.06);
 
     box(lib, group, tile, 0.78, 1.42, 0.34, 0.2, 0.2, 0.02);
     box(lib, group, blue, 0.8, 1.56, 0.358, 0.07, 0.012, 0.006);
@@ -61,6 +62,7 @@ export const element: ArchitectureElement = {
     box(lib, group, lime, 0.76, 1.58, 0.345, 0.05, 0.06, 0.03);
     box(lib, group, limeDark, 0.7, 1.4, 0.3, 0.12, 0.08, 0.04);
 
+    finishWall(group, lib, 'limestone', 0.08, 0.06, 1.52, 2.15, 0.28);
     return group;
   },
 };

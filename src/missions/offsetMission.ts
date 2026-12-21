@@ -73,6 +73,11 @@ export const offsetMission = (mission: MissionDefinition, dx: number, dz: number
     piece.x += dx;
     piece.z += dz;
   }
+  for (const trigger of mission.triggers) {
+    if (!trigger.zoneRect) continue;
+    trigger.zoneRect.x += dx;
+    trigger.zoneRect.z += dz;
+  }
   for (const rect of mission.failLaw?.bodyInRect ?? []) {
     rect.x += dx;
     rect.z += dz;

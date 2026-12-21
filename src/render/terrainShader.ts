@@ -57,6 +57,7 @@ export const createTerrainMaterial = (
     metalness: 0.02,
   });
 
+  if (weather === 'lagoon_night') mat.defines = { VENETIAN_PAVING: 1 };
   const biomeMode = snowy ? 2.0 : harbour ? 1.0 : 0.0;
 
   mat.onBeforeCompile = (shader) => {
@@ -353,6 +354,38 @@ float bdBumpScale = 0.22;`,
     cCobble = cb * mix(vec3(0.84, 0.86, 0.9), warmTone * 1.45, smoothstep(0.3, 0.72, macroA));
     cCobble *= (0.88 + 0.24 * macroB);
     hCobble = 0.42 + cbL * 0.55;
+    #ifdef VENETIAN_PAVING
+      // Offset trachyte masegni, with pale Istrian stone bands across the campo.
+      vec2 slab = wp * vec2(0.92, 1.72);
+      slab.x += 0.5 * mod(floor(slab.y), 2.0);
+      vec2 edge = abs(fract(slab) - 0.5);
+      float seam = smoothstep(0.44, 0.50, max(edge.x,edge.y));
+      float vein = 0.74 + bdHash1(floor(slab)) * 0.36;
+      vec2 campo = abs(wp - vec2(309.0,243.0));
+      float inlay = 1.0 - smoothstep(0.12,0.22,min(abs(campo.x-38.0),abs(campo.y-16.0)));
+      inlay *= step(campo.x,38.3) * step(campo.y,16.3);
+      cCobble = mix(vec3(0.31,0.285,0.255),vec3(0.63,0.56,0.45),inlay)
+        * vein * (0.72 + cbL * 0.7 + 0.16 * macroB) * (1.0 - seam * 0.32);
+      // Tirali's pale longitudinal bands and repeated geometric panels follow
+      // the narrowing space between the old and new Procuratie.
+      float northSide = 447.0 + max(wp.y-49.0,0.0)*0.16;
+      bool piazza = wp.x>=northSide && wp.x<484.0 && wp.y>=36.0 && wp.y<=99.0;
+      bool piazzetta = wp.x>=484.0 && wp.x<=564.0 && wp.y>=36.0 && wp.y<=61.0;
+      if (piazza || piazzetta) {
+        vec2 pattern = piazza ? vec2((wp.x-northSide)/(484.0-northSide)*36.0,wp.y-36.0)
+                              : vec2((wp.y-36.0)*1.44,wp.x-484.0);
+        float offset = abs(pattern.x-18.0);
+        vec2 bay = abs(vec2(offset-6.0, mod(pattern.y,9.0)-4.5));
+        float frame = min(abs(bay.x-2.1),abs(bay.x-3.0));
+        float crossbar = abs(bay.y-3.45);
+        float diamond = abs(bay.x + bay.y*0.82 - 1.64);
+        float band = min(min(frame,abs(offset-15.5)),min(diamond,bay.x<3.0 ? crossbar:10.0));
+        float line = 1.0-smoothstep(0.13,0.2+fwidth(pattern.x)*0.45,band);
+        cCobble = mix(vec3(.16,.164,.17),vec3(.82,.755,.63),line)
+            * (0.8+0.6*cbL)*vein*(1.0-seam*0.24);
+      }
+      hCobble = 0.52 + cbL * 0.18 - 0.1 * seam;
+    #endif
     rCobble = 0.76;
     bCobble = 0.38;
   }

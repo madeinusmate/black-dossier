@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p495-one-lit-window',
   name: 'One lit window',
   place: 'Moscow parade',
+  front: '-z',
   footprint: { w: 11.8, d: 4.4 },
   build: (lib) => {
     const group = new THREE.Group();

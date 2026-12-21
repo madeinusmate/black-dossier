@@ -5,6 +5,7 @@ export const element: ArchitectureElement = {
   id: 'p311-storm-shutter',
   name: 'Storm shutter',
   place: 'Arctic station',
+  front: '-z',
   footprint: { w: 4.2, d: 3.0 },
   build: (lib): THREE.Group => {
     const group = new THREE.Group();

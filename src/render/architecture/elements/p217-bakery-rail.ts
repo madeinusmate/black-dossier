@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { finishWall } from '../masonry';
 import { worldUvBox, type MaterialLibrary } from '../../materials';
 import type { ArchitectureElement } from '../types';
 
@@ -14,7 +15,7 @@ const addBox = (
   d: number,
   tile = 0.4,
 ): void => {
-  if (w < 0.02 || h < 0.02 || d < 0.02) return;
+  if (w <= 0 || h <= 0 || d <= 0) return;
   const mesh = new THREE.Mesh(lib.track(worldUvBox(w, h, d, tile)), mat);
   mesh.position.set(x + w / 2, y + h / 2, z + d / 2);
   group.add(mesh);
@@ -24,6 +25,7 @@ export const element: ArchitectureElement = {
   id: 'p217-bakery-rail',
   name: 'Bakery rail',
   place: 'East Berlin',
+  front: '-z',
   footprint: { w: 4.2, d: 1.5 },
   build: (lib) => {
     const group = new THREE.Group();
@@ -74,6 +76,7 @@ export const element: ArchitectureElement = {
     addBox(lib, group, paper, 1.7, 2.35, 0.64, 0.7, 0.28, 0.02, 0.15);
     addBox(lib, group, ink, 1.82, 2.48, 0.62, 0.45, 0.05, 0.012, 0.08);
 
+    finishWall(group, lib, 'sandstone', 0.1, 0.7, 3.95, 3.1, 0.38);
     return group;
   },
 };

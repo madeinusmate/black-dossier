@@ -23,6 +23,7 @@ export const element: ArchitectureElement = {
   id: 'p391-street-clock',
   name: 'Street clock',
   place: 'Vienna canal',
+  front: '-z',
   footprint: { w: 5.2, d: 5.2 },
   build: (lib) => {
     const group = new THREE.Group();
